@@ -6,21 +6,21 @@ from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import (
     Operation,
 )
 
+# todo 这里还没更新
 
 class PogemaLifeLongWithAssign(PogemaLifeLong):
-    def __init__(self, grid_config=GridConfig(num_agents=2), assigner=None):
+    def __init__(self, grid_config=GridConfig(num_agents=2)):
         super().__init__(grid_config)
-        self.assigner = assigner
         # 机器相关信息
         self.machines = []
         self.activated_machines = []
         self.machine_process_time = []
         self.hash_machines = {}  # 从idx到machine的映射
         # 任务相关信息
-        self.jobs=[]
+        self.jobs = []
         self.pending_transfers = []  # Job层给的任务
         self.active_transfers = []  # 当前执行中的运输任务
-        
+
     def reset(
         self,
         seed: Optional[int] = None,
@@ -54,12 +54,12 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.machine_process_time = [0] * len(self.machines)
         self.hash_machines = self.create_hash_machines()
 
-    def job_reset(self,jobs: list[Machine]):
-        self.jobs=jobs if jobs else []
+    def job_reset(self, jobs: list[Machine]):
+        """重置任务状态"""
+        self.jobs = jobs if jobs else []
         self.pending_transfers.clear()
         self.active_transfers.clear()
-    
-    
+
     def machine_step(self):
         """处理机器层"""
         finished_ops = []
@@ -74,14 +74,12 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 finished_ops.append(current_op)
                 m.current_op = None
             self.machine_process_time[m.idx] += 1
+
     def job_step(self, actions=None):
         """
         Job 层根据当前job,输出routing tasks
         """
         observations, rewards, terminations, infos = {}, {}, {}, {}
-
-        # 当前仿真时刻
-        t = self.env_timeline
 
         if actions is not None:
             # 新的转运请求加入 pending_transfers
@@ -95,12 +93,11 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
         observations = {
             "jobs": self.jobs,
-            "machines": self.pogema_env.machines,
+            "machines": self.machines,
         }
 
         return observations, rewards, terminations, truncations, infos
-    
-    
+
     def task_step(self, action: dict):
         """处理任务层"""
         rewards = []
@@ -117,10 +114,12 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             if on_goal and active:
                 rewards.append(1.0)
                 # 根据机器位置添加机器到activated_machines中去
-                target_machine:Machine = self.hash_machines[self.grid.finishes_xy[agent_idx]]
-                target_machine.current_op = 
+                target_machine: Machine = self.hash_machines[
+                    self.grid.finishes_xy[agent_idx]
+                ]
+                target_machine.current_op = target_operation
                 self.activated_machines.append(target_machine)
-                
+
                 # 根据assigner指定的动作给agv分配target
                 self.grid.finishes_xy[agent_idx] = action.get(agent_idx, None)
 
