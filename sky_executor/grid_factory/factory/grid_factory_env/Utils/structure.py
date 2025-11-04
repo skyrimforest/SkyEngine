@@ -33,10 +33,10 @@ class Job:
 @dataclass
 class Machine:
     """Machine 逻辑节点"""
-
     def __init__(self, machine_id: int, location: Tuple[int, int]):
         self.id = machine_id
         self.location = location
+        self.current_op: Optional[Operation] = None
 
     def __repr__(self):
         return f"Machine(id={self.id}, location={self.location})"
@@ -44,7 +44,6 @@ class Machine:
 
 class MachineConfig(BaseModel):
     """Machine 配置"""
-
     num_machines: int = 5
     strategy: str = "random"
     seed: int = 42
