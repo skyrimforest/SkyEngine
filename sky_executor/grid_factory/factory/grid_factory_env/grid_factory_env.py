@@ -178,13 +178,11 @@ class GridFactoryEnv(ParallelEnv):
         j_obs, j_reward, j_terminated, j_truncated, j_info = self.pogema_env.job_step(
             job_actions
         )
-
-        a_obs, a_reward, a_terminated, a_truncated, a_info = self.pogema_env.step(
-            agent_actions
-        )
-
         t_obs, t_reward, t_terminated, t_truncated, t_info = self.pogema_env.task_step(
             task_actions
+        )
+        a_obs, a_reward, a_terminated, a_truncated, a_info = self.pogema_env.step(
+            agent_actions
         )
 
         agent_info = [a_obs, a_reward, a_terminated, a_truncated, a_info]
@@ -222,9 +220,6 @@ class GridFactoryEnv(ParallelEnv):
         )
 
         return obs, info
-
-    def _distance(self, pos1, pos2):
-        return abs(pos1[0] - pos2[0]) + abs(pos1[1] - pos2[1])
 
     def render(self):
         """渲染环境"""

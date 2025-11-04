@@ -4,7 +4,7 @@
 from abc import ABC, abstractmethod
 
 
-class BaseAssigner(ABC):
+class Assigner(ABC):
     """
     Assigner 基类模板：
     - 输入: agent_idx, 当前 grid/环境状态

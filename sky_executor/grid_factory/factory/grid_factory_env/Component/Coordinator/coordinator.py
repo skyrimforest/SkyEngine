@@ -15,6 +15,10 @@ from sky_executor.grid_factory.factory.grid_factory_env.Component.RouteSolver.te
 from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.template_assigner.assigner import (
     BaseAssigner,
 )
+from sky_executor.grid_factory.factory.grid_factory_env.Component.RouteSolver.route_solver_factory import \
+    RouteSolverFactory
+from sky_executor.grid_factory.factory.grid_factory_env.Component.JobSolver.job_solver_factory import JobSolverFactory
+from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.assigner_factory import AssignerFactory
 
 
 class Coordinator:
@@ -23,23 +27,22 @@ class Coordinator:
     """
 
     def __init__(
-        self,
-        job_solver: JobSolver = None,
-        route_solver: RouteSolver = None,
-        assigner: BaseAssigner = None,
+            self,
+            job_solver: JobSolver = None,
+            route_solver: RouteSolver = None,
+            assigner: BaseAssigner = None,
     ):
-
-        self.job_solver = job_solver if job_solver is not None else JobSolver()
-        self.route_solver = route_solver if route_solver is not None else RouteSolver()
-        self.assigner = assigner if route_solver is not None else BaseAssigner()
+        self.job_solver = job_solver if job_solver is not None else JobSolverFactory.create("")
+        self.route_solver = route_solver if route_solver is not None else RouteSolverFactory.create("astar")
+        self.assigner = assigner if route_solver is not None else AssignerFactory.create("")
 
     def decide(self, obs):
         # 解包输入
-        job_observation = obs.get("job_observation", None) # 当前的Job，解析出任务
+        job_observation = obs.get("job_observation", None)  # 当前的Job，解析出任务
         assert job_observation is not None, "请提供机器观测信息"
-        agent_observation = obs.get("agent_observation", None) # Pogema处理即可
+        agent_observation = obs.get("agent_observation", None)  # Pogema处理即可
         assert agent_observation is not None, "请提供智能体观测信息"
-        task_observation = obs.get("task_observation", None) # 当前完成任务的AGV、任务列表、Machine列表等
+        task_observation = obs.get("task_observation", None)  # 当前完成任务的AGV、任务列表、Machine列表等
         assert task_observation is not None, "请提供任务观测信息"
 
         # 1 获取 Job 层计划
@@ -60,4 +63,3 @@ class Coordinator:
             "agent_actions": route_decision,
             "assign_actions": assign_decision,
         }
-

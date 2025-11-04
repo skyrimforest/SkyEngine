@@ -6,7 +6,6 @@
 @Date    ：2025/10/27 21:37
 '''
 
-
 # | 功能模块 | 说明                                    |
 # | ---- | ------------------------------------- |
 # | 输入   | 一组 AGV 路由请求：`[(start, goal), ...]`    |
@@ -25,3 +24,20 @@
 # | `transfer_requests` | `ready_time`                  | float                  | 任务可开始搬运的时间            |
 
 
+# RouteSolver/__init__.py
+import pkgutil
+import importlib
+
+def recursive_import(package):
+    for _, name, ispkg in pkgutil.iter_modules(package.__path__):
+        full_name = f"{package.__name__}.{name}"
+        module = importlib.import_module(full_name)
+        if ispkg:
+            recursive_import(module)
+
+def auto_import_solvers():
+    import sys
+    current_module = sys.modules[__name__]
+    recursive_import(current_module)
+
+auto_import_solvers()

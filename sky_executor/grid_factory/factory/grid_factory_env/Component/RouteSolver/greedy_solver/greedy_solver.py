@@ -7,12 +7,15 @@
 '''
 from sky_executor.grid_factory.factory.grid_factory_env.Component.RouteSolver.template_solver.route_solver import \
     RouteSolver
+from sky_executor.grid_factory.factory.grid_factory_env.Component.RouteSolver.route_solver_factory import \
+    RouteSolverFactory
+from sky_executor.grid_factory.factory.grid_factory_env.Component.RouteSolver.template_solver.route_solver import \
+    RouteSolver
 
-
+@RouteSolverFactory.register_solver("greedy")
 class GreedyRouteSolver(RouteSolver):
-    def __init__(self, env):
-        super().__init__(env)
-        self.env = env
+    def __init__(self, ):
+        super().__init__()
         self.transfer_targets = {}  # agv_id -> target position
 
     def plan(self, obs, transfer_requests):

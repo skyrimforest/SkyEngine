@@ -6,12 +6,13 @@
 @Date    ：2025/10/27 23:06
 '''
 
-
 # 能够立刻完成路由任务
+
+from sky_executor.grid_factory.factory.grid_factory_env.Component.RouteSolver.route_solver_factory import \
+    RouteSolverFactory
 from sky_executor.grid_factory.factory.grid_factory_env.Component.RouteSolver.template_solver.route_solver import \
     RouteSolver
-
-
+@RouteSolverFactory.register_solver("instant")
 class GreedyRouteSolver(RouteSolver):
     def __init__(self, env):
         super().__init__(env)

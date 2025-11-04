@@ -17,18 +17,6 @@ class RouteSolver:
         self.active_routes = {}  # agv_id -> 当前路径状态
         self.policy = None  # 可选：内部策略 (如A*或RL)
 
-    def observe(self, obs: dict):
-        """
-        接收当前环境观测状态（通常是env.step返回的obs）
-        obs 格式应与 Pogema 环境一致，例如:
-        {
-            'agent_observation': [...],
-            'global_time': t,
-            ...
-        }
-        """
-        pass
-
     def plan(self, obs: dict) -> list:
         """
         核心接口：根据当前环境状态和待搬运任务，输出每个agent的动作。
@@ -47,13 +35,4 @@ class RouteSolver:
         """
         pass
 
-    def update_after_step(self, infos):
-        """
-        在每个环境 step 后调用，用于更新路由层状态：
-        - 哪些搬运任务已完成
-        - 哪些路径被阻塞
-        - 哪些AGV空闲
-        infos 通常来源于 env.step() 的 infos 字段。
-        """
-        pass
 
