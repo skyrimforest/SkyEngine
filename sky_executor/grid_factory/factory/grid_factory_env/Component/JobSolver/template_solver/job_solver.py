@@ -14,7 +14,11 @@ class JobSolver:
     def plan(self, obs: dict) -> dict:
         """
         在当前时刻进行一次决策：
-        输入: 观测obs
+        输入:
+        {
+            'jobs': List[MachineAction],
+            'machines': List[TransferRequest]
+        }
         输出:
         {
             'machine_actions': List[MachineAction],

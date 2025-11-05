@@ -10,7 +10,7 @@
 
 from dataclasses import dataclass
 from typing import List, Dict, Tuple, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 # ========= 任务层  =========
@@ -33,6 +33,7 @@ class Job:
 @dataclass
 class Machine:
     """Machine 逻辑节点"""
+
     def __init__(self, machine_id: int, location: Tuple[int, int]):
         self.id = machine_id
         self.location = location
@@ -78,30 +79,39 @@ class JobSolverResult:
 
 
 # ========= 路由层  =========
-@dataclass
-class RouteTask:
-    agv_id: int
-    start: Tuple[int, int]
-    goal: Tuple[int, int]
+class RoutingTask(BaseModel):
+    """
+    RoutingTask 表示一个待执行的搬运任务。
+    无论是静态调度还是动态决策，都通过此结构描述。
+    RoutingTask(job_id=1, op_id=2, source=(1, 3))
+    """
+    job_id: int = Field(..., description="所属 Job 的 ID")
+    op_id: int = Field(..., description="操作 Operation 的 ID")
+    source: Tuple[int, int] = Field(..., description="任务起点坐标或机器位置")
+    destination: Optional[Tuple[int, int]] = Field(
+        None, description="任务目标坐标，若为 None 则表示需动态决策"
+    )
+    candidate_machines: List[int] = Field(
+        default_factory=list, description="可选的目标机器 ID 列表"
+    )
+
+    @property
+    def dynamic(self) -> bool:
+        """是否为动态决策任务（即 destination 尚未确定）"""
+        return self.destination is None
+
+    def assign_destination(self, dest: Tuple[int, int]):
+        """为动态任务分配目标，并更新状态"""
+        object.__setattr__(self, "destination", dest)
+
+    class Config:
+        frozen = False  # 允许修改属性
+        validate_assignment = True  # 修改时自动类型校验
 
 
-@dataclass
-class RouteProblem:
-    map_name: str
-    tasks: List[RouteTask]
-    policy_name: str = "astar"  # or 'ppo', 'rra', etc.
-    max_steps: int = 256
-
-
-class RoutingTask:
-    """无论静态还是动态都需要"""
-
-    def __init__(
-        self, job_id, op_id, source, destination=None, candidate_machines=None
-    ):
-        self.job_id = job_id
-        self.op_id = op_id
-        self.source = source
-        self.destination = destination
-        self.candidate_machines = candidate_machines or []
-        self.dynamic = destination is None  # 是否动态决策
+class AGV(BaseModel):
+    """AGV 逻辑节点"""
+    id: int  # agent 索引
+    pos: Tuple[int, int]  # 当前坐标
+    current_task: Optional[RoutingTask]  # 正在执行的任务 或 None
+    finished_tasks: list[RoutingTask]  # 已完成任务（可选）

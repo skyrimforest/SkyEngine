@@ -4,8 +4,13 @@ import random
 from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.template_assigner.assigner import (
     Assigner,
 )
+from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.assigner_factory import \
+    AssignerFactory
+from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.template_assigner.assigner import \
+    Assigner
 
 
+@AssignerFactory.register_solver("greedy")
 class GreedyNearestAssigner(Assigner):
     def assign(self, agent_idx):
         pending = self.get_pending_transfers()

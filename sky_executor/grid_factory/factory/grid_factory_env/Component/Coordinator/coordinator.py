@@ -32,9 +32,9 @@ class Coordinator:
             route_solver: RouteSolver = None,
             assigner: Assigner = None,
     ):
-        self.job_solver = job_solver if job_solver is not None else JobSolverFactory.create("")
+        self.job_solver = job_solver if job_solver is not None else JobSolverFactory.create("greedy")
         self.route_solver = route_solver if route_solver is not None else RouteSolverFactory.create("astar")
-        self.assigner = assigner if route_solver is not None else AssignerFactory.create("")
+        self.assigner = assigner if assigner is not None else AssignerFactory.create("random")
 
     def decide(self, obs):
         # 解包输入
@@ -47,8 +47,6 @@ class Coordinator:
 
         # 1 获取 Job 层计划
         job_decision = self.job_solver.plan(job_observation)
-        # job_actions = job_decision["job_actions"]
-        transfer_requests = job_decision["transfer_requests"]  # 获取转移请求
 
         # 2 获取 环境状态 并分配
         assign_decision = self.assigner.plan(task_observation)
@@ -59,7 +57,7 @@ class Coordinator:
         # 4 任务结算层,确定当前已经完成的任务,交付给协调器
 
         return {
-            "job_actions": transfer_requests,
+            "job_actions": job_decision,
             "agent_actions": route_decision,
             "assign_actions": assign_decision,
         }
