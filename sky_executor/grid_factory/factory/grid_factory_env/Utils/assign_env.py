@@ -8,6 +8,7 @@ from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import (
 
 # todo 这里还没更新
 
+
 class PogemaLifeLongWithAssign(PogemaLifeLong):
     def __init__(self, grid_config=GridConfig(num_agents=2)):
         super().__init__(grid_config)
@@ -53,12 +54,47 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.activated_machines = [] * len(self.machines)
         self.machine_process_time = [0] * len(self.machines)
         self.hash_machines = self.create_hash_machines()
+        # 返回obs和info
+        obs = {
+            "machines": [
+                {
+                    "machine_id": m.idx,
+                    "pos": getattr(m, "pos", None),
+                    "status": "busy" if getattr(m, "current_op", None) else "idle",
+                    "current_op": getattr(m, "current_op", None),
+                }
+                for m in self.machines
+            ]
+        }
+
+        infos = {"num_machines": len(self.machines)}
+        return obs, infos
 
     def job_reset(self, jobs: list[Machine]):
         """重置任务状态"""
         self.jobs = jobs if jobs else []
         self.pending_transfers.clear()
         self.active_transfers.clear()
+        # 返回obs和info
+        obs = {
+            "jobs": [
+                {
+                    "job_id": job.idx,
+                    "operations": [
+                        {
+                            "op_id": op.idx,
+                            "status": getattr(op, "status", "waiting"),
+                            "machine_id": getattr(op, "machine_id", None),
+                        }
+                        for op in job.operations
+                    ],
+                }
+                for job in self.jobs
+            ],
+            "pending_transfers": [],
+        }
+        infos = {"num_jobs": len(self.jobs)}
+        return obs, infos
 
     def machine_step(self):
         """处理机器层"""

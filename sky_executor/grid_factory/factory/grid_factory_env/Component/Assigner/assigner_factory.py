@@ -32,7 +32,7 @@ class AssignerFactory:
         """
         用作装饰器:
         @AssignerFactory.register_solver("random")
-        class RandomAssigner(BaseAssigner): ...
+        class RandomAssigner(Assigner): ...
         """
 
         def decorator(solver_class):

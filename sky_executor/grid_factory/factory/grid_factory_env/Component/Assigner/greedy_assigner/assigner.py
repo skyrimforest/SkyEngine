@@ -1,12 +1,12 @@
 # 贪心的assigner
 
 import random
-from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.template_assigner import (
-    BaseAssigner,
+from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.template_assigner.assigner import (
+    Assigner,
 )
 
 
-class GreedyNearestAssigner(BaseAssigner):
+class GreedyNearestAssigner(Assigner):
     def assign(self, agent_idx):
         pending = self.get_pending_transfers()
         if not pending:

@@ -1,12 +1,12 @@
 # 从可行解中随机抽一个分配给当前的agent
 
 import random
-from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.template_assigner import (
-    BaseAssigner,
+from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.template_assigner.assigner import (
+    Assigner,
 )
 
 
-class RandomAssigner(BaseAssigner):
+class RandomAssigner(Assigner):
     def assign(self, agent_idx):
         pending = self.get_pending_transfers()
         if not pending:

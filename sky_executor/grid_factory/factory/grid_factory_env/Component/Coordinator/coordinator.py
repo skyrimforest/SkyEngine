@@ -13,7 +13,7 @@ from sky_executor.grid_factory.factory.grid_factory_env.Component.RouteSolver.te
     RouteSolver,
 )
 from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.template_assigner.assigner import (
-    BaseAssigner,
+    Assigner,
 )
 from sky_executor.grid_factory.factory.grid_factory_env.Component.RouteSolver.route_solver_factory import \
     RouteSolverFactory
@@ -30,7 +30,7 @@ class Coordinator:
             self,
             job_solver: JobSolver = None,
             route_solver: RouteSolver = None,
-            assigner: BaseAssigner = None,
+            assigner: Assigner = None,
     ):
         self.job_solver = job_solver if job_solver is not None else JobSolverFactory.create("")
         self.route_solver = route_solver if route_solver is not None else RouteSolverFactory.create("astar")
