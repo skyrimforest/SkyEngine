@@ -12,8 +12,6 @@ from pettingzoo import ParallelEnv
 from pogema.grid import Grid
 from pogema import GridConfig, AnimationMonitor
 
-from sky_executor.grid_factory.factory.Agent.BaseAgent import GridBaseAgent
-
 from sky_executor.utils.registry import register_component
 from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import (
     MachineConfig,
@@ -162,11 +160,9 @@ class GridFactoryEnv(ParallelEnv):
         """设置环境时间线"""
         self.env_timeline = env_timeline
 
-    def action_space(self, agent: GridBaseAgent):
-        """智能体动作空间"""
-        if self.pogema_env:
-            # 使用Pogema的动作空间
-            return self.pogema_env.action_space(agent.agent_id)
+    def show_actions(self, actions):
+        from sky_executor.grid_factory.factory.grid_factory_env.Utils.pic_drawer import pretty_print_step
+        pretty_print_step(self.env_timeline, actions)
 
     def step(self, actions=None):
         self.env_timeline += 1

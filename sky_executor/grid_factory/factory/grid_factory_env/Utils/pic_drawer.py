@@ -10,7 +10,7 @@ import re
 
 
 def refactor_drawing_render(
-    svg_content, possible_color="#FFD700", current_color="#FFA500"
+        svg_content, possible_color="#FFD700", current_color="#FFA500"
 ):
     """
     输入 SVG 字符串，输出重构后的 SVG 字符串：
@@ -92,10 +92,10 @@ def draw_svg(env, timeline):
 
 
 def draw_svg_with_machines_and_targets(
-    env,
-    timeline: int = 0,
-    inactive_color: str = "#F0F0F0",  # 未激活：灰
-    active_color: str = "#FFC107",  # 激活：橙
+        env,
+        timeline: int = 0,
+        inactive_color: str = "#F0F0F0",  # 未激活：灰
+        active_color: str = "#FFC107",  # 激活：橙
 ):
     """
     在 Pogema SVG 中叠加机器节点，并高亮当前激活目标。
@@ -160,12 +160,12 @@ def draw_svg_with_machines_and_targets(
     # 当前激活目标
     for tx, ty in env.grid.finishes_xy:
         cx = (
-            grid_holder.svg_settings.draw_start
-            + (ty - 1) * grid_holder.svg_settings.scale_size
+                grid_holder.svg_settings.draw_start
+                + (ty - 1) * grid_holder.svg_settings.scale_size
         )
         cy = (
-            grid_holder.svg_settings.draw_start
-            + (grid_holder.width - tx) * grid_holder.svg_settings.scale_size
+                grid_holder.svg_settings.draw_start
+                + (grid_holder.width - tx) * grid_holder.svg_settings.scale_size
         )
         current_settings.update(
             cx=cx,
@@ -185,8 +185,8 @@ def draw_svg_with_machines_and_targets(
             continue
         cx = grid_holder.svg_settings.draw_start + (ty - 1) * svg_settings.scale_size
         cy = (
-            grid_holder.svg_settings.draw_start
-            + (grid_holder.width - tx) * svg_settings.scale_size
+                grid_holder.svg_settings.draw_start
+                + (grid_holder.width - tx) * svg_settings.scale_size
         )
         possible_settings.update(
             cx=cx,
@@ -206,3 +206,44 @@ def draw_svg_with_machines_and_targets(
         new_svg_str += machine_layer
 
     return new_svg_str
+
+
+def pretty_print_step(step_idx, actions):
+    print(f"\n===== 第 {step_idx + 1} 步 =====")
+
+    # 1️⃣ Job 层动作
+    job_actions = actions.get("job_actions", {})
+    transfer_reqs = job_actions.get("transfer_requests", [])
+    print("【Job 动作】")
+    if transfer_reqs:
+        for t in transfer_reqs:
+            print(f"  - TransferRequest: {t}")
+    else:
+        print("  (无传输请求)")
+
+    # 2️⃣ Agent 层动作
+    agent_actions = actions.get("agent_actions", [])
+    print("\n【Agent 动作】")
+    if agent_actions:
+        for idx, act in enumerate(agent_actions):
+            print(f"  - Agent {idx}: 动作 {act}")
+    else:
+        print("  (无代理动作)")
+
+    # 3️⃣ 任务分配
+    assign_actions = actions.get("assign_actions", {})
+    assignments = assign_actions.get("assignments", [])
+    print("\n【任务分配】")
+    if assignments != []:
+        for a in assignments:
+            print(f"  - AGV {a['agv_id']}: 分配任务 {a['task']}")
+    else:
+        print("  (无任务分配)")
+
+    pending_transfers = assign_actions.get("pending_transfers", [])
+    if pending_transfers:
+        print("  待处理传输:")
+        for p in pending_transfers:
+            print(f"    - {p}")
+
+    print("=============================\n")

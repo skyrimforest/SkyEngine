@@ -89,8 +89,8 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         infos = {"num_jobs": len(self.jobs)}
         return obs, infos
 
-    def machine_step(self):
-        """处理机器层"""
+    def machine_process(self):
+        """处理机器的任务推进,应该在assign层,machine处理后自由资源可以交给assign层处理"""
         finished_ops = []
         for m in self.activated_machines:
             current_op = getattr(m, "current_op", None)
@@ -110,6 +110,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         """
         observations, rewards, terminations, infos = {}, {}, {}, {}
 
+        # 采取动作:append 到 pending_transfers
         if actions is not None:
             # 新的转运请求加入 pending_transfers
             new_transfers = actions.get("transfer_requests", [])
@@ -131,11 +132,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         """处理任务层"""
         rewards = []
         infos = [dict() for _ in range(self.grid_config.num_agents)]
-
         # 推进机器层的机械执行
-        self.machine_step()
+        self.machine_process()
 
-        # 执行分配层任务
+        # 采取动作: 根据assigner的指派,将任务分配给agv
         for agent_idx in range(self.grid_config.num_agents):
             on_goal = self.grid.on_goal(agent_idx)
             active = self.grid.is_active[agent_idx]
@@ -158,7 +158,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
             infos[agent_idx]["is_active"] = self.grid.is_active[agent_idx]
 
-        # 返回需要的观察信息,包括machine的执行状态与坐标,agv当前的绝对坐标等状态等
+        # 返回需要的观察信息,包括当前可用的machine的执行状态与坐标,agv当前的绝对坐标等状态等
         obs = {
             "machines": [m for m in self.machines if m.current_op is None],
             "pending_transfers": self.pending_transfers,

@@ -31,10 +31,10 @@ def sky_test_new_env():
     print(f"初始动作: {actions}")
 
     obs, rewards, terminations, truncations, infos = env.step(actions)
-    print(obs)
     # 测试多次步进
     for i in range(5):
         actions = coordinator.decide(obs)
+        env.show_actions(actions)
         obs, rewards, terminations, truncations, infos = env.step(actions)
 
         res = draw_svg_with_machines_and_targets(env.pogema_env, env.env_timeline)

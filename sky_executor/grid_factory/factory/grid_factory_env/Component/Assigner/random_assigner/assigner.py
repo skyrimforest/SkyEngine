@@ -1,12 +1,13 @@
 # 从可行解中随机抽一个分配给当前的agent
 
 import random
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, List
 
 from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.assigner_factory import \
     AssignerFactory
 from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.template_assigner.assigner import \
     Assigner
+from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import RoutingTask, Machine
 
 
 @AssignerFactory.register_solver("random")
@@ -34,7 +35,8 @@ class RandomAssigner(Assigner):
             pending_transfers:list[RoutingTask]
         """
         agents = obs.get("agents", [])
-        pending_transfers = obs.get("pending_transfers", [])
+        machines: List[Machine] = obs.get("machines", [])
+        pending_transfers: List[RoutingTask] = obs.get("pending_transfers", [])
 
         if not agents:
             return None
@@ -54,6 +56,9 @@ class RandomAssigner(Assigner):
             # 随机选取一个任务
             task = random.choice(available_tasks)
             available_tasks.remove(task)
+            # 随机选取一个机器
+            task.destination = random.choice(machines).id
+            # todo:根据更新的destination,告知列表中的所有后续任务的task,更改其source
 
             assignments.append({
                 "agv_id": agv_id,

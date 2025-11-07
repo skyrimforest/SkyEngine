@@ -94,6 +94,7 @@ class RoutingTask(BaseModel):
     candidate_machines: List[int] = Field(
         default_factory=list, description="可选的目标机器 ID 列表"
     )
+    ready_time: float = Field(..., description="任务可开始执行的时间")
 
     @property
     def dynamic(self) -> bool:
