@@ -3,28 +3,38 @@
 
 from abc import ABC, abstractmethod
 
+from abc import ABC, abstractmethod
+from typing import Dict, Any, Optional
+
 
 class Assigner(ABC):
     """
-    Assigner 基类模板：
-    - 输入: agent_idx, 当前 grid/环境状态
-    - 输出: 分配给该 agent 的 transfer 任务 (dict) 或 None
+    任务分配器基类（Assigner）
+    - 输入：agent_idx、环境观测信息 obs
+    - 输出：为 agents 分配的任务 (transfers) 或 None
     """
 
-    def __init__(
-        self,
+    def plan(
+            self,
+            obs: Dict[str, Any]
     ):
         """
-        - env.pending_transfers: 当前待执行的搬运任务列表
-        - env.agents: AGV 列表，包含状态信息 (位置、是否空闲等)
-        """
-        pass
+        输入：
+            obs: 环境观测信息，包括：
+                {
+                    "pending_transfers": list[RoutingTask],
+                    "machines": list[Machine],
+                    "agents": list[AGV],  # Agent本身应该提供什么信息呢
+                }
 
-    def assign(self, agent_idx, pending_transfers, machines):
-        """
-        分配一个任务给指定 agent
-        返回:
-            pending_transfers: dict 或 None
-            machines: list
+        输出：
+            assignments: list[dict]
+                [
+                    {
+                        "agv_id": int,
+                        "task": RoutingTask 或 None
+                    },
+                ]
+            pending_transfers:list[RoutingTask]
         """
         pass

@@ -12,7 +12,6 @@ from pettingzoo import ParallelEnv
 from pogema.grid import Grid
 from pogema import GridConfig, AnimationMonitor
 
-
 from sky_executor.grid_factory.factory.Agent.BaseAgent import GridBaseAgent
 
 from sky_executor.utils.registry import register_component
@@ -48,10 +47,10 @@ class GridFactoryEnv(ParallelEnv):
     metadata = {"render_modes": ["human"], "name": "grid_factory_env"}
 
     def __init__(
-        self,
-        grid_config: Optional[GridConfig] = None,
-        machine_config: Optional[MachineConfig] = None,
-        job_config: Optional[JobConfig] = None,
+            self,
+            grid_config: Optional[GridConfig] = None,
+            machine_config: Optional[MachineConfig] = None,
+            job_config: Optional[JobConfig] = None,
     ):
         """
         初始化网格工厂环境
@@ -78,6 +77,9 @@ class GridFactoryEnv(ParallelEnv):
         # 动画保存路径
         self.svg_pic = None
         self._initialize_pogema_env()
+
+        self.init_machines = self._initialize_machine_env()
+        self.init_jobs = self._initialize_job_env()
 
     def _create_default_grid_config(self) -> GridConfig:
         """创建默认的网格配置"""
@@ -185,13 +187,11 @@ class GridFactoryEnv(ParallelEnv):
             agent_actions
         )
 
-        agent_info = [a_obs, a_reward, a_terminated, a_truncated, a_info]
-        task_info = [t_obs, t_reward, t_terminated, t_truncated, t_info]
-        job_info = [j_obs, j_reward, j_terminated, j_truncated, j_info]
-
         # 合并输出
         observations, rewards, terminations, truncated, info = self.pack_output(
-            job_info, task_info, agent_info
+            [j_obs, j_reward, j_terminated, j_truncated, j_info],
+            [t_obs, t_reward, t_terminated, t_truncated, t_info],
+            [a_obs, a_reward, a_terminated, a_truncated, a_info]
         )
 
         return observations, rewards, terminations, truncated, info
@@ -200,17 +200,15 @@ class GridFactoryEnv(ParallelEnv):
         LOGGER.info("[GridFactoryEnv] 重置环境")
 
         self.set_env_timeline(0)
-
-        # --- 重置任务相关，使用任务列表 ---
-        j_observations, j_infos = self.pogema_env.job_reset(self._initialize_job_env())
-
-        # --- 重置任务相关，使用可能位置 ---
-        t_observations, t_infos = self.pogema_env.machine_reset(
-            self._initialize_machine_env()
-        )
-
         # --- 重置 Pogema 相关 ---
         a_observations, a_infos = self.pogema_env.reset(seed=seed)
+
+        # --- 重置任务相关，使用可能位置 ---
+        t_observations, t_infos = self.pogema_env.machine_reset(self.init_machines)
+        print(f"当前的obs{t_observations}")
+
+        # --- 重置任务相关，使用任务列表 ---
+        j_observations, j_infos = self.pogema_env.job_reset(self.init_jobs)
 
         # --- 打包输出 ---
         obs, rwd, term, trunc, info = self.pack_output(

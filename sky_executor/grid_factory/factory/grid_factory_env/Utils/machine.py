@@ -215,10 +215,8 @@ def generate_machines(grid: List[List[int]], machine_config: MachineConfig) -> L
 
 
 def revert_to_pogema(machines: List[Machine], padding: int = 4):
-    print(f"机器位置: {machines}")
     for m in machines:
         m.location = (m.location[0] - padding + 1, m.location[1] - padding + 1)
-    print(f"修正后的位置：{machines}")
     return machines
 
 

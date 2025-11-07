@@ -1,16 +1,63 @@
 # 从可行解中随机抽一个分配给当前的agent
 
 import random
-from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.template_assigner.assigner import (
-    Assigner,
-)
+from typing import Dict, Any, Optional, List
+
+from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.assigner_factory import \
+    AssignerFactory
+from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.template_assigner.assigner import \
+    Assigner
 
 
+@AssignerFactory.register_solver("random")
 class RandomAssigner(Assigner):
-    def assign(self, agent_idx):
-        pending = self.get_pending_transfers()
-        if not pending:
+    def plan(self, obs: Dict[str, Any]):
+        """
+        随机任务分配器
+        -------------------
+        输入:
+            obs: 环境观测信息，包括：
+                {
+                    "pending_transfers": list[RoutingTask],
+                    "machines": list[Machine],
+                    "agents": list[AGV],  # 每个AGV对象至少应有 id 或 agv_id 字段
+                }
+
+        输出:
+            assignments: list[dict]
+                [
+                    {
+                        "agv_id": int,
+                        "task": RoutingTask 或 None
+                    },
+                ]
+            pending_transfers:list[RoutingTask]
+        """
+        agents = obs.get("agents", [])
+        pending_transfers = obs.get("pending_transfers", [])
+
+        if not agents:
             return None
-        task = random.choice(pending)
-        self.mark_assigned(task, agent_idx)
-        return task
+
+        # 为防止重复分配，同步维护一份待分配池
+        available_tasks = pending_transfers.copy()
+        assignments = []
+
+        for agent in agents:
+            agv_id = agent.id
+
+            if not available_tasks:
+                # 没任务可分配
+                assignments.append({"agv_id": agv_id, "task": None})
+                continue
+
+            # 随机选取一个任务
+            task = random.choice(available_tasks)
+            available_tasks.remove(task)
+
+            assignments.append({
+                "agv_id": agv_id,
+                "task": task
+            })
+
+        return {"assignments": assignments, "pending_transfers": available_tasks}
