@@ -50,7 +50,8 @@ class Coordinator:
 
         # 2 获取 环境状态 并分配
         assign_decision = self.assigner.plan(task_observation)
-
+        
+        
         # 3 获取 Route 层动作
         route_decision = self.route_solver.plan(agent_observation)
 

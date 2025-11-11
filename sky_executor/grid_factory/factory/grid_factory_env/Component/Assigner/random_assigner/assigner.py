@@ -3,11 +3,16 @@
 import random
 from typing import Dict, Any, List
 
-from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.assigner_factory import \
-    AssignerFactory
-from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.template_assigner.assigner import \
-    Assigner
-from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import RoutingTask, Machine
+from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.assigner_factory import (
+    AssignerFactory,
+)
+from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.template_assigner.assigner import (
+    Assigner,
+)
+from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import (
+    RoutingTask,
+    Machine,
+)
 
 
 @AssignerFactory.register_solver("random")
@@ -57,12 +62,8 @@ class RandomAssigner(Assigner):
             task = random.choice(available_tasks)
             available_tasks.remove(task)
             # 随机选取一个机器
-            task.destination = random.choice(machines).id
-            # todo:根据更新的destination,告知列表中的所有后续任务的task,更改其source
-
-            assignments.append({
-                "agv_id": agv_id,
-                "task": task
-            })
+            task.destination = random.choice(machines).location
+            # todo:根据更新的destination,告知列表中的所有后续任务的task,更改其source 修改为后续执行
+            assignments.append({"agv_id": task})
 
         return {"assignments": assignments, "pending_transfers": available_tasks}

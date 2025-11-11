@@ -93,7 +93,6 @@ class GreedyJobSolver(JobSolver):
             }
         """
         self.time_stamp = self.time_stamp + 1
-        print(obs)
         jobs = obs["jobs"]
         machines = obs["machines"]
 
@@ -105,12 +104,10 @@ class GreedyJobSolver(JobSolver):
                 machines,
             )
             self.transfer_requests = [self.create_routing_task(task) for task in self.fixed_plan.transfer_requests]
-            print(f"静态的transfer_requests:{self.transfer_requests}")
             self.initialized = True
 
         # === 检查是否有可启动的 转运任务 ===
         ready_transfers = self._trigger_ready_transfers(self.time_stamp)
-        print(f"当前能够触发的plan:{ready_transfers}")
 
         return {
             "transfer_requests": ready_transfers,
@@ -120,9 +117,7 @@ class GreedyJobSolver(JobSolver):
         """根据时间触发新的 transfer 请求"""
         # todo 修改为正确的类型
         need_todo_transfers = []
-        print(f"当前时间:{current_time}")
         for req in self.transfer_requests:
-            print(f"当前任务:{req}")
             if req.ready_time <= current_time + 1e-6:
                 need_todo_transfers.append(req)
                 self.transfer_requests.remove(req)
