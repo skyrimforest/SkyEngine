@@ -83,8 +83,8 @@ class GridFactoryEnv(ParallelEnv):
         """创建默认的网格配置"""
         return GridConfig(
             num_agents=4,
-            size=20,
-            density=0.3,
+            size=8,
+            density=0.1,
             seed=42,
             max_episode_steps=256,
             obs_radius=5,

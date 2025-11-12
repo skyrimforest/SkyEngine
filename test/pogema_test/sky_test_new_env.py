@@ -27,12 +27,8 @@ def sky_test_new_env():
         f.write(res)
 
     coordinator = Coordinator()
-    actions = coordinator.decide(obs)
-    print(f"初始动作: {actions}")
-
-    obs, rewards, terminations, truncations, infos = env.step(actions)
     # 测试多次步进
-    for i in range(5):
+    for i in range(100):
         actions = coordinator.decide(obs)
         env.show_actions(actions)
         obs, rewards, terminations, truncations, infos = env.step(actions)
