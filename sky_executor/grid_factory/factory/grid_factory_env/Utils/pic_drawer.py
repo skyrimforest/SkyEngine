@@ -4,6 +4,7 @@ from pogema.svg_animation.animation_drawer import (
     AnimationDrawer,
     Drawing,
 )
+
 from pogema.svg_animation.svg_objects import Circle, Rectangle
 from pogema import AnimationConfig
 import re
@@ -91,6 +92,20 @@ def draw_svg(env, timeline):
     return drawing.render()
 
 
+# 绝对坐标转相对坐标
+def get_relative_position(tuples, padding=4):
+    if isinstance(tuples, tuple):
+        new_tuples = (tuples[0] + padding, tuples[1] + padding)
+    else:
+        tuple_list = tuples
+        new_tuples = []
+        for tu in tuple_list:
+            tu0 = tu[0] + padding
+            tu1 = tu[1] + padding
+            new_tuples.append((tu0, tu1))
+    return new_tuples
+
+
 def draw_svg_with_machines_and_targets(
         env,
         timeline: int = 0,
@@ -145,59 +160,43 @@ def draw_svg_with_machines_and_targets(
 
     drawing = AnimationDrawer().create_animation(grid_holder)
 
+    # 这个地方和原先没有差异,可知是下面的裁切部分出问题了
     svg_str = drawing.render()
-
-    # 2️⃣ 获取当前激活目标坐标集合
+    # 2️⃣ 删除旧的绘制的目标坐标集合
     new_svg_str = refactor_drawing_render(
         svg_str, possible_color=inactive_color, current_color=active_color
     )
 
-    #  利用当前激活的targets和可能的targets生成最终的 svg 字符串
     # 3️⃣ 绘制目标层
     svg_objects = []
 
-    current_settings = {"class": "current_target"}
     # 当前激活目标
-    for tx, ty in env.grid.finishes_xy:
-        cx = (
-                grid_holder.svg_settings.draw_start
-                + (ty - 1) * grid_holder.svg_settings.scale_size
+    gh: GridHolder = grid_holder
+    for agent_idx, agent_states in enumerate(gh.history):
+        tx, ty = agent_states[0].get_target_xy()
+        x, y = ty, gh.width - tx - 1
+        circle_settings = {"class": "current_target"}
+        circle_settings.update(
+            cx=gh.svg_settings.draw_start + x * gh.svg_settings.scale_size, r=gh.svg_settings.r,
+            cy=gh.svg_settings.draw_start + y * gh.svg_settings.scale_size, stroke=gh.colors[agent_idx],
         )
-        cy = (
-                grid_holder.svg_settings.draw_start
-                + (grid_holder.width - tx) * grid_holder.svg_settings.scale_size
-        )
-        current_settings.update(
-            cx=cx,
-            cy=cy,
-            r=grid_holder.svg_settings.r,
-            stroke=active_color,
-            fill="none",
-        )
-        obj = Circle(**current_settings)
-        svg_objects.append(obj)
+        circle_settings.update(stroke=gh.svg_settings.ego_color)
+        target = Circle(**circle_settings)
+        svg_objects.append(target)
 
-    possible_settings = {"class": "possible_target"}
-    # 可能目标
-    for tx, ty in env.grid_config.possible_targets_xy:
-        # 如果已经是激活目标，就跳过
-        if (tx, ty) in env.grid.finishes_xy:
-            continue
-        cx = grid_holder.svg_settings.draw_start + (ty - 1) * svg_settings.scale_size
-        cy = (
-                grid_holder.svg_settings.draw_start
-                + (grid_holder.width - tx) * svg_settings.scale_size
-        )
+    for tx, ty in env.grid.positions_xy:
+        # tx, ty = env.grid.finishes_xy[agent_idx]
+        tx, ty = get_relative_position((tx, ty))
+        x, y = ty, gh.width - tx - 1
+        possible_settings = {"class": "possible_target"}
         possible_settings.update(
-            cx=cx,
-            cy=cy,
-            r=grid_holder.svg_settings.r,
-            stroke=inactive_color,
-            fill="none",
+            cx=gh.svg_settings.draw_start + x * gh.svg_settings.scale_size, r=gh.svg_settings.r,
+            cy=gh.svg_settings.draw_start + y * gh.svg_settings.scale_size, stroke=gh.colors[agent_idx],
         )
         obj = Circle(**possible_settings)
         svg_objects.append(obj)
 
+    print(svg_objects)
     # 4️⃣ 组合 SVG 层
     machine_layer = "\n".join(obj.render() for obj in svg_objects)
     if "</svg>" in new_svg_str:
@@ -232,13 +231,15 @@ def pretty_print_step(step_idx, actions):
 
     # 3️⃣ 任务分配
     assign_actions = actions.get("assign_actions", {})
-    assignments = assign_actions.get("assignments", [])
+    assignments = assign_actions.get("assignments", {})
+
     print("\n【任务分配】")
-    if assignments != []:
-        for a in assignments:
-            print(f"  - AGV {a['agv_id']}: 分配任务 {a['task']}")
-    else:
+
+    if not assignments:
         print("  (无任务分配)")
+    else:
+        for agv_id, task in assignments.items():
+            print(f"  - AGV {agv_id}: 分配任务 {task}")
 
     pending_transfers = assign_actions.get("pending_transfers", [])
     if pending_transfers:

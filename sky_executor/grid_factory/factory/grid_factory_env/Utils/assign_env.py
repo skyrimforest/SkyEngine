@@ -210,20 +210,20 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                         target_machine.current_op = self.jobs[job_id].ops[op_id]
                         if target_machine not in self.activated_machines:
                             self.activated_machines.append(target_machine)
-
                     # ✅ 更新该任务状态为完成
-                    if current_transfer not in self.agv_finished_tasks[agent_idx]:
-                        self.agv_finished_tasks[agent_idx].append(current_transfer)
-                    if current_transfer in self.active_transfers:
+                    self.agv_finished_tasks[agent_idx].append(current_transfer) # 记录该任务完成
+                    if current_transfer in self.active_transfers: # 该任务不再为active
                         self.active_transfers.remove(current_transfer)
-                    self.agv_current_task[agent_idx] = None  # 清空当前任务
+                    self.agv_current_task[agent_idx] = None  # 清空当前AGV的任务
                 # --- Case B: AGV 空闲且有新任务分配 ---
                 elif current_transfer is None:
                     if self.random_target == True:  # 若指定随机分配
                         self.grid.finishes_xy[agent_idx] = random.choice(self.grid_config.possible_targets_xy)
                         continue
+                    print(f"当前agv空闲,分配的任务为:{assignments.get(agent_idx)}")
                     if assignments.get(agent_idx) is not None:
                         new_transfer = assignments[agent_idx]
+                        print(f"AGV{agent_idx}获得了任务,{new_transfer}")
                         self.agv_current_task[agent_idx] = new_transfer
                         self.active_transfers.append(new_transfer)
                         self.grid.finishes_xy[agent_idx] = new_transfer["destination"]

@@ -85,6 +85,7 @@ class RoutingTask(BaseModel):
     无论是静态调度还是动态决策，都通过此结构描述。
     RoutingTask(job_id=1, op_id=2, source=(1, 3))
     """
+    task_id: int = Field(..., description="任务本身 的 ID")
     job_id: int = Field(..., description="所属 Job 的 ID")
     op_id: int = Field(..., description="操作 Operation 的 ID")
     source: Tuple[int, int] = Field(..., description="任务起点坐标或机器位置")

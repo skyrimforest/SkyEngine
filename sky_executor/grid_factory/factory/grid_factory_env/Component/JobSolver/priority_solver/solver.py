@@ -46,6 +46,7 @@ class GreedyJobSolver(JobSolver):
         self.fixed_plan: JobSolverResult | None = None
         self.transfer_requests = []  # 待触发的转运请求
         self.time_stamp = 0
+        self.task_idx = 0
 
     def create_routing_task(self, task_dict: dict) -> RoutingTask:
         """
@@ -67,6 +68,7 @@ class GreedyJobSolver(JobSolver):
         candidate_machines = [to_machine] if to_machine is not None else []
 
         routing_task = RoutingTask(
+            task_id=self.task_idx,
             job_id=job_id,
             op_id=op_id,
             source=source,
@@ -74,6 +76,7 @@ class GreedyJobSolver(JobSolver):
             candidate_machines=candidate_machines,
             ready_time=ready_time
         )
+        self.task_idx += 1
 
         return routing_task  # ---------------------------------------------------------
 
