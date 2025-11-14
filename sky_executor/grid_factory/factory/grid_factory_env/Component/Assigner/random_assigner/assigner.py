@@ -41,21 +41,20 @@ class RandomAssigner(Assigner):
         """
         agents = obs.get("agents", [])
         machines: List[Machine] = obs.get("machines", [])
-        pending_transfers: List[RoutingTask] = obs.get("pending_transfers", [])
+        transfers_to_assign: List[RoutingTask] = obs.get("pending_transfers", [])
 
         if not agents:
             return None
 
         # 为防止重复分配，同步维护一份待分配池
-        available_tasks = pending_transfers.copy()
-        assignments = []
-
+        available_tasks = transfers_to_assign.copy()
+        assignments = {}
+        print(f"当前的任务池{available_tasks}")
         for agent in agents:
             agv_id = agent.id
-
             if not available_tasks:
                 # 没任务可分配
-                assignments.append({"agv_id": agv_id, "task": None})
+                assignments[agv_id] = None
                 continue
 
             # 随机选取一个任务
@@ -64,6 +63,7 @@ class RandomAssigner(Assigner):
             # 随机选取一个机器
             task.destination = random.choice(machines).location
             # todo:根据更新的destination,告知列表中的所有后续任务的task,更改其source 修改为后续执行
-            assignments.append({"agv_id": task})
-
-        return {"assignments": assignments, "pending_transfers": available_tasks}
+            assignments[agv_id] = task
+        actions = {"assignments": assignments, "pending_transfers": available_tasks}
+        print(f"当前的动作{actions}")
+        return actions

@@ -214,9 +214,17 @@ def generate_machines(grid: List[List[int]], machine_config: MachineConfig) -> L
     return MachineGenerator(grid, machine_config).generate()
 
 
-def revert_to_pogema(machines: List[Machine], padding: int = 4):
+def revert_to_relative(machines: List[Machine], padding: int = 4):
+    """输入绝对,转换为相对"""
     for m in machines:
-        m.location = (m.location[0] - padding + 1, m.location[1] - padding + 1)
+        m.location = (m.location[0] - padding , m.location[1] - padding)
+    return machines
+
+
+def revert_to_absolute(machines: List[Machine], padding: int = 4):
+    """输入相对,转换为绝对"""
+    for m in machines:
+        m.location = (m.location[0] + padding, m.location[1] + padding)
     return machines
 
 

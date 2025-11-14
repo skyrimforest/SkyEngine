@@ -144,7 +144,7 @@ class Pogema(PogemaBase):
                 target_xy=gymnasium.spaces.Box(
                     low=-1024, high=1024, shape=(2,), dtype=int
                 ),
-                # global_obstacles=None, # todo define shapes of global state variables
+                # global_obstacles=None, # not mytodo define shapes of global state variables
                 # global_xy=None,
                 # global_target_xy=None,
             )

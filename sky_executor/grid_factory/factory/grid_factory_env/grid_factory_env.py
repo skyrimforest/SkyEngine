@@ -22,7 +22,7 @@ from sky_executor.grid_factory.factory.grid_factory_env.Utils.assign_env import 
 )
 from sky_executor.grid_factory.factory.grid_factory_env.Utils.machine import (
     generate_machines,
-    revert_to_pogema,
+    revert_to_relative, revert_to_absolute,
 )
 from sky_executor.grid_factory.factory.grid_factory_env.Utils.job import generate_jobs
 from sky_logs.logger import LOGGER
@@ -49,6 +49,7 @@ class GridFactoryEnv(ParallelEnv):
             grid_config: Optional[GridConfig] = None,
             machine_config: Optional[MachineConfig] = None,
             job_config: Optional[JobConfig] = None,
+            random_target=False,
     ):
         """
         初始化网格工厂环境
@@ -63,7 +64,7 @@ class GridFactoryEnv(ParallelEnv):
         self.env_timeline = 0  # 离散化的环境时间
 
         # Pogema环境
-        self.pogema_env = None
+        self.pogema_env: PogemaLifeLongWithAssign | None = None
         self.grid_config = grid_config or self._create_default_grid_config()
 
         # 机器组件 也就是路由的起始点和终止点
@@ -74,8 +75,7 @@ class GridFactoryEnv(ParallelEnv):
 
         # 动画保存路径
         self.svg_pic = None
-        self._initialize_pogema_env()
-
+        self._initialize_pogema_env(random_target)
         self.init_machines = self._initialize_machine_env()
         self.init_jobs = self._initialize_job_env()
 
@@ -94,7 +94,7 @@ class GridFactoryEnv(ParallelEnv):
     def _create_default_machine_config(self):
         """创建默认的机器配置"""
         return MachineConfig(
-            num_machines=4,
+            num_machines=8,
             strategy="random",
             seed=42,
             zones=4,
@@ -126,16 +126,14 @@ class GridFactoryEnv(ParallelEnv):
     def _initialize_machine_env(self):
         grid: Grid = Grid(grid_config=self.grid_config)
         grid.get_obstacles()
-        machines = revert_to_pogema(
-            generate_machines(grid.get_obstacles(), self.machine_config)
-        )
+        machines = generate_machines(grid.get_obstacles(), self.machine_config)
         self.grid_config.possible_targets_xy = [m.location for m in machines]
         return machines
 
-    def _initialize_pogema_env(self):
+    def _initialize_pogema_env(self, random_target=False):
         """初始化Pogema环境"""
         # 创建Pogema环境
-        self.pogema_env = PogemaLifeLongWithAssign(grid_config=self.grid_config)
+        self.pogema_env = PogemaLifeLongWithAssign(grid_config=self.grid_config, random_target=random_target)
         # 添加包装器
         self.pogema_env = AnimationMonitor(self.pogema_env)
         LOGGER.info(
@@ -239,6 +237,10 @@ class GridFactoryEnv(ParallelEnv):
     def get_agent_targets(self) -> List[Tuple[int, int]]:
         """获取智能体目标"""
         return self.pogema_env.grid.finishes_xy
+
+    def grid_to_str(self):
+        from pogema.utils import grid_to_str
+        return grid_to_str(self.pogema_env.grid)
 
     def unpack_input(self, actions):
         """将输入的 actions 拆分为机器与智能体两部分"""

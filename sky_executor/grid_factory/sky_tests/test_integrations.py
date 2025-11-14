@@ -115,7 +115,7 @@ def test_petting_zoo():
             return parallel_to_aec(pogema_v0(grid_config))
 
         api_test(env(gc), num_cycles=1000, verbose_progress=True)
-        # todo fix this
+
         # render_test(lambda: pogema_v0(gc))
     except ImportError:
         pass

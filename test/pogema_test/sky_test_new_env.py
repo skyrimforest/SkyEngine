@@ -21,7 +21,9 @@ def sky_test_new_env():
     env = GridFactoryEnv()
 
     # 测试环境重置
-    obs, info = env.reset(seed=42)
+    obs, info = env.reset()
+    env.render()
+    from sky_executor.grid_factory.factory.grid_factory_env.Utils.machine import revert_to_relative
     res = draw_svg_with_machines_and_targets(env.pogema_env, env.env_timeline)
     with open("initial.svg", "w") as f:
         f.write(res)
@@ -29,16 +31,18 @@ def sky_test_new_env():
     coordinator = Coordinator()
     # 测试多次步进
     for i in range(100):
+        # env.render()
         actions = coordinator.decide(obs)
-        env.show_actions(actions)
+        # env.show_actions(actions)
         obs, rewards, terminations, truncations, infos = env.step(actions)
 
         res = draw_svg_with_machines_and_targets(env.pogema_env, env.env_timeline)
         with open(f"temp{env.env_timeline}.svg", "w") as f:
             f.write(res)
-        print(f"步进 {i + 1}: 位置 {env.get_agent_positions()}")
+        # print(f"步进 {i + 1}: 位置 {env.get_agent_positions()}")
 
     print("\n=== 测试完成 ===")
+
     return True
 
 
