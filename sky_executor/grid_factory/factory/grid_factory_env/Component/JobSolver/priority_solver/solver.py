@@ -107,6 +107,7 @@ class GreedyJobSolver(JobSolver):
                 machines,
             )
             self.transfer_requests = [self.create_routing_task(task) for task in self.fixed_plan.transfer_requests]
+            self.transfer_requests.sort(key=lambda x: x.ready_time)
             self.initialized = True
 
         # === 检查是否有可启动的 转运任务 ===
@@ -118,10 +119,7 @@ class GreedyJobSolver(JobSolver):
 
     def _trigger_ready_transfers(self, current_time: float) -> List[RoutingTask]:
         """根据时间触发新的 transfer 请求"""
-        # todo 修改为正确的类型
-        need_todo_transfers = []
-        for req in self.transfer_requests:
-            if req.ready_time <= current_time + 1e-6:
-                need_todo_transfers.append(req)
-                self.transfer_requests.remove(req)
-        return need_todo_transfers
+        ready_transfers = []
+        while self.transfer_requests and self.transfer_requests[0].ready_time <= current_time + 1e-6:
+            ready_transfers.append(self.transfer_requests.pop(0))
+        return ready_transfers

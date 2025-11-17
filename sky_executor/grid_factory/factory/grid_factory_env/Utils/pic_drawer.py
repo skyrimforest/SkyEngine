@@ -196,7 +196,6 @@ def draw_svg_with_machines_and_targets(
         obj = Circle(**possible_settings)
         svg_objects.append(obj)
 
-    print(svg_objects)
     # 4️⃣ 组合 SVG 层
     machine_layer = "\n".join(obj.render() for obj in svg_objects)
     if "</svg>" in new_svg_str:

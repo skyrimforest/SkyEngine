@@ -14,12 +14,12 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         super().__init__(grid_config)
         self.random_target = random_target
         self.padding_init_request = padding_init_request
-        # 机器相关信息
+        # machine机器相关信息
         self.machines: List[Machine] = []
         self.activated_machines: List[Machine] = []
         self.machine_process_time = []
         self.hash_machines = {}  # 从idx到machine的映射
-        # 任务相关信息
+        # job任务相关信息
         self.jobs: List[Job] = []
         self.op_location_cache: dict[tuple[int, int], tuple[int, int]] = {}  # (job_id, op_id) -> location
         self.pending_transfers: List[RoutingTask] = []  # Job层当前周期内给的任务

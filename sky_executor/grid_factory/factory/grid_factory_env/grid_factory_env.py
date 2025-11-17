@@ -75,9 +75,9 @@ class GridFactoryEnv(ParallelEnv):
 
         # 动画保存路径
         self.svg_pic = None
-        self._initialize_pogema_env(random_target)
-        self.init_machines = self._initialize_machine_env()
-        self.init_jobs = self._initialize_job_env()
+        self.initialize_pogema_env(random_target)
+        self.init_machines = self.initialize_machine_env()
+        self.init_jobs = self.initialize_job_env()
 
     def _create_default_grid_config(self) -> GridConfig:
         """创建默认的网格配置"""
@@ -123,14 +123,14 @@ class GridFactoryEnv(ParallelEnv):
     def current_targets(self):
         return self.pogema_env.grid.finishes_xy
 
-    def _initialize_machine_env(self):
+    def initialize_machine_env(self):
         grid: Grid = Grid(grid_config=self.grid_config)
         grid.get_obstacles()
         machines = generate_machines(grid.get_obstacles(), self.machine_config)
         self.grid_config.possible_targets_xy = [m.location for m in machines]
         return machines
 
-    def _initialize_pogema_env(self, random_target=False):
+    def initialize_pogema_env(self, random_target=False):
         """初始化Pogema环境"""
         # 创建Pogema环境
         self.pogema_env = PogemaLifeLongWithAssign(grid_config=self.grid_config, random_target=random_target)
@@ -140,7 +140,7 @@ class GridFactoryEnv(ParallelEnv):
             f"[GridFactoryEnv] Pogema环境初始化成功，智能体数量: {self.grid_config.num_agents}"
         )
 
-    def _initialize_job_env(self):
+    def initialize_job_env(self):
         """
         初始化 Job 层任务系统：
         1. 创建机器和 Job
@@ -199,7 +199,6 @@ class GridFactoryEnv(ParallelEnv):
 
         # --- 重置任务相关，使用可能位置 ---
         t_observations, t_infos = self.pogema_env.machine_reset(self.init_machines)
-        print(f"当前的obs{t_observations}")
 
         # --- 重置任务相关，使用任务列表 ---
         j_observations, j_infos = self.pogema_env.job_reset(self.init_jobs)

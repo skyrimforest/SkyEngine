@@ -50,13 +50,11 @@ class Coordinator:
 
         # 2 获取 环境状态 并分配
         assign_decision = self.assigner.plan(task_observation)
-        
-        
+    
         # 3 获取 Route 层动作
         route_decision = self.route_solver.plan(agent_observation)
 
         # 4 任务结算层,确定当前已经完成的任务,交付给协调器
-
         return {
             "job_actions": job_decision,
             "agent_actions": route_decision,
