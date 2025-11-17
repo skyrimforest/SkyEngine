@@ -245,7 +245,7 @@ class GridFactoryEnv(ParallelEnv):
         """将输入的 actions 拆分为机器与智能体两部分"""
         # 假设 self.input_actions 是外部传入的总动作字典
         job_actions = actions.get("job_actions", {})
-        task_actions = actions.get("task_actions", {})
+        task_actions = actions.get("assign_actions", {})
         agent_actions = actions.get("agent_actions", {})
         return (
             job_actions,

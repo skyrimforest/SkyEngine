@@ -30,14 +30,12 @@ class RandomAssigner(Assigner):
                 }
 
         输出:
-            assignments: list[dict]
-                [
+            assignments: dict # 当前已分配的job
                     {
                         "agv_id": int,
                         "task": RoutingTask 或 None
                     },
-                ]
-            pending_transfers:list[RoutingTask]
+            pending_transfers:list[RoutingTask]  # 剩余的job
         """
         agents = obs.get("agents", [])
         machines: List[Machine] = obs.get("machines", [])
@@ -55,7 +53,7 @@ class RandomAssigner(Assigner):
                 # 没任务可分配
                 assignments[agv_id] = None
                 continue
-            elif agent.current_task==None:
+            elif agent.current_task != None:
                 # 当前任务为空
                 assignments[agv_id] = None
                 continue

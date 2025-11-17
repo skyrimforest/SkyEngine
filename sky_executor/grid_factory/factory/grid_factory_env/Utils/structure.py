@@ -30,7 +30,6 @@ class Job:
     ops: List[Operation]
 
 
-@dataclass
 class Machine:
     """Machine 逻辑节点"""
 

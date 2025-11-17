@@ -11,6 +11,7 @@ from sky_executor.grid_factory.factory.grid_factory_env.Utils.assign_env import 
 
 
 def test_greedy_job_solver():
+    # 按时序输出运行结果,包括所有的operation
     env=GridFactoryEnv()
     job_solver = JobSolverFactory.create("greedy")
     init_machines = env.initialize_machine_env()
