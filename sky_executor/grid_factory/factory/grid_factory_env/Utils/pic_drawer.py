@@ -95,13 +95,13 @@ def draw_svg(env, timeline):
 # 绝对坐标转相对坐标
 def get_relative_position(tuples, padding=4):
     if isinstance(tuples, tuple):
-        new_tuples = (tuples[0] + padding, tuples[1] + padding)
+        new_tuples = (tuples[0] - padding, tuples[1] - padding)
     else:
         tuple_list = tuples
         new_tuples = []
         for tu in tuple_list:
-            tu0 = tu[0] + padding
-            tu1 = tu[1] + padding
+            tu0 = tu[0] - padding
+            tu1 = tu[1] - padding
             new_tuples.append((tu0, tu1))
     return new_tuples
 
@@ -170,6 +170,20 @@ def draw_svg_with_machines_and_targets(
     # 3️⃣ 绘制目标层
     svg_objects = []
 
+    gh: GridHolder = grid_holder
+    # 所有可能的目标
+    for tx, ty in env.grid_config.possible_targets_xy:
+        # tx, ty = env.grid.finishes_xy[agent_idx]
+        tx, ty = get_relative_position((tx, ty))
+        x, y = ty, gh.width - tx - 1
+        possible_settings = {"class": "possible_target"}
+        possible_settings.update(
+            cx=gh.svg_settings.draw_start + x * gh.svg_settings.scale_size, r=gh.svg_settings.r,
+            cy=gh.svg_settings.draw_start + y * gh.svg_settings.scale_size, stroke=gh.colors[0],
+        )
+        obj = Circle(**possible_settings)
+        svg_objects.append(obj)
+    
     # 当前激活目标
     gh: GridHolder = grid_holder
     for agent_idx, agent_states in enumerate(gh.history):
@@ -183,19 +197,7 @@ def draw_svg_with_machines_and_targets(
         circle_settings.update(stroke=gh.svg_settings.ego_color)
         target = Circle(**circle_settings)
         svg_objects.append(target)
-
-    for tx, ty in env.grid.positions_xy:
-        # tx, ty = env.grid.finishes_xy[agent_idx]
-        tx, ty = get_relative_position((tx, ty))
-        x, y = ty, gh.width - tx - 1
-        possible_settings = {"class": "possible_target"}
-        possible_settings.update(
-            cx=gh.svg_settings.draw_start + x * gh.svg_settings.scale_size, r=gh.svg_settings.r,
-            cy=gh.svg_settings.draw_start + y * gh.svg_settings.scale_size, stroke=gh.colors[agent_idx],
-        )
-        obj = Circle(**possible_settings)
-        svg_objects.append(obj)
-
+        
     # 4️⃣ 组合 SVG 层
     machine_layer = "\n".join(obj.render() for obj in svg_objects)
     if "</svg>" in new_svg_str:

@@ -10,7 +10,12 @@ from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import (
 
 
 class PogemaLifeLongWithAssign(PogemaLifeLong):
-    def __init__(self, grid_config=GridConfig(num_agents=2), random_target=False, padding_init_request=True):
+    def __init__(
+        self,
+        grid_config=GridConfig(num_agents=2),
+        random_target=False,
+        padding_init_request=True,
+    ):
         super().__init__(grid_config)
         self.env_timeline = 0
         self.random_target = random_target
@@ -23,14 +28,22 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.hash_machines = {}  # 从idx到machine的映射
         # job任务相关信息
         self.jobs: List[Job] = []
-        self.op_location_cache: dict[tuple[int, int], tuple[int, int]] = {}  # (job_id, op_id) -> location
-        self.pending_transfers: List[RoutingTask] = []  # Job层达到ready_time的任务,按理应执行的任务
+        self.op_location_cache: dict[tuple[int, int], tuple[int, int]] = (
+            {}
+        )  # (job_id, op_id) -> location
+        self.pending_transfers: List[RoutingTask] = (
+            []
+        )  # Job层达到ready_time的任务,按理应执行的任务
 
         self.transfers_to_assign: List[RoutingTask] = []  # 待分配任务
         self.active_transfers: List[RoutingTask] = []  # 当前执行中的运输任务
         # AGV相关的路由信息由pogema本身管理
-        self.agv_current_task: List[RoutingTask | None] = [None] * self.grid_config.num_agents  # 当前的路由任务
-        self.agv_finished_tasks: List[List[RoutingTask]] = [[] for _ in range(self.grid_config.num_agents)]  # 当前已完成的任务
+        self.agv_current_task: List[RoutingTask | None] = [
+            None
+        ] * self.grid_config.num_agents  # 当前的路由任务
+        self.agv_finished_tasks: List[List[RoutingTask]] = [
+            [] for _ in range(self.grid_config.num_agents)
+        ]  # 当前已完成的任务
 
     def get_agv_info(self):
         agv_list = []
@@ -46,10 +59,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         return agv_list
 
     def reset(
-            self,
-            seed: Optional[int] = None,
-            return_info: bool = True,
-            options: Optional[dict] = None,
+        self,
+        seed: Optional[int] = None,
+        return_info: bool = True,
+        options: Optional[dict] = None,
     ):
         super().reset(seed, return_info, options)
         # 重新分配可能的目标
@@ -78,11 +91,14 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         return hash_machines
 
     def machine_reset(
-            self,
-            machines: list[Machine],
+        self,
+        machines: list[Machine],
     ):
         """重置所有机器"""
         self.machines = machines if machines else []
+        self.grid_config.possible_targets_xy = [
+            m.location for m in self.machines
+        ]  # 设置可能的机器位置
         self.activated_machines = []
         self.machine_process_time = {m.id: 0 for m in self.machines}
         self.hash_machines = self.create_hash_machines()
@@ -108,15 +124,13 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
     def machine_process(self):
         """处理机器的任务推进。修复点：
-           - 若 machine.current_op is None，清理 activated_machines（避免占位）
-           - 给有 current_op 的机器推进计时器并判断完成
-           - 完成后统一后处理：移除 activated、重置计时器、记录完成时间等
+        - 若 machine.current_op is None，清理 activated_machines（避免占位）
+        - 给有 current_op 的机器推进计时器并判断完成
+        - 完成后统一后处理：移除 activated、重置计时器、记录完成时间等
         """
         finished = []  # 当前时间步完成的机器
-        print(f"activated_machines:{self.activated_machines}")
         for m in list(self.activated_machines):  # 用 list(...) 防止遍历时修改
             current_op = getattr(m, "current_op", None)
-            print(f"当前机器{m.id}正在处理任务{m.current_op.job_id} job {m.current_op.op_id} op")
 
             # 没有操作，无法推进，跳过
             if current_op is None:
@@ -130,10 +144,6 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             if self.machine_process_time[m.id] >= current_op.proc_time:
                 finished.append((m, current_op))
 
-        # 后处理：统一移除已完成机器并记录
-        if finished:
-            print(f"machine_process,当前完成的操作为:{finished}")
-            print(f"machine_process,当前计时器为:{self.machine_process_time}")
         # 后处理：统一从 activated_machines 删除
         for m, op in finished:
             self.activated_machines.remove(m)
@@ -180,12 +190,15 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         """处理任务层,合并任务、移除已分配、整理可调度任务"""
         # === Step 0. 整理任务集合 ===
         print()
-        print(f"==========看这里:{action}==========")
         assignments = action.get("assignments", {})  # 新分配的任务
-        last_step_transfers = action.get("pending_transfers", [])  # 上一步未执行完的任务
+        last_step_transfers = action.get(
+            "pending_transfers", []
+        )  # 上一步未执行完的任务
 
         # === Step 1. 合并未完成的transfer ===
-        all_new_requests = self.pending_transfers  # pending_transfers: Job层本周期新增的任务
+        all_new_requests = (
+            self.pending_transfers
+        )  # pending_transfers: Job层本周期新增的任务
         self.pending_transfers = []  # 清空，避免重复加入
         self.transfers_to_assign = last_step_transfers + all_new_requests
 
@@ -212,12 +225,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         # === Step 4. 处理每个AGV的当前任务 ===
         infos = [dict() for _ in range(self.grid_config.num_agents)]
         # 采取动作: 根据assigner的指派,将任务分配给agv
-        print(f"当前分配策略:{assignments}")
         for agent_idx in range(self.grid_config.num_agents):
             on_goal = self.grid.on_goal(agent_idx)
             active = self.grid.is_active[agent_idx]
             current_transfer = self.agv_current_task[agent_idx]
-            print(f"AGV {agent_idx} 当前任务:{current_transfer}")
             if on_goal and active:
                 # --- Case A: AGV 到达目标位置 该周期刚放下物料后,必然不可能接收到新的物料---
                 if current_transfer is not None:
@@ -226,36 +237,38 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                     job_id = current_transfer.job_id
                     op_id = current_transfer.op_id
 
-                    target_machine: Optional[Machine] = self.hash_machines.get(pos, None)
-                    print(
-                        f"AGV {agent_idx} 运输到机器 {target_machine.id} {self.agv_current_task[agent_idx].job_id}job {self.agv_current_task[agent_idx].op_id}operation.")
+                    target_machine: Optional[Machine] = self.hash_machines.get(
+                        pos, None
+                    )
 
                     current_op = self.jobs[job_id].ops[op_id]
                     current_op.due = self.env_timeline  # 记录当前到达的时间
                     target_machine.current_op = current_op
-                    print(f"machine_process,当前机器为:{target_machine}")
                     if target_machine.id not in [m.id for m in self.activated_machines]:
                         self.activated_machines.append(target_machine)
-                        print(f"machine_process,所有激活的机器为:{self.activated_machines}")
-                        self.machine_process_time[target_machine.id] = 0  # 关键：重置该机器的计时器，保证从0开始计时
+                        self.machine_process_time[target_machine.id] = (
+                            0  # 关键：重置该机器的计时器，保证从0开始计时
+                        )
 
                     # ✅ 更新该任务状态为完成
-                    self.agv_finished_tasks[agent_idx].append(current_transfer)  # 记录该任务完成
+                    self.agv_finished_tasks[agent_idx].append(
+                        current_transfer
+                    )  # 记录该任务完成
                     if current_transfer in self.active_transfers:  # 该任务不再为active
                         self.active_transfers.remove(current_transfer)
                     self.agv_current_task[agent_idx] = None  # 清空当前AGV的任务
                 # --- Case B: AGV 空闲且有新任务分配 ---
             if current_transfer is None:
                 if self.random_target == True:  # 若指定随机分配
-                    self.grid.finishes_xy[agent_idx] = random.choice(self.grid_config.possible_targets_xy)
+                    self.grid.finishes_xy[agent_idx] = random.choice(
+                        self.grid_config.possible_targets_xy
+                    )
                     continue
                 if assignments.get(agent_idx) is not None:
                     new_transfer = assignments[agent_idx]
                     self.agv_current_task[agent_idx] = new_transfer
                     self.active_transfers.append(new_transfer)
                     self.grid.finishes_xy[agent_idx] = new_transfer.destination
-                    print(
-                        f"AGV {agent_idx} 开始运输{assignments[agent_idx].job_id}job {assignments[agent_idx].op_id}operation.")
             infos[agent_idx]["is_active"] = self.grid.is_active[agent_idx]
 
         # 返回需要的观察信息,包括当前可用的machine的执行状态与坐标,agv当前的绝对坐标等状态等

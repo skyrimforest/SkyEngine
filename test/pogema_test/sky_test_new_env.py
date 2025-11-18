@@ -22,31 +22,34 @@ def sky_test_new_env():
 
     # 测试环境重置
     obs, info = env.reset()
-    from sky_executor.grid_factory.factory.grid_factory_env.Utils.machine import revert_to_relative
+
     res = draw_svg_with_machines_and_targets(env.pogema_env, env.env_timeline)
     with open("initial.svg", "w") as f:
         f.write(res)
+    print(f"可能的位置{env.pogema_env.grid_config.possible_targets_xy}")
 
     coordinator = Coordinator()
     # 测试多次步进
-    for i in range(120):
-        # env.render()
+    for i in range(30):
+        env.render()
         actions = coordinator.decide(obs)
-        # env.show_actions(actions)
+        env.show_actions(actions)
+        print(f"当前AGENT的工作{env.pogema_env.agv_current_ta sk}")
+        print(f"当前AGENT的目标{env.pogema_env.get_targets_xy()}")
+        print(f"{env.pogema_env.grid.finishes_xy}")
         obs, rewards, terminations, truncations, infos = env.step(actions)
 
         res = draw_svg_with_machines_and_targets(env.pogema_env, env.env_timeline)
         with open(f"temp{env.env_timeline}.svg", "w") as f:
             f.write(res)
 
-    print(env.pogema_env.transfers_to_assign)
     print(env.pogema_env.active_transfers)
     print(env.pogema_env.pending_transfers)
     print(env.pogema_env.transfers_to_assign)
-
+    print()
     print(env.pogema_env.agv_current_task)
     print(env.pogema_env.agv_finished_tasks)
-
+    print()
     print(env.pogema_env.activated_machines)
     print(env.pogema_env.finish_operations)
     print(len(env.pogema_env.finish_operations))
