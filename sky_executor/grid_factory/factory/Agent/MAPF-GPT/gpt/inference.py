@@ -1,19 +1,20 @@
 from pathlib import Path
 from typing import Literal, Optional
 
+import cppimport.import_hook
 import torch
 from huggingface_hub import hf_hub_download
 from pogema_toolbox.algorithm_config import AlgoBase
 from pogema_toolbox.registry import ToolboxRegistry
 from pydantic import Extra
 
-from sky_executor.grid_factory.factory.Agent.MAPF_GPT.gpt.model import GPT, GPTConfig
-from sky_executor.grid_factory.factory.grid_factory_env.Utils.tokenizer import cost2go
-from sky_executor.grid_factory.factory.grid_factory_env.Utils.tokenizer.tokenizer import Encoder, InputParameters
+from gpt.model import GPT, GPTConfig
+from tokenizer import cost2go
+from tokenizer.tokenizer import Encoder, InputParameters
 
 
 class MAPFGPTInferenceConfig(AlgoBase, extra=Extra.forbid):
-    name: Literal["MAPF_GPT"] = "MAPF_GPT"
+    name: Literal["MAPF-GPT"] = "MAPF-GPT"
     num_agents: int = 13
     num_previous_actions: int = 5
     cost2go_value_limit: int = 20
@@ -26,7 +27,7 @@ class MAPFGPTInferenceConfig(AlgoBase, extra=Extra.forbid):
     mask_goal: bool = False
     mask_cost2go: bool = False
     mask_greed_action: bool = False
-    repo_id: str = 'aandreychuk/MAPF_GPT'
+    repo_id: str = 'aandreychuk/MAPF-GPT'
 
 
 def strip_prefix_from_state_dict(state_dict, prefix="_orig_mod."):
