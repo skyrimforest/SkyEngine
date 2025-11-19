@@ -34,7 +34,7 @@ def sky_test_new_env():
         env.render()
         actions = coordinator.decide(obs)
         env.show_actions(actions)
-        print(f"当前AGENT的工作{env.pogema_env.agv_current_ta sk}")
+        print(f"当前AGENT的工作{env.pogema_env.agv_current_task}")
         print(f"当前AGENT的目标{env.pogema_env.get_targets_xy()}")
         print(f"{env.pogema_env.grid.finishes_xy}")
         obs, rewards, terminations, truncations, infos = env.step(actions)
