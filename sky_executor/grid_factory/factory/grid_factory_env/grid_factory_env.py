@@ -17,7 +17,17 @@ from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import (
     MachineConfig,
     JobConfig,
 )
-from SkyEngine.sky_executor.grid_factory.factory.assign_env import (
+
+# from sky_executor.grid_factory.factory.grid_factory_env.Metrics.JobMetrics import (
+#     JobMetrics,
+# )
+# from sky_executor.grid_factory.factory.grid_factory_env.Metrics.RouteMetrics import (
+#     RouteMetrics,
+# )
+from sky_executor.grid_factory.factory.grid_factory_env.Metrics.MetricsMonitor import (
+    MetricsMonitor,
+)
+from SkyEngine.sky_executor.grid_factory.factory.grid_factory_env.assign_env import (
     PogemaLifeLongWithAssign,
 )
 from sky_executor.grid_factory.factory.grid_factory_env.Utils.machine import (
@@ -44,11 +54,11 @@ class GridFactoryEnv(ParallelEnv):
     metadata = {"render_modes": ["human"], "name": "grid_factory_env"}
 
     def __init__(
-            self,
-            grid_config: Optional[GridConfig] = None,
-            machine_config: Optional[MachineConfig] = None,
-            job_config: Optional[JobConfig] = None,
-            random_target=False,
+        self,
+        grid_config: Optional[GridConfig] = None,
+        machine_config: Optional[MachineConfig] = None,
+        job_config: Optional[JobConfig] = None,
+        random_target=False,
     ):
         """
         初始化网格工厂环境
@@ -132,9 +142,12 @@ class GridFactoryEnv(ParallelEnv):
     def initialize_pogema_env(self, random_target=False):
         """初始化Pogema环境"""
         # 创建Pogema环境
-        self.pogema_env = PogemaLifeLongWithAssign(grid_config=self.grid_config, random_target=random_target)
+        self.pogema_env = PogemaLifeLongWithAssign(
+            grid_config=self.grid_config, random_target=random_target
+        )
         # 添加包装器
         self.pogema_env = AnimationMonitor(self.pogema_env)
+        self.pogema_env = MetricsMonitor(self.pogema_env)  # 指标收集
         LOGGER.info(
             f"[GridFactoryEnv] Pogema环境初始化成功，智能体数量: {self.grid_config.num_agents}"
         )
@@ -158,7 +171,10 @@ class GridFactoryEnv(ParallelEnv):
         self.env_timeline = env_timeline
 
     def show_actions(self, actions):
-        from sky_executor.grid_factory.factory.grid_factory_env.Utils.pic_drawer import pretty_print_step
+        from sky_executor.grid_factory.factory.grid_factory_env.Utils.pic_drawer import (
+            pretty_print_step,
+        )
+
         pretty_print_step(self.env_timeline, actions)
 
     def step(self, actions=None):
@@ -184,7 +200,7 @@ class GridFactoryEnv(ParallelEnv):
         observations, rewards, terminations, truncated, info = self.pack_output(
             [j_obs, j_reward, j_terminated, j_truncated, j_info],
             [t_obs, t_reward, t_terminated, t_truncated, t_info],
-            [a_obs, a_reward, a_terminated, a_truncated, a_info]
+            [a_obs, a_reward, a_terminated, a_truncated, a_info],
         )
 
         return observations, rewards, terminations, truncated, info
@@ -238,6 +254,7 @@ class GridFactoryEnv(ParallelEnv):
 
     def grid_to_str(self):
         from pogema.utils import grid_to_str
+
         return grid_to_str(self.pogema_env.grid)
 
     def unpack_input(self, actions):

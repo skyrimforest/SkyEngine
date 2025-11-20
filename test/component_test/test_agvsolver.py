@@ -5,7 +5,7 @@ from sky_executor.grid_factory.factory.grid_factory_env.Component.RouteSolver.ro
 from sky_executor.grid_factory.factory.grid_factory_env.grid_factory_env import (
     GridFactoryEnv,
 )
-from SkyEngine.sky_executor.grid_factory.factory.assign_env import (
+from SkyEngine.sky_executor.grid_factory.factory.grid_factory_env.assign_env import (
     PogemaLifeLongWithAssign,
 )   
 # 没有实际运行，估计得再调一下，但是暂时应该没问题因为是之前自带的

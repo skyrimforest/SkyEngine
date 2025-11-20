@@ -5,7 +5,7 @@ from sky_executor.grid_factory.factory.grid_factory_env.Component.JobSolver.job_
 from sky_executor.grid_factory.factory.grid_factory_env.grid_factory_env import (
     GridFactoryEnv,
 )
-from SkyEngine.sky_executor.grid_factory.factory.assign_env import (
+from SkyEngine.sky_executor.grid_factory.factory.grid_factory_env.assign_env import (
     PogemaLifeLongWithAssign,
 )   
 

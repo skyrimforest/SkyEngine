@@ -23,7 +23,7 @@ import random
 import numpy as np
 from pogema import GridConfig
 from pogema.envs import PogemaLifeLong
-from SkyEngine.sky_executor.grid_factory.factory.assign_env import (
+from SkyEngine.sky_executor.grid_factory.factory.grid_factory_env.assign_env import (
     PogemaLifeLongWithAssign,
 )
 

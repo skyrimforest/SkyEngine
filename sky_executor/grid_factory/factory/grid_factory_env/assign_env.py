@@ -30,7 +30,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.jobs: List[Job] = []
         self.op_location_cache: dict[tuple[int, int], tuple[int, int]] = (
             {}
-        )  # (job_id, op_id) -> location
+        )
         self.pending_transfers: List[RoutingTask] = (
             []
         )  # Job层达到ready_time的任务,按理应执行的任务
