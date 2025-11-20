@@ -1,6 +1,6 @@
 """
 @Project ：SkyEngine
-@File    ：solver.py
+@File    ：model.py
 @IDE     ：PyCharm
 @Author  ：Skyrimforest
 @Date    ：2025/10/27 23:02
