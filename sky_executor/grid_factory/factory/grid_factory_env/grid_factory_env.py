@@ -17,12 +17,11 @@ from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import (
     MachineConfig,
     JobConfig,
 )
-from sky_executor.grid_factory.factory.grid_factory_env.Utils.assign_env import (
+from SkyEngine.sky_executor.grid_factory.factory.assign_env import (
     PogemaLifeLongWithAssign,
 )
 from sky_executor.grid_factory.factory.grid_factory_env.Utils.machine import (
     generate_machines,
-    revert_to_relative, revert_to_absolute,
 )
 from sky_executor.grid_factory.factory.grid_factory_env.Utils.job import generate_jobs
 from sky_logs.logger import LOGGER

@@ -1,13 +1,18 @@
-'''
-@Project ：SkyEngine 
+"""
+@Project ：SkyEngine
 @File    ：job.py
 @IDE     ：PyCharm
 @Author  ：Skyrimforest
 @Date    ：2025/11/1 10:42
-'''
+"""
+
 import random
 from typing import List
-from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import JobConfig, Job, Operation
+from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import (
+    JobConfig,
+    Job,
+    Operation,
+)
 
 
 def generate_jobs(job_config: JobConfig) -> List[Job]:
@@ -24,12 +29,14 @@ def generate_jobs(job_config: JobConfig) -> List[Job]:
 
         for op_id in range(num_ops):
             # 随机处理时间
-            proc_time = random.randint(job_config.min_proc_time, job_config.max_proc_time)
+            proc_time = random.randint(
+                job_config.min_proc_time, job_config.max_proc_time
+            )
 
             # 随机可用机器选项
             machine_options = random.sample(
                 range(job_config.total_machines),
-                k=min(job_config.machine_choices, job_config.total_machines)
+                k=min(job_config.machine_choices, job_config.total_machines),
             )
 
             op = Operation(
@@ -38,7 +45,7 @@ def generate_jobs(job_config: JobConfig) -> List[Job]:
                 machine_options=machine_options,
                 proc_time=proc_time,
                 release=0.0,
-                due=None
+                due=None,
             )
             ops.append(op)
 
