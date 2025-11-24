@@ -9,12 +9,12 @@ class MetricsLoadMonitor(Wrapper):
 
         # --- 所有要记录的指标 ---
         self.metrics = {
-            "agv_positions": [],  # 每步 positions
-            "agv_idle": [],  # 每步是否 idle
-            "op_finish_times": {},  # (job_id, op_id) -> time
-            "job_finish_times": {},  # job_id -> time
-            "machine_busy": {},  # machine_id -> busy count
-            "machine_total_steps": 0,
+            "lateness": [],
+            "tardiness": [],
+            "max_tardiness": 0,
+            "total_tardiness":0,
+            "number_of_tardy_jobs":0,
+            "number_of_early_jobs":0
         }
 
         self._step_count = 0
@@ -24,17 +24,10 @@ class MetricsLoadMonitor(Wrapper):
     # ----------------------------------------------------------------------
     def reset(self, **kwargs):
         obs = self.env.reset(**kwargs)
-
+        self._step_count = 0
         # 清理指标
         for k in self.metrics:
-            (
-                self.metrics[k].clear()
-                if isinstance(self.metrics[k], list)
-                else self.metrics[k].clear()
-            )
-
-        self._step_count = 0
-
+            self.metrics[k] = 0
         return obs
 
     # ----------------------------------------------------------------------
@@ -46,71 +39,56 @@ class MetricsLoadMonitor(Wrapper):
 
         self._step_count += 1
 
-        # --- 统计 AGV 位置 ---
-        positions = [tuple(pos) for pos in self.env.grid.positions_xy]
-        self.metrics["agv_positions"].append(positions)
+        """
+        **首先定义两个概念：**
+        
+          * **Lateness ($L_j$):** 完工时间与交货期的差值。可以是负数（提前完成）。
+            $$L_j = C_j - d_j$$
+          * **Tardiness ($T_j$):** 拖期时间。如果提前完成，拖期为 0。**这是最常用的惩罚指标。**
+            $$T_j = \max(0, C_j - d_j)$$
+            
+        **1. 最大拖期 (Max Tardiness, $T_{\max}$)**
+        衡量最糟糕的那个订单拖了多久。
+        $$T_{\max} = \max(T_1, T_2, ..., T_n)$$
+        
+        **2. 总拖期 (Total Tardiness)**
+        $$TT = \sum_{j=1}^{n} T_j$$
+        
+        **3. 拖期作业数 (Number of Tardy Jobs, $U_j$)**
+        有多少个订单延误了。
+        $$U_j = \begin{cases} 1 & \text{if } C_j > d_j \\ 0 & \text{otherwise} \end{cases}$$
+        $$\text{Total Tardy Jobs} = \sum_{j=1}^{n} U_j$$
+        
+        **4. Earliness (提前期, $E_j$)**
+        JIT (Just-In-Time) 生产中常用，提前完成也是库存浪费。
+        $$E_j = \max(0, d_j - C_j)$$
+        """
 
-        # --- 统计 AGV idle 状态 ---
-        idle_list = []
-        for t in self.env.agv_current_task:
-            idle_list.append(t is None)
-        self.metrics["agv_idle"].append(idle_list)
+        # 假设 info 包含 job 完成信息
+        # info = {"job_done": bool, "completion_time": C_j, "due_time": d_j}
+        if info.get("job_done", False):  # 一个作业完成时统计指标
 
-        # --- 统计 machine 状态 ---
-        self.metrics["machine_total_steps"] += 1
-        for m in self.env.machines:
-            if m.id not in self.metrics["machine_busy"]:
-                self.metrics["machine_busy"][m.id] = 0
+            Cj = info["completion_time"]
+            dj = info["due_time"]
 
-            if m.current_op is not None:
-                self.metrics["machine_busy"][m.id] += 1
+            # lateness (可能为负)
+            L_j = Cj - dj
+            self.metrics["lateness"].append(L_j)
 
-        # --- 统计 operation 完成 ---
-        if hasattr(self.env, "finish_operations"):
-            for op in self.env.finish_operations:
-                key = (op.job_id, op.op_id)
-                if key not in self.metrics["op_finish_times"]:
-                    self.metrics["op_finish_times"][key] = op.release
+            # tardiness = max(0, L_j)
+            T_j = max(0, L_j)
+            self.metrics["tardiness"].append(T_j)
+
+            # 更新最大拖期
+            self.metrics["max_tardiness"] = max(self.metrics["max_tardiness"], T_j)
+
+            # 总拖期
+            self.metrics["total_tardiness"] += T_j
+
+            # 拖期作业数
+            if T_j > 0:
+                self.metrics["number_of_tardy_jobs"] += 1
+            else:
+                self.metrics["number_of_early_jobs"] += 1
 
         return obs, reward, terminated, truncated, info
-
-    # ----------------------------------------------------------------------
-    # 计算最终 metrics（你需要手动调用）
-    # ----------------------------------------------------------------------
-    def compute_metrics(self):
-
-        result = {}
-
-        # === AGV 路径总长度 ===
-        pos = self.metrics["agv_positions"]
-        if len(pos) > 1:
-            total_dist = 0
-            for t in range(1, len(pos)):
-                for i in range(len(pos[t])):
-                    x1, y1 = pos[t][i]
-                    x2, y2 = pos[t - 1][i]
-                    total_dist += abs(x1 - x2) + abs(y1 - y2)
-            result["agv_total_distance"] = total_dist
-
-        # === AGV idle steps ===
-        result["agv_idle_steps"] = int(np.sum(np.array(self.metrics["agv_idle"])))
-
-        # === Job 相关指标 ===
-        op_finish = self.metrics["op_finish_times"]
-        job_last = {}
-
-        for (job_id, op_id), ft in op_finish.items():
-            job_last[job_id] = max(job_last.get(job_id, 0), ft)
-
-        if job_last:
-            result["makespan"] = max(job_last.values())
-            result["mean_job_completion"] = np.mean(list(job_last.values()))
-            result["jobs_completed"] = len(job_last)
-
-        # === 机器利用率 ===
-        util = {}
-        for mid, busy in self.metrics["machine_busy"].items():
-            util[mid] = busy / self.metrics["machine_total_steps"]
-        result["machine_utilization"] = util
-
-        return result

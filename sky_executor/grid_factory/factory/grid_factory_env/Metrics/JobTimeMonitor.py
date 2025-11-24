@@ -36,6 +36,7 @@ class MetricsTimeMonitor(Wrapper):
     # ----------------------------------------------------------------------
     def reset(self, **kwargs):
         obs = self.env.reset(**kwargs)
+        self._step_count = 0
         # 清理指标
         for k in self.metrics:
             self.metrics[k] = 0

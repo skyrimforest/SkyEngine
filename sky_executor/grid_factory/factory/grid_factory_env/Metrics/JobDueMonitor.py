@@ -9,14 +9,10 @@ class MetricsDueMonitor(Wrapper):
 
         # --- 所有要记录的指标 ---
         self.metrics = {
-            "agv_positions": [],  # 每步 positions
-            "agv_idle": [],  # 每步是否 idle
-            "op_finish_times": {},  # (job_id, op_id) -> time
-            "job_finish_times": {},  # job_id -> time
-            "machine_busy": {},  # machine_id -> busy count
-            "machine_total_steps": 0,
+            "total_machine_load": 0,  # 机器总负荷
+            "machine_utilization": 0,  # 平均利用率
+            "total_idle_time": 0  # 空转/等待时间
         }
-
         self._step_count = 0
 
     # ----------------------------------------------------------------------
@@ -24,16 +20,11 @@ class MetricsDueMonitor(Wrapper):
     # ----------------------------------------------------------------------
     def reset(self, **kwargs):
         obs = self.env.reset(**kwargs)
-
+        self._step_count = 0
         # 清理指标
         for k in self.metrics:
-            (
-                self.metrics[k].clear()
-                if isinstance(self.metrics[k], list)
-                else self.metrics[k].clear()
-            )
-
-        self._step_count = 0
+            self.metrics[k] = 0
+        return obs
 
         return obs
 
@@ -46,71 +37,49 @@ class MetricsDueMonitor(Wrapper):
 
         self._step_count += 1
 
-        # --- 统计 AGV 位置 ---
-        positions = [tuple(pos) for pos in self.env.grid.positions_xy]
-        self.metrics["agv_positions"].append(positions)
+        # **1. 机器总负荷 (Total Machine Load)**
+        # 所有机器必须工作的总时长。
+        # $$\text{Total Load} = \sum_{j=1}^{n} \sum_{i=1}^{m} p_{ij}$$
+        #
+        # **2. 机器利用率 (Machine Utilization)**
+        # 这是衡量资源是否浪费的关键指标。通常计算所有机器的平均利用率。
+        # $$\text{Utilization} = \frac{\text{Total Machine Load}}{m \times C_{\max}}$$
+        #
+        #   * *解释：* 分子是实际干活的时间，分母是（机器数量 $\times$ 整个车间开启的时长）。
+        #
+        # **3. 等待时间 (Idle Time)**
+        # 机器处于空闲状态的总时间。
+        # $$\text{Total Idle Time} = (m \times C_{\max}) - \text{Total Machine Load}$$
 
-        # --- 统计 AGV idle 状态 ---
-        idle_list = []
-        for t in self.env.agv_current_task:
-            idle_list.append(t is None)
-        self.metrics["agv_idle"].append(idle_list)
+        obs, reward, terminated, truncated, info = self.env.step(action)
 
-        # --- 统计 machine 状态 ---
-        self.metrics["machine_total_steps"] += 1
-        for m in self.env.machines:
-            if m.id not in self.metrics["machine_busy"]:
-                self.metrics["machine_busy"][m.id] = 0
+        self._step_count += 1
 
-            if m.current_op is not None:
-                self.metrics["machine_busy"][m.id] += 1
+        # 例如 info["machine_processing_times"] = [1,0,1,1] 表示4台机器，其中3台在工作
+        if "machine_processing_times" in info:
+            step_load = sum(info["machine_processing_times"])
+            self.metrics["total_machine_load"] += step_load
 
-        # --- 统计 operation 完成 ---
-        if hasattr(self.env, "finish_operations"):
-            for op in self.env.finish_operations:
-                key = (op.job_id, op.op_id)
-                if key not in self.metrics["op_finish_times"]:
-                    self.metrics["op_finish_times"][key] = op.release
+        if terminated or truncated:
+            # 获取机器总数
+            if "machine_processing_times" in info:
+                m = len(info["machine_processing_times"])  # 机器数量
+            else:
+                raise ValueError("info must contain 'machine_processing_times' to compute utilization metrics")
+
+            # 获取 makespan（最大完工时间 Cmax）
+            C_max = info.get("makespan", self._step_count)  # 如果未提供，则使用 step count 代替
+
+            # 机器利用率
+            # Utilization = TotalLoad / (m * Cmax)
+            self.metrics["machine_utilization"] = (
+                    self.metrics["total_machine_load"] / (m * C_max)
+            )
+
+            # 空闲时间
+            # IdleTime = (m * Cmax) - TotalLoad
+            self.metrics["total_idle_time"] = (
+                    (m * C_max) - self.metrics["total_machine_load"]
+            )
 
         return obs, reward, terminated, truncated, info
-
-    # ----------------------------------------------------------------------
-    # 计算最终 metrics（你需要手动调用）
-    # ----------------------------------------------------------------------
-    def compute_metrics(self):
-
-        result = {}
-
-        # === AGV 路径总长度 ===
-        pos = self.metrics["agv_positions"]
-        if len(pos) > 1:
-            total_dist = 0
-            for t in range(1, len(pos)):
-                for i in range(len(pos[t])):
-                    x1, y1 = pos[t][i]
-                    x2, y2 = pos[t - 1][i]
-                    total_dist += abs(x1 - x2) + abs(y1 - y2)
-            result["agv_total_distance"] = total_dist
-
-        # === AGV idle steps ===
-        result["agv_idle_steps"] = int(np.sum(np.array(self.metrics["agv_idle"])))
-
-        # === Job 相关指标 ===
-        op_finish = self.metrics["op_finish_times"]
-        job_last = {}
-
-        for (job_id, op_id), ft in op_finish.items():
-            job_last[job_id] = max(job_last.get(job_id, 0), ft)
-
-        if job_last:
-            result["makespan"] = max(job_last.values())
-            result["mean_job_completion"] = np.mean(list(job_last.values()))
-            result["jobs_completed"] = len(job_last)
-
-        # === 机器利用率 ===
-        util = {}
-        for mid, busy in self.metrics["machine_busy"].items():
-            util[mid] = busy / self.metrics["machine_total_steps"]
-        result["machine_utilization"] = util
-
-        return result
