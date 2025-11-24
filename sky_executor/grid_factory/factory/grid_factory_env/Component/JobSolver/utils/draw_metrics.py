@@ -11,11 +11,11 @@ def plot_machine_gantt(machine_schedule, machines, title="Machine Gantt"):
     fig, ax = plt.subplots(figsize=(10, 3 + len(machines) * 0.25))
     y_labels = []
     for i, m in enumerate(machines):
-        tasks = sorted(machine_schedule.get(m.m_id, []), key=lambda x: x[0])
+        tasks = sorted(machine_schedule.get(m.id, []), key=lambda x: x[0])
         for (s, e, jid, oid) in tasks:
             ax.barh(i, e - s, left=s, height=0.6)
             ax.text(s + 0.02 * (e - s + 1), i, f"J{jid}-O{oid}", va='center', fontsize=8)
-        y_labels.append(f"M{m.m_id}")
+        y_labels.append(f"M{m.id}")
     ax.set_yticks(list(range(len(machines))))
     ax.set_yticklabels(y_labels)
     ax.set_xlabel("Time")
