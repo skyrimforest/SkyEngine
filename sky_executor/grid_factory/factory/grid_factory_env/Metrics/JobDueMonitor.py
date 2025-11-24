@@ -1,8 +1,7 @@
-from gymnasium import Wrapper
-import numpy as np
+from sky_executor.grid_factory.factory.grid_factory_env.Metrics.BaseMetricsMonitor import BaseMetricsMonitor
 
 
-class MetricsDueMonitor(Wrapper):
+class MetricsDueMonitor(BaseMetricsMonitor):
 
     def __init__(self, env):
         super().__init__(env)

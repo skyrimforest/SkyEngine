@@ -16,18 +16,31 @@ from pydantic import BaseModel, Field
 # ========= 任务层  =========
 @dataclass
 class Operation:
-    job_id: int  # 任务编号
-    op_id: int  # 工序编号
-    machine_options: List[int]  # 可选的机器编号
-    proc_time: int  # 处理时间
-    release: float = 0  # 释放时间
-    due: Optional[float] = None  # 最晚时间
+    # ----------- 静态任务属性（初始化时确定） -----------
+    job_id: int
+    op_id: int
+    machine_options: List[int]  # 可选机器列表
+    proc_time: float  # 处理时间
+    release: float = 0.0  # 发布时间
+    due: Optional[float] = None  # 交期
+    # ----------- 调度决策相关属性 -----------
+    assigned_machine: Optional[int] = None  # 决策阶段选定
+    assigned_robot: Optional[int] = None  # 负责运送的小车
+    assigned_node: Optional[int] = None  # 实际执行节点（如果机器和物理节点分离）
+    # ----------- 动态状态（执行过程生成） -----------
+    arrival_time: float = 0.0  # 到达时间,实际上暂时理解为arrival_time==start_time
+    start_time: float = 0.0  # 开始时间
+    end_time: float = 0.0  # 完工时间
+    transfer_time: float = 0.0  # 搬运时间
+    wait_time: float = 0.0  # 等待时间
 
 
 @dataclass
 class Job:
     job_id: int
     ops: List[Operation]
+    release: float = 0.0  # 发布时间
+    due: Optional[float] = None  # 交期
 
 
 class Machine:
@@ -84,7 +97,7 @@ class RoutingTask(BaseModel):
     无论是静态调度还是动态决策，都通过此结构描述。
     RoutingTask(job_id=1, op_id=2, source=(1, 3))
     """
-    task_id: int = Field(..., description="任务本身 的 ID")
+    # task_id: int = Field(..., description="任务本身 的 ID")
     job_id: int = Field(..., description="所属 Job 的 ID")
     op_id: int = Field(..., description="操作 Operation 的 ID")
     source: Tuple[int, int] = Field(..., description="任务起点坐标或机器位置")

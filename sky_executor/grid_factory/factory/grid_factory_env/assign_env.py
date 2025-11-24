@@ -189,7 +189,6 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
     def task_step(self, action: dict):
         """处理任务层,合并任务、移除已分配、整理可调度任务"""
         # === Step 0. 整理任务集合 ===
-        print()
         assignments = action.get("assignments", {})  # 新分配的任务
         last_step_transfers = action.get(
             "pending_transfers", []

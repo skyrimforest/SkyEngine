@@ -23,7 +23,7 @@ def priority_greedy(jobs: List[Job],
     transfer_requests = []
     # flatten ops with job precedence maintained: we will use a ready-list approach
     # maintain next_op_index per job
-    next_idx = {job.job_id: 0 for job in jobs}
+    # next_idx = {job.job_id: 0 for job in jobs}
     # maintain a global time for releasing new ops, but we'll use an event-driven loop until all done
     remaining = sum(len(job.ops) for job in jobs)
     # ready list contains (job_id, op) whose predecessors are done
@@ -52,7 +52,7 @@ def priority_greedy(jobs: List[Job],
         op = ready.pop(0)
         j = op.job_id
         # compute earliest ready due to predecessor completion if any
-        prev_finish = 0.0
+        # prev_finish = 0.0
         if op.op_id > 0:
             prev_meta = op_meta[(j, op.op_id - 1)]
             prev_finish = prev_meta['est_end']

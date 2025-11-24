@@ -1,6 +1,4 @@
-from gymnasium import Wrapper
-import numpy as np
-
+from sky_executor.grid_factory.factory.grid_factory_env.Metrics.BaseMetricsMonitor import BaseMetricsMonitor
 
 """
 * $n$：作业（Job）的数量。
@@ -10,9 +8,7 @@ import numpy as np
 * $d_j$：作业 $j$ 的**交货期** (Due Date)，即客户期望的完成时间，可以用来判断是否延迟或者过早。
 * $p_{ij}$：作业 $j$ 在机器 $i$ 上的加工时间。
 """
-
-
-class MetricsTimeMonitor(Wrapper):
+class MetricsTimeMonitor(BaseMetricsMonitor):
 
     def __init__(self, env):
         super().__init__(env)
@@ -68,18 +64,13 @@ class MetricsTimeMonitor(Wrapper):
         # --- 统计 Make Span ---
         positions = [tuple(pos) for pos in self.env.grid.positions_xy]
         self.metrics["agv_positions"].append(positions)
-        
+
         # --- 统计 总流程时间 ---
         positions = [tuple(pos) for pos in self.env.grid.positions_xy]
         self.metrics["agv_positions"].append(positions)
 
         # --- 统计 总流程时间 ---
         self.metrics["total_flow_time"] += sum([job.finish_time - job.arrival_time for job in self.env.jobs])
-        
+
         return obs, reward, terminated, truncated, info
 
-    # ----------------------------------------------------------------------
-    # 计算最终 metrics（你需要手动调用）
-    # ----------------------------------------------------------------------
-    def compute_metrics(self):
-        pass

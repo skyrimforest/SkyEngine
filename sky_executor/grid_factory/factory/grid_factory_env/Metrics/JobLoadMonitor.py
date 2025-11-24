@@ -1,9 +1,7 @@
-from gymnasium import Wrapper
-import numpy as np
 
+from sky_executor.grid_factory.factory.grid_factory_env.Metrics.BaseMetricsMonitor import BaseMetricsMonitor
 
-class MetricsLoadMonitor(Wrapper):
-
+class MetricsLoadMonitor(BaseMetricsMonitor):
     def __init__(self, env):
         super().__init__(env)
 
@@ -92,3 +90,5 @@ class MetricsLoadMonitor(Wrapper):
                 self.metrics["number_of_early_jobs"] += 1
 
         return obs, reward, terminated, truncated, info
+
+
