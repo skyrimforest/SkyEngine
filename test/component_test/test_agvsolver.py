@@ -1,8 +1,8 @@
 
 # 测试路由层策略的基本功能
-from sky_executor.grid_factory.factory.grid_factory_env.Component.RouteSolver.route_solver_factory import \
+from sky_executor.grid_factory.factory.Component.RouteSolver.route_solver_factory import \
     RouteSolverFactory
-from sky_executor.grid_factory.factory.grid_factory_env.grid_factory_env import (
+from sky_executor.grid_factory.factory.grid_factory_env import (
     GridFactoryEnv,
 )
 from SkyEngine.sky_executor.grid_factory.factory.grid_factory_env.assign_env import (

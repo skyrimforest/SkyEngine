@@ -2,8 +2,8 @@ import random
 import time
 import threading
 
-from sky_executor.grid_factory.factory.grid_factory_env.Utils.pic_drawer import draw_svg
-from sky_executor.grid_factory.factory.grid_factory_env.grid_factory_env import (
+from sky_executor.grid_factory.factory.Utils import draw_svg
+from sky_executor.grid_factory.factory.grid_factory_env import (
     GridFactoryEnv,
 )
 import config

@@ -1,17 +1,17 @@
 # 这里对新的环境与coordinator进行测试
 
 # 这里对machine生成策略进行测试，查看是否成功实现不同的machine生成策略
-from pogema import GridConfig
-from sky_executor.grid_factory.factory.grid_factory_env.grid_factory_env import (
+from sky_executor.grid_factory.factory.grid_factory_env import (
     GridFactoryEnv,
 )
-from sky_executor.grid_factory.factory.grid_factory_env.Utils.pic_drawer import (
+from sky_executor.grid_factory.factory.Utils.pic_drawer import (
     draw_svg_with_machines_and_targets,
 )
-
-from sky_executor.grid_factory.factory.grid_factory_env.Component.Coordinator.coordinator import (
+from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import (
     Coordinator,
 )
+
+from sky_executor.grid_factory.factory.Metrics.MetricsMonitorFactory import MetricsMonitorFactory
 
 
 def sky_test_new_env():
@@ -27,6 +27,9 @@ def sky_test_new_env():
     with open("initial.svg", "w") as f:
         f.write(res)
     print(f"可能的位置{env.pogema_env.grid_config.possible_targets_xy}")
+
+    job_time_wrapper = MetricsMonitorFactory.raw_create("job_time_monitor")
+    env.add_metrics_wrapper([job_time_wrapper])
 
     coordinator = Coordinator()
     # 测试多次步进

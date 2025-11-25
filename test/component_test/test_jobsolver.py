@@ -1,8 +1,8 @@
 
 # 测试job层智能体的基本功能
 
-from sky_executor.grid_factory.factory.grid_factory_env.Component.JobSolver.job_solver_factory import JobSolverFactory
-from sky_executor.grid_factory.factory.grid_factory_env.grid_factory_env import (
+from sky_executor.grid_factory.factory.Component.JobSolver.job_solver_factory import JobSolverFactory
+from sky_executor.grid_factory.factory.grid_factory_env import (
     GridFactoryEnv,
 )
 from SkyEngine.sky_executor.grid_factory.factory.grid_factory_env.assign_env import (

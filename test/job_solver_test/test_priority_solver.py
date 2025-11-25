@@ -6,9 +6,9 @@
 @Date    ：2025/11/14 15:11
 """
 
-from sky_executor.grid_factory.factory.grid_factory_env.Component.JobSolver.priority_solver.solver import \
+from sky_executor.grid_factory.factory.Component.JobSolver.priority_solver.solver import \
     GreedyJobSolver
-from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import (
+from sky_executor.grid_factory.factory.Utils import (
     Job, Operation, Machine, RoutingTask
 )
 

@@ -15,15 +15,15 @@
 # 可视化（甘特图）
 
 import random
-from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import (
+from sky_executor.grid_factory.factory.Utils import (
     Job,
     Machine,
     Operation,
 )
-from sky_executor.grid_factory.factory.grid_factory_env.Component.JobSolver.utils.op_priority_greedy import (
+from sky_executor.grid_factory.factory.Component.JobSolver.utils.op_priority_greedy import (
     priority_greedy,
 )
-from sky_executor.grid_factory.factory.grid_factory_env.Component.JobSolver.utils.draw_metrics import (
+from sky_executor.grid_factory.factory.Component.JobSolver.utils.draw_metrics import (
     plot_machine_gantt,
     plot_machine_util_bar,
 )

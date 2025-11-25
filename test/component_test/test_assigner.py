@@ -1,7 +1,7 @@
 # 测试assign层智能体的基本功能
-from sky_executor.grid_factory.factory.grid_factory_env.Component.Assigner.assigner_factory import AssignerFactory
-from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import RoutingTask
-from sky_executor.grid_factory.factory.grid_factory_env.grid_factory_env import (
+from sky_executor.grid_factory.factory.Component.Assigner.assigner_factory import AssignerFactory
+from sky_executor.grid_factory.factory.Utils import RoutingTask
+from sky_executor.grid_factory.factory.grid_factory_env import (
     GridFactoryEnv,
 )
 from SkyEngine.sky_executor.grid_factory.factory.grid_factory_env.assign_env import (

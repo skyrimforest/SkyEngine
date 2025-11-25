@@ -1,15 +1,15 @@
 # 此处测试环境在job层本身的相关情况
 from pogema import GridConfig
 
-from sky_executor.grid_factory.factory.grid_factory_env.grid_factory_env import (
+from sky_executor.grid_factory.factory.grid_factory_env import (
     GridFactoryEnv,
 )
-from sky_executor.grid_factory.factory.grid_factory_env.Utils.pic_drawer import (
+from sky_executor.grid_factory.factory.Utils import (
     draw_svg_with_machines_and_targets,
 )
 
 
-from sky_executor.grid_factory.factory.grid_factory_env.Component.Coordinator.coordinator import (
+from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import (
     Coordinator,
 )
 

@@ -8,9 +8,9 @@
 
 # 这里对machine生成策略进行测试，查看是否成功实现不同的machine生成策略
 from pogema import GridConfig
-from sky_executor.grid_factory.factory.grid_factory_env.grid_factory_env import GridFactoryEnv
+from sky_executor.grid_factory.factory.grid_factory_env import GridFactoryEnv
 from sky_executor.grid_factory.factory.Agent.DeterministicPolicy import DeterministicPolicy
-from sky_executor.grid_factory.factory.grid_factory_env.Utils.pic_drawer import draw_svg,draw_svg_with_machine
+from sky_executor.grid_factory.factory.Utils import draw_svg,draw_svg_with_machine
 def sky_test_new_draw_method():
     """测试网格工厂环境"""
     print("=== 测试新的绘图方法 ===")

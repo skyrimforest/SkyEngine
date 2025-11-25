@@ -9,20 +9,16 @@
 from sky_executor.grid_factory.factory.Agent.DeterministicPolicy import (
     DeterministicPolicy,
 )
-from sky_executor.grid_factory.factory.grid_factory_env.Utils.machine import (
+from sky_executor.grid_factory.factory.Utils.machine import (
     generate_machines,
     MachineConfig,
 )
-from sky_executor.grid_factory.factory.grid_factory_env.Utils.pic_drawer import (
-    draw_svg,
+from sky_executor.grid_factory.factory.Utils import (
     draw_svg_with_machines_and_targets,
 )
 import random
 
-
-import numpy as np
 from pogema import GridConfig
-from pogema.envs import PogemaLifeLong
 from SkyEngine.sky_executor.grid_factory.factory.grid_factory_env.assign_env import (
     PogemaLifeLongWithAssign,
 )

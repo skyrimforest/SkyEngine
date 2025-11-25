@@ -34,6 +34,8 @@ SVG_DIR = os.path.join(LOG_DIR, 'renders')
 ANIMATE_DIR = os.path.join(SVG_DIR, '')
 STEPS_DIR = os.path.join(SVG_DIR, 'steps')
 
+METRICS_DIR=os.path.join(LOG_DIR, 'metrics')
+
 if __name__ == '__main__':
     print(CONFIG_DIR)
     print(LOG_DIR)
