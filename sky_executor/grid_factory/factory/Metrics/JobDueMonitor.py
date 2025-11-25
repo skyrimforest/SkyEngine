@@ -1,4 +1,5 @@
 from sky_executor.grid_factory.factory.Metrics.BaseMetricsMonitor import BaseMetricsMonitor
+import numpy as np
 
 
 class MetricsDueMonitor(BaseMetricsMonitor):
@@ -8,9 +9,13 @@ class MetricsDueMonitor(BaseMetricsMonitor):
 
         # --- 所有要记录的指标 ---
         self.metrics = {
-            "total_machine_load": 0,  # 机器总负荷
-            "machine_utilization": 0,  # 平均利用率
-            "total_idle_time": 0  # 空转/等待时间
+            "max_lateness": 0.0,
+            "mean_lateness": 0.0,
+            "max_tardiness": 0.0,  # T_max
+            "total_tardiness": 0.0,  # TT
+            "mean_tardiness": 0.0,
+            "number_of_tardy_jobs": 0,  # U_j 总和
+            "number_of_early_jobs": 0,  # 提前完成数
         }
         self._step_count = 0
 
@@ -20,14 +25,14 @@ class MetricsDueMonitor(BaseMetricsMonitor):
     def reset(self, **kwargs):
         obs = self.env.reset(**kwargs)
         self._step_count = 0
-        # 清理指标
         self.metrics = {
-            "lateness": [],
-            "tardiness": [],
-            "max_tardiness": 0,
-            "total_tardiness":0,
-            "number_of_tardy_jobs":0,
-            "number_of_early_jobs":0
+            "max_lateness": 0.0,
+            "mean_lateness": 0.0,
+            "max_tardiness": 0.0,
+            "total_tardiness": 0.0,
+            "mean_tardiness": 0.0,
+            "number_of_tardy_jobs": 0,
+            "number_of_early_jobs": 0,
         }
         return obs
 
@@ -42,49 +47,84 @@ class MetricsDueMonitor(BaseMetricsMonitor):
 
         self._step_count += 1
 
-        # **1. 机器总负荷 (Total Machine Load)**
-        # 所有机器必须工作的总时长。
-        # $$\text{Total Load} = \sum_{j=1}^{n} \sum_{i=1}^{m} p_{ij}$$
-        #
-        # **2. 机器利用率 (Machine Utilization)**
-        # 这是衡量资源是否浪费的关键指标。通常计算所有机器的平均利用率。
-        # $$\text{Utilization} = \frac{\text{Total Machine Load}}{m \times C_{\max}}$$
-        #
-        #   * *解释：* 分子是实际干活的时间，分母是（机器数量 $\times$ 整个车间开启的时长）。
-        #
-        # **3. 等待时间 (Idle Time)**
-        # 机器处于空闲状态的总时间。
-        # $$\text{Total Idle Time} = (m \times C_{\max}) - \text{Total Machine Load}$$
+        """
+        **首先定义两个概念：**
 
-        obs, reward, terminated, truncated, info = self.env.step(action)
+          * **Lateness ($L_j$):** 完工时间与交货期的差值。可以是负数（提前完成）。
+            $$L_j = C_j - d_j$$
+          * **Tardiness ($T_j$):** 拖期时间。如果提前完成，拖期为 0。**这是最常用的惩罚指标。**
+            $$T_j = \max(0, C_j - d_j)$$
 
-        self._step_count += 1
+        **1. 最大拖期 (Max Tardiness, $T_{\max}$)**
+        衡量最糟糕的那个订单拖了多久。
+        $$T_{\max} = \max(T_1, T_2, ..., T_n)$$
 
-        # 例如 info["machine_processing_times"] = [1,0,1,1] 表示4台机器，其中3台在工作
-        if "machine_processing_times" in info:
-            step_load = sum(info["machine_processing_times"])
-            self.metrics["total_machine_load"] += step_load
+        **2. 总拖期 (Total Tardiness)**
+        $$TT = \sum_{j=1}^{n} T_j$$
 
-        if terminated or truncated:
-            # 获取机器总数
-            if "machine_processing_times" in info:
-                m = len(info["machine_processing_times"])  # 机器数量
-            else:
-                raise ValueError("info must contain 'machine_processing_times' to compute utilization metrics")
+        **3. 拖期作业数 (Number of Tardy Jobs, $U_j$)**
+        有多少个订单延误了。
+        $$U_j = \begin{cases} 1 & \text{if } C_j > d_j \\ 0 & \text{otherwise} \end{cases}$$
+        $$\text{Total Tardy Jobs} = \sum_{j=1}^{n} U_j$$
 
-            # 获取 makespan（最大完工时间 Cmax）
-            C_max = info.get("makespan", self._step_count)  # 如果未提供，则使用 step count 代替
+        **4. Earliness (提前期, $E_j$)**
+        JIT (Just-In-Time) 生产中常用，提前完成也是库存浪费。
+        $$E_j = \max(0, d_j - C_j)$$
+        """
 
-            # 机器利用率
-            # Utilization = TotalLoad / (m * Cmax)
-            self.metrics["machine_utilization"] = (
-                    self.metrics["total_machine_load"] / (m * C_max)
-            )
+        # 1. 获取真实环境引用 (解包 wrapper)
+        env_unwrapped = self.env.unwrapped if hasattr(self.env, "unwrapped") else self.env
 
-            # 空闲时间
-            # IdleTime = (m * Cmax) - TotalLoad
-            self.metrics["total_idle_time"] = (
-                    (m * C_max) - self.metrics["total_machine_load"]
-            )
+        # 2. 获取当前已完成的任务
+        # 依赖 structure.py 中定义的 Job.is_completed 和 Job.completion_time
+        current_jobs = getattr(env_unwrapped, "jobs", [])
+        finished_jobs = [
+            j for j in current_jobs
+            if getattr(j, "is_completed", False) and getattr(j, "completion_time", -1) >= 0
+        ]
+
+        # 3. 如果有已完成的任务，开始计算指标
+        if finished_jobs:
+            lateness_list = []
+            tardiness_list = []
+            tardy_count = 0
+            early_count = 0
+
+            for job in finished_jobs:
+                C_j = job.completion_time
+                d_j = job.due
+
+                # 如果没有设定 due，默认为无穷大(不延期)或者0(根据具体业务)，这里假设 d_j 必须存在
+                if d_j is None:
+                    L_j = 0
+                    T_j = 0
+                else:
+                    # **Lateness ($L_j$):** 完工时间 - 交货期 (可正可负)
+                    L_j = C_j - d_j
+
+                    # **Tardiness ($T_j$):** 拖期时间 (max(0, L_j))
+                    T_j = max(0, L_j)
+
+                lateness_list.append(L_j)
+                tardiness_list.append(T_j)
+
+                # **拖期作业数 ($U_j$)**
+                if T_j > 0:
+                    tardy_count += 1
+
+                # **Earliness 判断**: 提前完成 (L_j < 0)
+                if L_j < 0:
+                    early_count += 1
+
+            # 汇总计算
+            self.metrics["max_lateness"] = max(lateness_list) if lateness_list else 0.0
+            self.metrics["mean_lateness"] = float(np.mean(lateness_list)) if lateness_list else 0.0
+
+            self.metrics["max_tardiness"] = max(tardiness_list) if tardiness_list else 0.0
+            self.metrics["total_tardiness"] = sum(tardiness_list)
+            self.metrics["mean_tardiness"] = float(np.mean(tardiness_list)) if tardiness_list else 0.0
+
+            self.metrics["number_of_tardy_jobs"] = tardy_count
+            self.metrics["number_of_early_jobs"] = early_count
 
         return obs, reward, terminated, truncated, info

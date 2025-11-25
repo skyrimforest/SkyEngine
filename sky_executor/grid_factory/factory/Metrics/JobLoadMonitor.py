@@ -7,12 +7,9 @@ class MetricsLoadMonitor(BaseMetricsMonitor):
 
         # --- 所有要记录的指标 ---
         self.metrics = {
-            "lateness": [],
-            "tardiness": [],
-            "max_tardiness": 0,
-            "total_tardiness":0,
-            "number_of_tardy_jobs":0,
-            "number_of_early_jobs":0
+            "total_machine_load": 0,   # 所有机器累计工作时长
+            "avg_machine_utilization": 0.0, # 平均利用率
+            "total_idle_time": 0       # 所有机器累计空闲时长
         }
 
         self._step_count = 0
@@ -23,14 +20,10 @@ class MetricsLoadMonitor(BaseMetricsMonitor):
     def reset(self, **kwargs):
         obs = self.env.reset(**kwargs)
         self._step_count = 0
-        # 清理指标
         self.metrics = {
-            "lateness": [],
-            "tardiness": [],
-            "max_tardiness": 0,
-            "total_tardiness":0,
-            "number_of_tardy_jobs":0,
-            "number_of_early_jobs":0
+            "total_machine_load": 0,
+            "avg_machine_utilization": 0.0,
+            "total_idle_time": 0
         }
         return obs
 
@@ -43,57 +36,49 @@ class MetricsLoadMonitor(BaseMetricsMonitor):
 
         self._step_count += 1
 
-        """
-        **首先定义两个概念：**
-        
-          * **Lateness ($L_j$):** 完工时间与交货期的差值。可以是负数（提前完成）。
-            $$L_j = C_j - d_j$$
-          * **Tardiness ($T_j$):** 拖期时间。如果提前完成，拖期为 0。**这是最常用的惩罚指标。**
-            $$T_j = \max(0, C_j - d_j)$$
-            
-        **1. 最大拖期 (Max Tardiness, $T_{\max}$)**
-        衡量最糟糕的那个订单拖了多久。
-        $$T_{\max} = \max(T_1, T_2, ..., T_n)$$
-        
-        **2. 总拖期 (Total Tardiness)**
-        $$TT = \sum_{j=1}^{n} T_j$$
-        
-        **3. 拖期作业数 (Number of Tardy Jobs, $U_j$)**
-        有多少个订单延误了。
-        $$U_j = \begin{cases} 1 & \text{if } C_j > d_j \\ 0 & \text{otherwise} \end{cases}$$
-        $$\text{Total Tardy Jobs} = \sum_{j=1}^{n} U_j$$
-        
-        **4. Earliness (提前期, $E_j$)**
-        JIT (Just-In-Time) 生产中常用，提前完成也是库存浪费。
-        $$E_j = \max(0, d_j - C_j)$$
-        """
+        # **1. 机器总负荷 (Total Machine Load)**
+        # 所有机器必须工作的总时长。
+        # $$\text{Total Load} = \sum_{j=1}^{n} \sum_{i=1}^{m} p_{ij}$$
+        #
+        # **2. 机器利用率 (Machine Utilization)**
+        # 这是衡量资源是否浪费的关键指标。通常计算所有机器的平均利用率。
+        # $$\text{Utilization} = \frac{\text{Total Machine Load}}{m \times C_{\max}}$$
+        #
+        #   * *解释：* 分子是实际干活的时间，分母是（机器数量 $\times$ 整个车间开启的时长）。
+        #
+        # **3. 等待时间 (Idle Time)**
+        # 机器处于空闲状态的总时间。
+        # $$\text{Total Idle Time} = (m \times C_{\max}) - \text{Total Machine Load}$$
 
-        # 假设 info 包含 job 完成信息
-        # info = {"job_done": bool, "completion_time": C_j, "due_time": d_j}
-        if info.get("job_done", False):  # 一个作业完成时统计指标
+        # 2. 获取机器列表和当前时间
+        machines = getattr(self.env, "machines", [])
+        current_time=getattr(self.env, "env_timeline", self._step_count)
 
-            Cj = info["completion_time"]
-            dj = info["due_time"]
+        num_machines = len(machines)
 
-            # lateness (可能为负)
-            L_j = Cj - dj
-            self.metrics["lateness"].append(L_j)
+        if num_machines > 0 and current_time > 0:
+            # **1. 机器总负荷 (Total Machine Load)**
+            # 直接累加每台机器记录的 total_work_time
+            # 这个字段在 PogemaLifeLongWithAssign.machine_process 中被维护
+            total_load = sum(m.total_work_time for m in machines)
+            self.metrics["total_machine_load"] = total_load
 
-            # tardiness = max(0, L_j)
-            T_j = max(0, L_j)
-            self.metrics["tardiness"].append(T_j)
+            # **2. 理论最大总容量 (Total Capacity)**
+            # 所有机器一直工作到现在的总时长
+            total_capacity = num_machines * current_time
 
-            # 更新最大拖期
-            self.metrics["max_tardiness"] = max(self.metrics["max_tardiness"], T_j)
+            # **3. 机器利用率 (Machine Utilization)**
+            # Utilization = Total Load / (m * CurrentTime)
+            self.metrics["avg_machine_utilization"] = total_load / total_capacity
 
-            # 总拖期
-            self.metrics["total_tardiness"] += T_j
+            # **4. 等待时间 (Idle Time)**
+            # Idle = (m * CurrentTime) - Total Load
+            self.metrics["total_idle_time"] = total_capacity - total_load
 
-            # 拖期作业数
-            if T_j > 0:
-                self.metrics["number_of_tardy_jobs"] += 1
-            else:
-                self.metrics["number_of_early_jobs"] += 1
+        else:
+            self.metrics["total_machine_load"] = 0
+            self.metrics["avg_machine_utilization"] = 0.0
+            self.metrics["total_idle_time"] = 0
 
         return obs, reward, terminated, truncated, info
 
