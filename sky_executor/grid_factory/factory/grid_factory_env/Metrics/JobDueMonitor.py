@@ -21,8 +21,14 @@ class MetricsDueMonitor(BaseMetricsMonitor):
         obs = self.env.reset(**kwargs)
         self._step_count = 0
         # 清理指标
-        for k in self.metrics:
-            self.metrics[k] = 0
+        self.metrics = {
+            "lateness": [],
+            "tardiness": [],
+            "max_tardiness": 0,
+            "total_tardiness":0,
+            "number_of_tardy_jobs":0,
+            "number_of_early_jobs":0
+        }
         return obs
 
         return obs

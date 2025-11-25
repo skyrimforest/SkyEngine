@@ -23,10 +23,8 @@ class BaseMetricsMonitor(Wrapper):
         obs = self.env.reset(**kwargs)
         self._step_count = 0
         # 清理指标
-        for k in self.metrics:
-            self.metrics[k] = 0
+        pass
         return obs
-
 
     def step(self, action):
         # --- step ---
@@ -34,11 +32,8 @@ class BaseMetricsMonitor(Wrapper):
         self._step_count += 1
         return obs, reward, terminated, truncated, info
 
-
-    def metrics_save(self,file_path):
+    def metrics_save(self, file_path):
         import json
-        file_name=f"{file_path}/{self.monitor_name}_metrics.json"
+        file_name = f"{file_path}/{self.monitor_name}_metrics.json"
         with open(file_path, "w") as f:
             json.dump(self.metrics, f)
-
-

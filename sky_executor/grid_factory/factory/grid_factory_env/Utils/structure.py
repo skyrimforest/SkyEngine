@@ -27,12 +27,18 @@ class Operation:
     assigned_machine: Optional[int] = None  # 决策阶段选定
     assigned_robot: Optional[int] = None  # 负责运送的小车
     assigned_node: Optional[int] = None  # 实际执行节点（如果机器和物理节点分离）
-    # ----------- 动态状态（执行过程生成） -----------
-    arrival_time: float = 0.0  # 到达时间,实际上暂时理解为arrival_time==start_time
-    start_time: float = 0.0  # 开始时间
-    end_time: float = 0.0  # 完工时间
-    transfer_time: float = 0.0  # 搬运时间
-    wait_time: float = 0.0  # 等待时间
+    # ----------- 动态状态与指标记录 -----------
+    # 状态标记
+    status: str = "PENDING"  # PENDING, PROCESSING, FINISHED
+
+    # 时间戳记录 (用于计算 Flow time, Lateness 等)
+    created_at: float = 0.0  # 任务产生时间
+    arrive_machine_at: float = -1  # 物料到达机器的时间
+    start_process_at: float = -1  # 机器开始加工的时间
+    finish_process_at: float = -1  # 机器完成加工的时间
+
+    # 过程指标
+    wait_for_machine_time: float = 0.0  # 在机器前的排队时间
 
 
 @dataclass
@@ -41,7 +47,12 @@ class Job:
     ops: List[Operation]
     release: float = 0.0  # 发布时间
     due: Optional[float] = None  # 交期
+    # ----------- 指标记录 -----------
+    completion_time: float = -1.0  # 整个 Job 完成的时间 (Makespan calculation)
 
+    @property
+    def is_completed(self) -> bool:
+        return all(op.status == "FINISHED" for op in self.ops)
 
 class Machine:
     """Machine 逻辑节点"""
@@ -50,6 +61,10 @@ class Machine:
         self.id = machine_id
         self.location = location
         self.current_op: Optional[Operation] = None
+        # ----------- 指标记录 -----------
+        self.total_work_time: int = 0  # 累计工作时间 (用于计算利用率)
+        self.processed_ops_count: int = 0  # 完成工序数量
+        self.history_ops: List[Tuple[int, int, float, float]] = []  # 记录 (job_id, op_id, start, end)
 
     def __repr__(self):
         return f"Machine(id={self.id}, location={self.location})"
@@ -97,17 +112,21 @@ class RoutingTask(BaseModel):
     无论是静态调度还是动态决策，都通过此结构描述。
     RoutingTask(job_id=1, op_id=2, source=(1, 3))
     """
-    # task_id: int = Field(..., description="任务本身 的 ID")
     job_id: int = Field(..., description="所属 Job 的 ID")
     op_id: int = Field(..., description="操作 Operation 的 ID")
-    source: Tuple[int, int] = Field(..., description="任务起点坐标或机器位置")
-    destination: Optional[Tuple[int, int]] = Field(
-        None, description="任务目标坐标，若为 None 则表示需动态决策"
-    )
-    candidate_machines: List[int] = Field(
-        default_factory=list, description="可选的目标机器 ID 列表"
-    )
-    ready_time: float = Field(..., description="任务可开始执行的时间")
+    source: Tuple[int, int] = Field(..., description="任务起点")
+    destination: Optional[Tuple[int, int]] = Field(None, description="任务终点")
+    candidate_machines: List[int] = Field(default_factory=list)
+    ready_time: float = Field(..., description="任务可开始时间")
+
+    # ----------- 指标记录 (Metrics) -----------
+    create_time: float = Field(default=-1, description="任务生成时间")
+    assign_time: float = Field(default=-1, description="分配给AGV的时间")
+    finish_time: float = Field(default=-1, description="AGV送达目的地的时间")
+
+    # 预留给 Monitor 计算
+    # wait_time = assign_time - create_time (等待分配时间)
+    # transfer_time = finish_time - assign_time (实际运输时间)
 
     @property
     def dynamic(self) -> bool:
@@ -129,3 +148,9 @@ class AGV(BaseModel):
     pos: Tuple[int, int]  # 当前坐标
     current_task: Optional[RoutingTask]  # 正在执行的任务 或 None
     finished_tasks: list[RoutingTask]  # 已完成任务（可选）
+
+    # ----------- 指标记录 -----------
+    total_distance: int = 0  # 累计行驶距离
+    total_loaded_time: int = 0  # 负载行驶时间 (有 current_task)
+    total_empty_time: int = 0  # 空载行驶时间 (无 task 但在移动)
+    total_idle_time: int = 0  # 空闲时间 (无 task 且不移动)

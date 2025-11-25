@@ -26,12 +26,14 @@ class MetricsMonitor(Wrapper):
         obs = self.env.reset(**kwargs)
 
         # 清理指标
-        for k in self.metrics:
-            (
-                self.metrics[k].clear()
-                if isinstance(self.metrics[k], list)
-                else self.metrics[k].clear()
-            )
+        self.metrics = {
+            "agv_positions": [],  # 每步 positions
+            "agv_idle": [],  # 每步是否 idle
+            "op_finish_times": {},  # (job_id, op_id) -> time
+            "job_finish_times": {},  # job_id -> time
+            "machine_busy": {},  # machine_id -> busy count
+            "machine_total_steps": 0,
+        }
 
         self._step_count = 0
 

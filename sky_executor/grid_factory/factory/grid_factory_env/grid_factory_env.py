@@ -18,9 +18,6 @@ from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import (
     JobConfig,
 )
 
-from sky_executor.grid_factory.factory.grid_factory_env.Metrics.MetricsMonitor import (
-    MetricsMonitor,
-)
 from sky_executor.grid_factory.factory.grid_factory_env.assign_env import (
     PogemaLifeLongWithAssign,
 )
@@ -141,7 +138,6 @@ class GridFactoryEnv(ParallelEnv):
         )
         # 添加包装器
         self.pogema_env = AnimationMonitor(self.pogema_env)
-        self.pogema_env = MetricsMonitor(self.pogema_env)  # 指标收集
         LOGGER.info(
             f"[GridFactoryEnv] Pogema环境初始化成功，智能体数量: {self.grid_config.num_agents}"
         )

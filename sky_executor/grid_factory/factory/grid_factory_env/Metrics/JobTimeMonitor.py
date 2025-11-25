@@ -34,8 +34,11 @@ class MetricsTimeMonitor(BaseMetricsMonitor):
         obs = self.env.reset(**kwargs)
         self._step_count = 0
         # 清理指标
-        for k in self.metrics:
-            self.metrics[k] = 0
+        self.metrics = {
+            "make_span": 0,
+            "total_flow_time": 0,
+            "mean_flow_time": 0,
+        }
         return obs
 
     # ----------------------------------------------------------------------

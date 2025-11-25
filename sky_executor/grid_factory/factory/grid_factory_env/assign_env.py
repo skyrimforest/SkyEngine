@@ -1,20 +1,21 @@
 from pogema.envs import PogemaLifeLong, GridConfig
 import random
-from typing import Optional, List
+from typing import Optional, List, Dict
 from sky_executor.grid_factory.factory.grid_factory_env.Utils.structure import (
     Machine,
     Job,
     RoutingTask,
     AGV,
+    Operation
 )
 
 
 class PogemaLifeLongWithAssign(PogemaLifeLong):
     def __init__(
-        self,
-        grid_config=GridConfig(num_agents=2),
-        random_target=False,
-        padding_init_request=True,
+            self,
+            grid_config=GridConfig(num_agents=2),
+            random_target=False,
+            padding_init_request=True,
     ):
         super().__init__(grid_config)
         self.env_timeline = 0
@@ -28,9 +29,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.hash_machines = {}  # 从idx到machine的映射
         # job任务相关信息
         self.jobs: List[Job] = []
-        self.op_location_cache: dict[tuple[int, int], tuple[int, int]] = (
-            {}
-        )
+        self.op_meta: Dict[tuple[int, int], Operation] = {}  # operation的元数据
         self.pending_transfers: List[RoutingTask] = (
             []
         )  # Job层达到ready_time的任务,按理应执行的任务
@@ -39,30 +38,40 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.active_transfers: List[RoutingTask] = []  # 当前执行中的运输任务
         # AGV相关的路由信息由pogema本身管理
         self.agv_current_task: List[RoutingTask | None] = [
-            None
-        ] * self.grid_config.num_agents  # 当前的路由任务
+                                                              None
+                                                          ] * self.grid_config.num_agents  # 当前的路由任务
         self.agv_finished_tasks: List[List[RoutingTask]] = [
             [] for _ in range(self.grid_config.num_agents)
         ]  # 当前已完成的任务
 
     def get_agv_info(self):
         agv_list = []
+        if not hasattr(self, 'agv_stats'):
+            self.agv_stats = {i: {'dist': 0, 'loaded': 0, 'empty': 0, 'idle': 0} for i in
+                              range(self.grid_config.num_agents)}
+
         for idx in range(self.grid_config.num_agents):
+            stats = self.agv_stats[idx]
             agv_list.append(
                 AGV(
-                    id=idx,  # agent 索引
-                    pos=self.grid.positions_xy[idx],  # 当前坐标
-                    current_task=self.agv_current_task[idx],  # 正在执行的任务 或 None
-                    finished_tasks=self.agv_finished_tasks[idx],  # 已完成任务（可选）
+                    id=idx,
+                    pos=self.grid.positions_xy[idx],
+                    current_task=self.agv_current_task[idx],
+                    finished_tasks=self.agv_finished_tasks[idx],
+                    # 填入统计数据
+                    total_distance=stats['dist'],
+                    total_loaded_time=stats['loaded'],
+                    total_empty_time=stats['empty'],
+                    total_idle_time=stats['idle']
                 )
             )
         return agv_list
 
     def reset(
-        self,
-        seed: Optional[int] = None,
-        return_info: bool = True,
-        options: Optional[dict] = None,
+            self,
+            seed: Optional[int] = None,
+            return_info: bool = True,
+            options: Optional[dict] = None,
     ):
         super().reset(seed, return_info, options)
         # 重新分配可能的目标
@@ -91,8 +100,8 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         return hash_machines
 
     def machine_reset(
-        self,
-        machines: list[Machine],
+            self,
+            machines: list[Machine],
     ):
         """重置所有机器"""
         self.machines = machines if machines else []
@@ -136,9 +145,17 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             if current_op is None:
                 self.activated_machines.remove(m)
                 self.machine_process_time[m.id] = 0
+                continue
+
+            # --- [Metrics] 记录开始加工时间 ---
+            if self.machine_process_time[m.id] == 0:
+                current_op.start_process_at = self.env_timeline
+                current_op.status = "PROCESSING"
 
             # 推进处理时间
             self.machine_process_time[m.id] += 1
+            # --- [Metrics] 累加机器工作时间 ---
+            m.total_work_time += 1
 
             # 判断是否完成
             if self.machine_process_time[m.id] >= current_op.proc_time:
@@ -148,9 +165,24 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         for m, op in finished:
             self.activated_machines.remove(m)
             self.machine_process_time[m.id] = 0
-            op.release = self.env_timeline  # 记录做完的时间
+            # --- [Metrics] 记录完成信息 ---
+            op.finish_process_at = self.env_timeline
+            op.status0 = "FINISHED"
+
+            # 这里的 release 更新为完成时间，方便下一个工序判断 ready
+            # op.release = self.env_timeline
+
+            # --- [Metrics] 记录 Machine 完成的任务 ---
+            m.processed_ops_count += 1
+            m.history_ops.append((op.job_id, op.op_id, op.start_process_at, op.finish_process_at))
+
             self.finish_operations.append(op)
             m.current_op = None
+
+            # --  - [Metrics] 检查 Job 是否全部完成 ---
+            job = self.jobs[op.job_id]
+            if job.is_completed and job.completion_time == -1:
+                job.completion_time = self.env_timeline
 
     def job_step(self, actions=None):
         """
@@ -198,6 +230,9 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         all_new_requests = (
             self.pending_transfers
         )  # pending_transfers: Job层本周期新增的任务
+        # --- [Metrics] 标记新任务的创建时间 ---
+        for task in all_new_requests:
+            task.create_time = self.env_timeline
         self.pending_transfers = []  # 清空，避免重复加入
         self.transfers_to_assign = last_step_transfers + all_new_requests
 
@@ -233,21 +268,22 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 if current_transfer is not None:
                     # 根据机器位置添加机器到activated_machines中去
                     pos = self.grid.finishes_xy[agent_idx]
+                    # --- [Metrics] 记录运输完成 ---
+                    current_transfer.finish_time = self.env_timeline
+
                     job_id = current_transfer.job_id
                     op_id = current_transfer.op_id
-
                     target_machine: Optional[Machine] = self.hash_machines.get(
                         pos, None
                     )
-
                     current_op = self.jobs[job_id].ops[op_id]
-                    current_op.due = self.env_timeline  # 记录当前到达的时间
+                    # --- [Metrics] 记录物料到达机器的时间 ---
+                    current_op.arrive_machine_at = self.env_timeline
+
                     target_machine.current_op = current_op
                     if target_machine.id not in [m.id for m in self.activated_machines]:
                         self.activated_machines.append(target_machine)
-                        self.machine_process_time[target_machine.id] = (
-                            0  # 关键：重置该机器的计时器，保证从0开始计时
-                        )
+                        self.machine_process_time[target_machine.id] = 0
 
                     # ✅ 更新该任务状态为完成
                     self.agv_finished_tasks[agent_idx].append(
@@ -265,6 +301,8 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                     continue
                 if assignments.get(agent_idx) is not None:
                     new_transfer = assignments[agent_idx]
+                    # --- [Metrics] 记录分配时间 ---
+                    new_transfer.assign_time = self.env_timeline
                     self.agv_current_task[agent_idx] = new_transfer
                     self.active_transfers.append(new_transfer)
                     self.grid.finishes_xy[agent_idx] = new_transfer.destination
@@ -278,21 +316,41 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         }
         terminated = [False] * self.grid_config.num_agents
         truncated = [False] * self.grid_config.num_agents
-        print("========== 一次演进结束 ==========")
-        print()
         return obs, [], terminated, truncated, infos
 
     def step(self, action: list):
         """移动小车"""
-        rewards = []
-        infos = [dict() for _ in range(self.grid_config.num_agents)]
-        # 移动agents
-        self.move_agents(action)
-        # 将确认其是否on_target的职责移给task_step
-        # 返回需要的观察信息,也就是正常的pogema信息
-        obs = self._obs()
-        terminated = [False] * self.grid_config.num_agents
-        truncated = [False] * self.grid_config.num_agents
+        # 保存移动前的位置用于计算距离
+        prev_positions = self.grid.positions_xy.copy()
+
+        obs, rewards, terminated, truncated, infos = super().step(action)  # 这里调用父类或原本的 move_agents 逻辑
+
+        # --- [Metrics] 更新 AGV 指标 ---
+        for idx in range(self.grid_config.num_agents):
+            current_pos = self.grid.positions_xy[idx]
+            prev_pos = prev_positions[idx]
+
+            # 1. 计算距离 (曼哈顿距离或直接判断坐标是否变化)
+            dist = abs(current_pos[0] - prev_pos[0]) + abs(current_pos[1] - prev_pos[1])
+
+            # 更新 AGV 对象里的数据 (这里需要一种方式获取到 persistent 的 AGV 对象，或者在 get_agv_info 里动态计算)
+            # 由于 get_agv_info 是动态生成的 AGV 对象，建议在 Env 类里维护一个统计字典
+            if not hasattr(self, 'agv_stats'):
+                self.agv_stats = {i: {'dist': 0, 'loaded': 0, 'empty': 0, 'idle': 0} for i in
+                                  range(self.grid_config.num_agents)}
+
+            stats = self.agv_stats[idx]
+            stats['dist'] += dist
+
+            has_task = self.agv_current_task[idx] is not None
+            is_moving = dist > 0
+
+            if has_task and is_moving:
+                stats['loaded'] += 1
+            elif not has_task and is_moving:
+                stats['empty'] += 1
+            else:
+                stats['idle'] += 1
 
         self.env_timeline += 1
         return obs, rewards, terminated, truncated, infos
