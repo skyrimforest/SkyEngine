@@ -11,7 +11,7 @@ import re
 
 
 def refactor_drawing_render(
-        svg_content, possible_color="#FFD700", current_color="#FFA500"
+    svg_content, possible_color="#FFD700", current_color="#FFA500"
 ):
     """
     输入 SVG 字符串，输出重构后的 SVG 字符串：
@@ -107,10 +107,10 @@ def get_relative_position(tuples, padding=4):
 
 
 def draw_svg_with_machines_and_targets(
-        env,
-        timeline: int = 0,
-        inactive_color: str = "#F0F0F0",  # 未激活：灰
-        active_color: str = "#FFC107",  # 激活：橙
+    env,
+    timeline: int = 0,
+    inactive_color: str = "#F0F0F0",  # 未激活：灰
+    active_color: str = "#FFC107",  # 激活：橙
 ):
     """
     在 Pogema SVG 中叠加机器节点，并高亮当前激活目标。
@@ -178,12 +178,14 @@ def draw_svg_with_machines_and_targets(
         x, y = ty, gh.width - tx - 1
         possible_settings = {"class": "possible_target"}
         possible_settings.update(
-            cx=gh.svg_settings.draw_start + x * gh.svg_settings.scale_size, r=gh.svg_settings.r,
-            cy=gh.svg_settings.draw_start + y * gh.svg_settings.scale_size, stroke=gh.colors[0],
+            cx=gh.svg_settings.draw_start + x * gh.svg_settings.scale_size,
+            r=gh.svg_settings.r,
+            cy=gh.svg_settings.draw_start + y * gh.svg_settings.scale_size,
+            stroke=gh.colors[0],
         )
         obj = Circle(**possible_settings)
         svg_objects.append(obj)
-    
+
     # 当前激活目标
     gh: GridHolder = grid_holder
     for agent_idx, agent_states in enumerate(gh.history):
@@ -191,13 +193,15 @@ def draw_svg_with_machines_and_targets(
         x, y = ty, gh.width - tx - 1
         circle_settings = {"class": "current_target"}
         circle_settings.update(
-            cx=gh.svg_settings.draw_start + x * gh.svg_settings.scale_size, r=gh.svg_settings.r,
-            cy=gh.svg_settings.draw_start + y * gh.svg_settings.scale_size, stroke=gh.colors[agent_idx],
+            cx=gh.svg_settings.draw_start + x * gh.svg_settings.scale_size,
+            r=gh.svg_settings.r,
+            cy=gh.svg_settings.draw_start + y * gh.svg_settings.scale_size,
+            stroke=gh.colors[agent_idx],
         )
         circle_settings.update(stroke=gh.svg_settings.ego_color)
         target = Circle(**circle_settings)
         svg_objects.append(target)
-        
+
     # 4️⃣ 组合 SVG 层
     machine_layer = "\n".join(obj.render() for obj in svg_objects)
     if "</svg>" in new_svg_str:
@@ -249,3 +253,24 @@ def pretty_print_step(step_idx, actions):
             print(f"    - {p}")
 
     print("=============================\n")
+
+
+def pretty_print_jobs(jobs):
+    print("\n================ JOB LIST ================\n")
+    for job in jobs:
+        print(f"Job ID: {job.job_id}")
+        print(f"  Release: {job.release}")
+        print(f"  Due:     {job.due}")
+        print(f"  Completion Time: {job.completion_time}")
+        print("  Operations:")
+
+        for op in job.ops:
+            print(
+                f"    └─ Op {op.op_id}: "
+                f"Machines {op.machine_options}, "
+                f"ProcTime={op.proc_time}, "
+                f"Status={op.status}, "
+                f"Assigned(machine={op.assigned_machine}, robot={op.assigned_robot}, node={op.assigned_node}), "
+                f"Timing(arrive={op.arrive_machine_at}, start={op.start_process_at}, finish={op.finish_process_at}, wait={op.wait_for_machine_time})"
+            )
+        print("\n------------------------------------------\n")

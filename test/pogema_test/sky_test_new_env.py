@@ -11,7 +11,9 @@ from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import 
     Coordinator,
 )
 
-from sky_executor.grid_factory.factory.Metrics.MetricsMonitorFactory import MetricsMonitorFactory
+from sky_executor.grid_factory.factory.Metrics.MetricsMonitorFactory import (
+    MetricsMonitorFactory,
+)
 
 
 def sky_test_new_env():
@@ -24,19 +26,19 @@ def sky_test_new_env():
     obs, info = env.reset()
 
     res = draw_svg_with_machines_and_targets(env.pogema_env, env.env_timeline)
-    with open("initial.svg", "w") as f:
-        f.write(res)
-    print(f"可能的位置{env.pogema_env.grid_config.possible_targets_xy}")
+    print(f"传入的机器的位置:{env.pogema_env.grid_config.possible_targets_xy}")
 
     job_time_wrapper = MetricsMonitorFactory.raw_create("job_time_monitor")
     env.add_metrics_wrapper([job_time_wrapper])
 
+    env.show_jobs()
+    
     coordinator = Coordinator()
     # 测试多次步进
     for i in range(30):
-        env.render()
+        # env.render()
         actions = coordinator.decide(obs)
-        env.show_actions(actions)
+        # env.show_actions(actions)
         print(f"{env.pogema_env.grid.finishes_xy}")
         obs, rewards, terminations, truncations, infos = env.step(actions)
 
@@ -54,6 +56,8 @@ def sky_test_new_env():
     print(env.pogema_env.activated_machines)
     print(env.pogema_env.finish_operations)
     print(len(env.pogema_env.finish_operations))
+    print(env.pogema_env.op_meta)
+    print(len(env.pogema_env.op_meta))
     print("\n=== 测试完成 ===")
 
     return True

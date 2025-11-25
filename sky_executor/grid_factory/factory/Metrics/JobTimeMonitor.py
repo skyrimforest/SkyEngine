@@ -66,15 +66,14 @@ class MetricsTimeMonitor(BaseMetricsMonitor):
         $$MFT = \frac{\sum_{j=1}^{n} (C_j - r_j)}{n}$$
         """
 
+        print("-----------------------------------------")
         # 1. 先执行环境的一步演进
         obs, reward, terminated, truncated, info = self.env.step(action)
         self._step_count += 1
 
         # 2. 获取当前环境中的 Jobs 列表
-        # 假设 env 是 PogemaLifeLongWithAssign 实例，或者通过 unwrapped 获取
         current_jobs = getattr(self.env, "jobs", [])
-        if not current_jobs and hasattr(self.env, "unwrapped"):
-            current_jobs = getattr(self.env.unwrapped, "jobs", [])
+        print(f"Current Jobs: {len(current_jobs)}")
 
         # 3. 筛选出“已完成”的任务
         # 依据 structure.py 中的定义，is_completed 属性判断是否所有工序都 FINISHED
@@ -83,9 +82,11 @@ class MetricsTimeMonitor(BaseMetricsMonitor):
             j for j in current_jobs
             if getattr(j, "is_completed", False) and getattr(j, "completion_time", -1) >= 0
         ]
-
+        
         num_finished = len(finished_jobs)
+        print(f"Finished Jobs: {num_finished}")
 
+        
         if num_finished > 0:
             # --- 统计 Make Span ---
             # 取所有已完成任务的 completion_time 的最大值
@@ -115,5 +116,7 @@ class MetricsTimeMonitor(BaseMetricsMonitor):
         }
 
         self.metrics_save()
+        
+        print("-----------------------------------------")
 
         return obs, reward, terminated, truncated, info

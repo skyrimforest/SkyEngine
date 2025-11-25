@@ -45,11 +45,11 @@ class GridFactoryEnv(ParallelEnv):
     metadata = {"render_modes": ["human"], "name": "grid_factory_env"}
 
     def __init__(
-            self,
-            grid_config: Optional[GridConfig] = None,
-            machine_config: Optional[MachineConfig] = None,
-            job_config: Optional[JobConfig] = None,
-            random_target=False,
+        self,
+        grid_config: Optional[GridConfig] = None,
+        machine_config: Optional[MachineConfig] = None,
+        job_config: Optional[JobConfig] = None,
+        random_target=False,
     ):
         """
         初始化网格工厂环境
@@ -126,9 +126,7 @@ class GridFactoryEnv(ParallelEnv):
     def add_metrics_wrapper(self, wrappers):
         for wrapper in wrappers:
             self.pogema_env = wrapper(self.pogema_env)
-        LOGGER.info(
-            f"[GridFactoryEnv] Pogema环境添加了{len(wrappers)}个包装指标收集器"
-        )
+        LOGGER.info(f"[GridFactoryEnv] Pogema环境添加了{len(wrappers)}个包装指标收集器")
 
     def initialize_machine_env(self):
         grid: Grid = Grid(grid_config=self.grid_config)
@@ -168,12 +166,15 @@ class GridFactoryEnv(ParallelEnv):
         self.env_timeline = env_timeline
 
     def show_actions(self, actions):
-        from sky_executor.grid_factory.factory.Utils.pic_drawer import (
-            pretty_print_step
-        )
+        from sky_executor.grid_factory.factory.Utils.pic_drawer import pretty_print_step
 
         pretty_print_step(self.env_timeline, actions)
 
+    
+    def show_jobs(self,):
+        from sky_executor.grid_factory.factory.Utils.pic_drawer import pretty_print_jobs
+        pretty_print_jobs(self.pogema_env.jobs)
+    
     def step(self, actions=None):
         self.env_timeline += 1
 
@@ -248,11 +249,6 @@ class GridFactoryEnv(ParallelEnv):
     def get_agent_targets(self) -> List[Tuple[int, int]]:
         """获取智能体目标"""
         return self.pogema_env.grid.finishes_xy
-
-    def grid_to_str(self):
-        from pogema.utils import grid_to_str
-
-        return grid_to_str(self.pogema_env.grid)
 
     def unpack_input(self, actions):
         """将输入的 actions 拆分为机器与智能体两部分"""
