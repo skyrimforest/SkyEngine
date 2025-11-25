@@ -77,8 +77,7 @@ class GreedyJobSolver(JobSolver):
             ready_time=ready_time
         )
         self.task_idx += 1
-
-        return routing_task  # ---------------------------------------------------------
+        return routing_task
 
     # 核心接口：每个时间步调用一次
     # ---------------------------------------------------------
@@ -106,6 +105,7 @@ class GreedyJobSolver(JobSolver):
                 jobs,
                 machines,
             )
+            print(self.fixed_plan.transfer_requests)
             self.transfer_requests = [self.create_routing_task(task) for task in self.fixed_plan.transfer_requests]
             self.transfer_requests.sort(key=lambda x: x.ready_time)
             self.initialized = True

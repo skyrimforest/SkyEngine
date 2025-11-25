@@ -12,10 +12,10 @@ from sky_executor.grid_factory.factory.Utils.structure import (
 
 class PogemaLifeLongWithAssign(PogemaLifeLong):
     def __init__(
-        self,
-        grid_config=GridConfig(num_agents=2),
-        random_target=False,
-        padding_init_request=True,
+            self,
+            grid_config=GridConfig(num_agents=2),
+            random_target=False,
+            padding_init_request=True,
     ):
         super().__init__(grid_config)
         self.env_timeline = 0
@@ -25,11 +25,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.machines: List[Machine] = []
         self.activated_machines: List[Machine] = []
         self.machine_process_time = {}
-        self.finish_operations = []
-        self.hash_machines = {}  # 从idx到machine的映射
+        self.hash_machines = {}  # 从(x,y)到machine的映射
         # job任务相关信息
         self.jobs: List[Job] = []
-        self.op_meta: Dict[tuple[int, int], Operation] = {}  # operation的元数据
+        self.hash_operations: Dict[tuple[int, int], Operation] = {}  # 从(job_id,op_id)到operation的映射
         self.pending_transfers: List[RoutingTask] = (
             []
         )  # Job层达到ready_time的任务,按理应执行的任务
@@ -38,8 +37,8 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.active_transfers: List[RoutingTask] = []  # 当前执行中的运输任务
         # AGV相关的路由信息由pogema本身管理
         self.agv_current_task: List[RoutingTask | None] = [
-            None
-        ] * self.grid_config.num_agents  # 当前的路由任务
+                                                              None
+                                                          ] * self.grid_config.num_agents  # 当前的路由任务
         self.agv_finished_tasks: List[List[RoutingTask]] = [
             [] for _ in range(self.grid_config.num_agents)
         ]  # 当前已完成的任务
@@ -70,10 +69,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         return agv_list
 
     def reset(
-        self,
-        seed: Optional[int] = None,
-        return_info: bool = True,
-        options: Optional[dict] = None,
+            self,
+            seed: Optional[int] = None,
+            return_info: bool = True,
+            options: Optional[dict] = None,
     ):
         super().reset(seed, return_info, options)
         # 重新分配可能的目标
@@ -101,15 +100,23 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             hash_machines[m.location] = m
         return hash_machines
 
+    def create_hash_operations(self):
+        """创建从idx到machine的映射"""
+        hash_operations = {}
+        for job in self.jobs:
+            for op in job.ops:
+                hash_operations[(job.job_id, op.op_id)] = op
+        return hash_operations
+
     def machine_reset(
-        self,
-        machines: list[Machine],
+            self,
+            machines: list[Machine],
     ):
         """重置所有机器"""
         self.machines = machines if machines else []
-        # self.grid_config.possible_targets_xy = [
-        #     m.location for m in self.machines
-        # ]  # 设置可能的机器位置
+        self.grid_config.possible_targets_xy = [
+            m.location for m in self.machines
+        ]  # 设置可能的机器位置
         self.activated_machines = []
         self.machine_process_time = {m.id: 0 for m in self.machines}
         self.hash_machines = self.create_hash_machines()
@@ -128,6 +135,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.jobs = jobs if jobs else []
         self.pending_transfers.clear()
         self.active_transfers.clear()
+        self.hash_operations = self.create_hash_operations()
         # 返回obs和info
         obs = {"jobs": self.jobs, "machines": self.machines}
         infos = {"num_jobs": len(self.jobs)}
@@ -142,17 +150,20 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         finished = []  # 当前时间步完成的机器
         for m in list(self.activated_machines):  # 用 list(...) 防止遍历时修改
             current_op = getattr(m, "current_op", None)
-
             # 没有操作，无法推进，跳过
             if current_op is None:
                 self.activated_machines.remove(m)
                 self.machine_process_time[m.id] = 0
                 continue
 
+            # 这里的 current_op 可能是来自 Machine 对象的引用
+            # 为了保险起见，我们始终通过 hash_operations 获取该操作的“真身”进行状态修改
+            hash_op = (current_op.job_id, current_op.op_id)
+
             # --- [Metrics] 记录开始加工时间 ---
             if self.machine_process_time[m.id] == 0:
-                current_op.start_process_at = self.env_timeline
-                current_op.status = "PROCESSING"
+                self.hash_operations[hash_op].start_process_at = self.env_timeline
+                self.hash_operations[hash_op].status = "PROCESSING"
 
             # 推进处理时间
             self.machine_process_time[m.id] += 1
@@ -168,8 +179,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             self.activated_machines.remove(m)
             self.machine_process_time[m.id] = 0
             # --- [Metrics] 记录完成信息 ---
-            op.finish_process_at = self.env_timeline
-            op.status0 = "FINISHED"
+            hash_op = (op.job_id, op.op_id)
+
+            self.hash_operations[hash_op].finish_process_at = self.env_timeline
+            self.hash_operations[hash_op].status = "FINISHED"
 
             # 这里的 release 更新为完成时间，方便下一个工序判断 ready
             # op.release = self.env_timeline
@@ -180,7 +193,6 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 (op.job_id, op.op_id, op.start_process_at, op.finish_process_at)
             )
 
-            self.finish_operations.append(op)
             m.current_op = None
 
             # --  - [Metrics] 检查 Job 是否全部完成 ---
@@ -241,21 +253,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.transfers_to_assign = last_step_transfers + all_new_requests
 
         # === Step 2. 更新Job操作的source位置 ===
-        # for agv_id, assigned_transfer in assignments.items():
-        #     job_id = assigned_transfer["job_id"]
-        #     op_id = assigned_transfer["op_id"]
-        #     destination = assigned_transfer["destination"]
-        #
-        #     # 缓存该操作的输出位置
-        #     self.op_location_cache[(job_id, op_id)] = destination
-        #
-        #     # 更新依赖该操作的下游操作source
-        #     job = self.jobs[job_id]
-        #     for next_op_id in range(op_id + 1, len(job.ops)):
-        #         next_task = job.ops[next_op_id]
-        #         deps = getattr(next_task, "deps", [op_id])  # 默认顺序依赖
-        #         if op_id in deps:
-        #             next_task.source = destination
+        pass
 
         # === Step 3. 推进机器处理逻辑 ===
         self.machine_process()
@@ -277,14 +275,16 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
                     job_id = current_transfer.job_id
                     op_id = current_transfer.op_id
+                    hash_op = (job_id, op_id)
                     target_machine: Optional[Machine] = self.hash_machines.get(
                         pos, None
                     )
-                    current_op = self.jobs[job_id].ops[op_id]
-                    # --- [Metrics] 记录物料到达机器的时间 ---
-                    current_op.arrive_machine_at = self.env_timeline
 
-                    target_machine.current_op = current_op
+                    # --- [Metrics] 记录物料到达机器的时间 ---
+                    self.hash_operations[hash_op].arrive_machine_at = self.env_timeline
+                    self.hash_operations[hash_op].assigned_machine = target_machine.id
+
+                    target_machine.current_op = self.hash_operations[hash_op]
                     if target_machine.id not in [m.id for m in self.activated_machines]:
                         self.activated_machines.append(target_machine)
                         self.machine_process_time[target_machine.id] = 0
@@ -334,8 +334,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         obs = self._obs()
         terminated = [False] * self.grid_config.num_agents
         truncated = [False] * self.grid_config.num_agents
-        
-        
+
         # --- [Metrics] 更新 AGV 指标 ---
         for idx in range(self.grid_config.num_agents):
             current_pos = self.grid.positions_xy[idx]

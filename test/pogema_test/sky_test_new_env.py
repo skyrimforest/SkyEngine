@@ -39,7 +39,9 @@ def sky_test_new_env():
         # env.render()
         actions = coordinator.decide(obs)
         # env.show_actions(actions)
-        print(f"{env.pogema_env.grid.finishes_xy}")
+        # print(f"{env.pogema_env.grid.finishes_xy}")
+        env.show_jobs()
+
         obs, rewards, terminations, truncations, infos = env.step(actions)
 
         res = draw_svg_with_machines_and_targets(env.pogema_env, env.env_timeline)
@@ -54,11 +56,9 @@ def sky_test_new_env():
     print(env.pogema_env.agv_finished_tasks)
     print()
     print(env.pogema_env.activated_machines)
-    print(env.pogema_env.finish_operations)
-    print(len(env.pogema_env.finish_operations))
-    print(env.pogema_env.op_meta)
-    print(len(env.pogema_env.op_meta))
     print("\n=== 测试完成 ===")
+
+    env.show_jobs()
 
     return True
 

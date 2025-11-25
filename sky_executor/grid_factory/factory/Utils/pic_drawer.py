@@ -270,7 +270,8 @@ def pretty_print_jobs(jobs):
                 f"Machines {op.machine_options}, "
                 f"ProcTime={op.proc_time}, "
                 f"Status={op.status}, "
-                f"Assigned(machine={op.assigned_machine}, robot={op.assigned_robot}, node={op.assigned_node}), "
+                # f"Assigned(machine={op.assigned_machine}, robot={op.assigned_robot}, node={op.assigned_node}), "
+                f"Assigned(machine={op.assigned_machine}"
                 f"Timing(arrive={op.arrive_machine_at}, start={op.start_process_at}, finish={op.finish_process_at}, wait={op.wait_for_machine_time})"
             )
         print("\n------------------------------------------\n")

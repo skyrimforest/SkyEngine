@@ -15,7 +15,7 @@
 # 可视化（甘特图）
 
 import random
-from sky_executor.grid_factory.factory.Utils import (
+from sky_executor.grid_factory.factory.Utils.structure import (
     Job,
     Machine,
     Operation,

@@ -1,5 +1,5 @@
 '''
-@Project ：SkyEngine 
+@Project ：SkyEngine
 @File    ：offline_solver.py
 @IDE     ：PyCharm
 @Author  ：Skyrimforest
@@ -59,7 +59,7 @@ def priority_greedy(jobs: List[Job],
             prev_machine = prev_meta['assigned_machine']
         else:
             prev_finish = op.release
-            prev_machine = None
+            prev_machine = random.choice([m.id for m in machines if m.id in op.machine_options])
 
         # pick machine among options minimizing finish time (consider m_avail + transfer estimator if prev_machine != candidate)
         best = None
@@ -85,14 +85,14 @@ def priority_greedy(jobs: List[Job],
             'est_start': best_start,
             'est_end': best_finish,
             'prev_machine': prev_machine,
-            'needs_transfer': (prev_machine is not None and prev_machine != best)
+            # 'needs_transfer': (prev_machine is not None and prev_machine != best)
         }
-        if op_meta[(j, op.op_id)]['needs_transfer']:
-            transfer_requests.append({
-                'job_id': j, 'op_id': op.op_id,
-                'from_machine': prev_machine, 'to_machine': best,
-                'ready_time': prev_finish
-            })
+        # if op_meta[(j, op.op_id)]['needs_transfer']:
+        transfer_requests.append({
+            'job_id': j, 'op_id': op.op_id,
+            'from_machine': prev_machine, 'to_machine': best,
+            'ready_time': prev_finish
+        })
 
         # push successor op if exists
         if op.op_id + 1 < len(jobs[j].ops):
@@ -156,5 +156,3 @@ def local_search_improve(result: JobSolverResult, jobs: List[Job], machines: Lis
     result.machine_schedule = best_seqs
     result.stats['makespan'] = best_mk
     return result
-
-

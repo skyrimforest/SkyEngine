@@ -73,7 +73,6 @@ class MetricsTimeMonitor(BaseMetricsMonitor):
 
         # 2. 获取当前环境中的 Jobs 列表
         current_jobs = getattr(self.env, "jobs", [])
-        print(f"Current Jobs: {len(current_jobs)}")
 
         # 3. 筛选出“已完成”的任务
         # 依据 structure.py 中的定义，is_completed 属性判断是否所有工序都 FINISHED
@@ -84,9 +83,7 @@ class MetricsTimeMonitor(BaseMetricsMonitor):
         ]
         
         num_finished = len(finished_jobs)
-        print(f"Finished Jobs: {num_finished}")
 
-        
         if num_finished > 0:
             # --- 统计 Make Span ---
             # 取所有已完成任务的 completion_time 的最大值
@@ -116,7 +113,7 @@ class MetricsTimeMonitor(BaseMetricsMonitor):
         }
 
         self.metrics_save()
-        
+
         print("-----------------------------------------")
 
         return obs, reward, terminated, truncated, info

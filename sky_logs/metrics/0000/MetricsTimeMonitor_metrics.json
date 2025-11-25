@@ -1,6 +1,6 @@
 {
-  "make_span": 0.0,
-  "total_flow_time": 0.0,
-  "mean_flow_time": 0.0,
-  "completed_jobs_count": 0
+  "make_span": 26,
+  "total_flow_time": 51.0,
+  "mean_flow_time": 25.5,
+  "completed_jobs_count": 2
 }

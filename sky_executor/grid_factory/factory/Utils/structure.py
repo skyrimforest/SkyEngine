@@ -34,7 +34,7 @@ class Operation:
     # 时间戳记录 (用于计算 Flow time, Lateness 等)
     created_at: float = 0.0  # 任务产生时间
     arrive_machine_at: float = -1  # 物料到达机器的时间
-    start_process_at: float = -1  # 机器开始加工的时间
+    start_process_at: float = -1  # 机器开始加工的时间 这个用不上了,arrive了立刻开始加工
     finish_process_at: float = -1  # 机器完成加工的时间
 
     # 过程指标
@@ -53,6 +53,7 @@ class Job:
     @property
     def is_completed(self) -> bool:
         return all(op.status == "FINISHED" for op in self.ops)
+
 
 class Machine:
     """Machine 逻辑节点"""
