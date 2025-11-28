@@ -8,7 +8,7 @@
 
 from sky_executor.grid_factory.factory.Component.JobSolver.priority_solver.solver import \
     GreedyJobSolver
-from sky_executor.grid_factory.factory.Utils import (
+from sky_executor.grid_factory.factory.Utils.structure import (
     Job, Operation, Machine, RoutingTask
 )
 

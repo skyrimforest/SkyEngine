@@ -58,7 +58,7 @@ class Job:
 class Machine:
     """Machine 逻辑节点"""
 
-    def __init__(self, machine_id: int, location: Tuple[int, int]):
+    def __init__(self, machine_id: int, location: Tuple[int, int] = (-1, -1)):
         self.id = machine_id
         self.location = location
         self.current_op: Optional[Operation] = None

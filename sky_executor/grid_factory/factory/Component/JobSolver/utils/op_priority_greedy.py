@@ -214,12 +214,33 @@ def rule_based_solver(
     # Ready list logic
     remaining_ops_count = sum(len(job.ops) for job in jobs)
     ready = []
+
+    # 剩余工作量 (MWKR, FDD/MWKR用)
+    job_remaining_work = {}
+    # 剩余工序数 (MOPNR用)
+    job_remaining_ops_count = {}
+
+
     for job in jobs:
         if job.ops:
             ready.append(job.ops[0])
+        total_time = sum(op.proc_time for op in job.ops)
+        job_remaining_work[job.job_id] = total_time
+        job_remaining_ops_count[job.job_id] = len(job.ops)
 
     # Priority Key Definitions
     def get_priority(op: Operation):
+        # 获取当前作业信息
+        jid = op.job_id
+        rem_work = job_remaining_work.get(jid, 1e-6)
+        rem_ops = job_remaining_ops_count.get(jid, 0)
+        due_date = jobs[jid].due if hasattr(jobs[jid], 'due_date') and jobs[jid].due else 999999
+
+        t_now = op.release
+        if op.op_id > 0:
+            prev_meta = op_meta[(jid, op.op_id - 1)]
+            t_now = prev_meta['est_end']
+
         if rule == "SPT": # 短任务优先 极佳的总体平均完工时间mean flowtime 严重拖延长任务
             return op.proc_time 
         elif rule == "LPT": # 长任务优先 牺牲了平均 flowtime（吞吐量低）
@@ -227,12 +248,21 @@ def rule_based_solver(
         elif rule == "EDD": # 最早交付期优先 最小化最大延迟（min lateness） 保证尽可能满足 due date
             return op.due if op.due is not None else float("inf")
         elif rule == "FIFO": # 先来先服务
-            return op.release
-        elif rule == "MWKR": # 最大剩余工作量优先
-            # Higher remaining work = higher priority (so use negative for min-sort)
-            return -job_remaining_work.get(op.job_id, 0)
+            return t_now  # 谁最早到达谁先做
+        elif rule == "MWKR":
+            return -rem_work  # 剩余工作量越大，负值越小，排越前
+        elif rule == "MOPNR":
+            return -rem_ops  # 剩余工序越多，负值越小，排越前
+        elif rule == "FDD/MWKR":
+            # SPT（最短加工时间）、MWKR（剩余工作量最大）、MOPNR（剩余工序数最大）、FDD / MWKR（流工期与剩余工作量比最小）
+            # (交期 - 当前时间) / 剩余工作量
+            # 分子越小(越紧急)，分母越大(工作量越大)，整体比率越小 -> 优先级越高
+            urgency = due_date - t_now
+            # 防止除以0
+            denominator = rem_work if rem_work > 1e-6 else 1e-6
+            return urgency / denominator
         else:
-            return op.proc_time  # Default to SPT
+            return op.proc_time
 
     while remaining_ops_count > 0:
         if not ready:
@@ -309,6 +339,9 @@ def rule_based_solver(
             next_op = jobs[j].ops[op.op_id + 1]
             ready.append(next_op)
 
+        # 扣除已安排工序的时间和数量
+        job_remaining_work[j] -= op.proc_time
+        job_remaining_ops_count[j] -= 1
         remaining_ops_count -= 1
 
     # Final Stats
