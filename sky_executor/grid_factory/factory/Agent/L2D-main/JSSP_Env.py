@@ -9,9 +9,7 @@ from updateAdjMat import getActionNbghs
 
 
 class SJSSP(gym.Env, EzPickle):
-    def __init__(self,
-                 n_j,
-                 n_m):
+    def __init__(self, n_j, n_m):
         EzPickle.__init__(self)
 
         self.step_count = 0
@@ -19,9 +17,13 @@ class SJSSP(gym.Env, EzPickle):
         self.number_of_machines = n_m
         self.number_of_tasks = self.number_of_jobs * self.number_of_machines
         # the task id for first column
-        self.first_col = np.arange(start=0, stop=self.number_of_tasks, step=1).reshape(self.number_of_jobs, -1)[:, 0]
+        self.first_col = np.arange(start=0, stop=self.number_of_tasks, step=1).reshape(
+            self.number_of_jobs, -1
+        )[:, 0]
         # the task id for last column
-        self.last_col = np.arange(start=0, stop=self.number_of_tasks, step=1).reshape(self.number_of_jobs, -1)[:, -1]
+        self.last_col = np.arange(start=0, stop=self.number_of_tasks, step=1).reshape(
+            self.number_of_jobs, -1
+        )[:, -1]
         self.getEndTimeLB = calEndTimeLB
         self.getNghbs = getActionNbghs
 
@@ -46,7 +48,13 @@ class SJSSP(gym.Env, EzPickle):
 
             # UPDATE STATE:
             # permissible left shift
-            startTime_a, flag = permissibleLeftShift(a=action, durMat=self.dur, mchMat=self.m, mchsStartTimes=self.mchsStartTimes, opIDsOnMchs=self.opIDsOnMchs)
+            startTime_a, flag = permissibleLeftShift(
+                a=action,
+                durMat=self.dur,
+                mchMat=self.m,
+                mchsStartTimes=self.mchsStartTimes,
+                opIDsOnMchs=self.opIDsOnMchs,
+            )
             self.flags.append(flag)
             # update omega or mask
             if action not in self.last_col:
@@ -66,13 +74,20 @@ class SJSSP(gym.Env, EzPickle):
                 self.adj[action, action - 1] = 1
             self.adj[action, precd] = 1
             self.adj[succd, action] = 1
-            if flag and precd != action and succd != action:  # Remove the old arc when a new operation inserts between two operations
+            if (
+                flag and precd != action and succd != action
+            ):  # Remove the old arc when a new operation inserts between two operations
                 self.adj[succd, precd] = 0
 
         # prepare for return
-        fea = np.concatenate((self.LBs.reshape(-1, 1)/configs.et_normalize_coef,
-                              self.finished_mark.reshape(-1, 1)), axis=1)
-        reward = - (self.LBs.max() - self.max_endTime)
+        fea = np.concatenate(
+            (
+                self.LBs.reshape(-1, 1) / configs.et_normalize_coef,
+                self.finished_mark.reshape(-1, 1),
+            ),
+            axis=1,
+        )
+        reward = -(self.LBs.max() - self.max_endTime)
         if reward == 0:
             reward = configs.rewardscale
             self.posRewards += reward
@@ -108,10 +123,15 @@ class SJSSP(gym.Env, EzPickle):
         self.max_endTime = self.initQuality
         self.finished_mark = np.zeros_like(self.m, dtype=np.single)
 
-        fea = np.concatenate((self.LBs.reshape(-1, 1)/configs.et_normalize_coef,
-                              # self.dur.reshape(-1, 1)/configs.high,
-                              # wkr.reshape(-1, 1)/configs.wkr_normalize_coef,
-                              self.finished_mark.reshape(-1, 1)), axis=1)
+        fea = np.concatenate(
+            (
+                self.LBs.reshape(-1, 1) / configs.et_normalize_coef,
+                # self.dur.reshape(-1, 1)/configs.high,
+                # wkr.reshape(-1, 1)/configs.wkr_normalize_coef,
+                self.finished_mark.reshape(-1, 1),
+            ),
+            axis=1,
+        )
         # initialize feasible omega
         self.omega = self.first_col.astype(np.int64)
 
@@ -119,9 +139,13 @@ class SJSSP(gym.Env, EzPickle):
         self.mask = np.full(shape=self.number_of_jobs, fill_value=0, dtype=bool)
 
         # start time of operations on machines
-        self.mchsStartTimes = -configs.high * np.ones_like(self.dur.transpose(), dtype=np.int32)
+        self.mchsStartTimes = -configs.high * np.ones_like(
+            self.dur.transpose(), dtype=np.int32
+        )
         # Ops ID on machines
-        self.opIDsOnMchs = -self.number_of_jobs * np.ones_like(self.dur.transpose(), dtype=np.int32)
+        self.opIDsOnMchs = -self.number_of_jobs * np.ones_like(
+            self.dur.transpose(), dtype=np.int32
+        )
 
         self.temp1 = np.zeros_like(self.dur, dtype=np.single)
 
