@@ -105,3 +105,31 @@ predicted_time, predicted_uncertainty = model(current_map, candidates)
 print("针对三个候选机器的预测结果:")
 for i, (t, s) in enumerate(zip(predicted_time[0], predicted_uncertainty[0])):
     print(f"机器 {i+1}: 预计耗时 {t.item():.2f}s, 不确定性(Std) {s.item():.2f}")
+
+
+
+"""
+如果 Job Shop 中同时有 10 个任务在等待运输，即使路况（地图）很空闲，AGV 系统的负载（Workload）也很高，导致排队时间变长。如果左塔只看单个任务的坐标，它就变成了“瞎子”，无法感知到任务之间的资源竞争。
+左塔不再是简单的“路径编码器”，而是一个**“任务态势感知器（Job State Encoder）”**。
+
+架构修正：引入全局任务上下文
+需要让左塔能够回答：“在当前的任务拥挤程度下，分配给这个机器，需要多久？”
+    右塔（Supply Side - 供给侧）： 依然处理 AGV 系统的物理状态（位置、地图、拥堵热力图）。
+    左塔（Demand Side - 需求侧）： 处理 Job Shop 的当前状态。输入： 不仅仅是当前正在决策的这一个 $O_{ij}$，而是当前所有待运送或正在运送的任务集合。
+    编码方式： 使用 Transformer Encoder 或 DeepSets。因为待处理的任务数量是动态的（有时 3 个，有时 20 个），且任务之间没有固定的顺序，Attention 机制可以很好地捕捉任务之间的“竞争关系”。
+
+核心逻辑：
+    预测时间 $T = F(\text{物理路况}, \text{当前待处理任务队列的拥挤度}, \text{目标任务的具体特征})$
+
+总结
+    这个新版本的代码体现了你思想的升华：
+    
+    左塔 (Transformer): 捕捉了“任务间的竞争关系”（Contextual Demand）。
+    
+    右塔 (CNN): 捕捉了“环境的物理限制”（Physical Supply）。
+    
+    Loss (GaussianNLL): 捕捉了“系统的不确定性”（Risk）。
+    
+    这已经是一个非常接近工业界落地标准的 Sim2Real 预测模型架构了。你需要做的是搭建一个简单的仿真环境来生成这些训练数据。
+
+"""
