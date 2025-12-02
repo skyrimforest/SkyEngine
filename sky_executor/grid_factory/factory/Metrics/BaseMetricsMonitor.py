@@ -7,7 +7,8 @@
 '''
 
 from gymnasium import Wrapper
-
+import json, os
+import config
 
 class BaseMetricsMonitor(Wrapper):
 
@@ -31,31 +32,13 @@ class BaseMetricsMonitor(Wrapper):
         obs, reward, terminated, truncated, info = self.env.step(action)
         self._step_count += 1
         return obs, reward, terminated, truncated, info
-
-    import config
     def metrics_save(self, base_dir=config.METRICS_DIR, width=4):
-        import json, os
-
-        # create base folder
         os.makedirs(base_dir, exist_ok=True)
-
         run_folders = [int(x) for x in os.listdir(base_dir) if x.isdigit()]
         run_id = max(run_folders) if run_folders else 0
         run_dir = os.path.join(base_dir, f"{run_id:0{width}d}")
         os.makedirs(run_dir, exist_ok=True)
-
-        # count existing files in folder
-        existing_files = [
-            f for f in os.listdir(run_dir)
-            if f.endswith("_metrics.json")
-        ]
-        next_idx = len(existing_files)
-
-        # file path
-        file_path = os.path.join(run_dir, f"{self.monitor_name}_metrics.json")
-
-        # save json
+        metrics_name=f"{self.monitor_name}_metrics"
+        file_path = os.path.join(run_dir, f"{metrics_name}/{metrics_name}.json")
         with open(file_path, "w", encoding="utf-8") as f:
             json.dump(self.metrics, f, ensure_ascii=False, indent=2)
-
-        # print(f"[Metrics] Saved: {file_path}")

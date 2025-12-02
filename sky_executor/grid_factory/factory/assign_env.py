@@ -8,14 +8,15 @@ from sky_executor.grid_factory.factory.Utils.structure import (
     AGV,
     Operation,
 )
+import pickle, copy, json
 
 
 class PogemaLifeLongWithAssign(PogemaLifeLong):
     def __init__(
-            self,
-            grid_config=GridConfig(num_agents=2),
-            random_target=False,
-            padding_init_request=True,
+        self,
+        grid_config=GridConfig(num_agents=2),
+        random_target=False,
+        padding_init_request=True,
     ):
         super().__init__(grid_config)
         self.env_timeline = 0
@@ -28,7 +29,9 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.hash_machines = {}  # 从(x,y)到machine的映射
         # job任务相关信息
         self.jobs: List[Job] = []
-        self.hash_operations: Dict[tuple[int, int], Operation] = {}  # 从(job_id,op_id)到operation的映射
+        self.hash_operations: Dict[tuple[int, int], Operation] = (
+            {}
+        )  # 从(job_id,op_id)到operation的映射
         self.pending_transfers: List[RoutingTask] = (
             []
         )  # Job层达到ready_time的任务,按理应执行的任务
@@ -37,8 +40,8 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.active_transfers: List[RoutingTask] = []  # 当前执行中的运输任务
         # AGV相关的路由信息由pogema本身管理
         self.agv_current_task: List[RoutingTask | None] = [
-                                                              None
-                                                          ] * self.grid_config.num_agents  # 当前的路由任务
+            None
+        ] * self.grid_config.num_agents  # 当前的路由任务
         self.agv_finished_tasks: List[List[RoutingTask]] = [
             [] for _ in range(self.grid_config.num_agents)
         ]  # 当前已完成的任务
@@ -69,10 +72,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         return agv_list
 
     def reset(
-            self,
-            seed: Optional[int] = None,
-            return_info: bool = True,
-            options: Optional[dict] = None,
+        self,
+        seed: Optional[int] = None,
+        return_info: bool = True,
+        options: Optional[dict] = None,
     ):
         super().reset(seed, return_info, options)
         # 重新分配可能的目标
@@ -109,8 +112,8 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         return hash_operations
 
     def machine_reset(
-            self,
-            machines: list[Machine],
+        self,
+        machines: list[Machine],
     ):
         """重置所有机器"""
         self.machines = machines if machines else []
@@ -366,3 +369,88 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
         self.env_timeline += 1
         return obs, rewards, terminated, truncated, infos
+
+    def get_state(self) -> dict:
+        """
+        获取当前环境的完整状态快照（压缩）。
+        使用 pickle 进行序列化，确保保存的是状态的深度拷贝（Deep Copy）。
+        """
+        # 1. 提取 Pogema 自身的 Grid 状态
+        # 注意：我们需要保存 list 的副本，防止引用被后续修改
+        grid_state = {
+            "positions_xy": list(self.grid.positions_xy),
+            "finishes_xy": list(self.grid.finishes_xy),
+            "is_active": list(self.grid.is_active),
+        }
+
+        # 2. 提取自定义环境状态
+        # 我们将所有状态放入一个字典，pickle 会自动处理对象之间的引用关系
+        # (例如：确保 restored_activated_machines 里的对象指引依然指向 restored_machines 里的对象)
+        state_dict = {
+            # --- 基础标量 ---
+            "env_timeline": self.env_timeline,
+            # --- 核心对象 (Machine, Job, Operation) ---
+            "machines": self.machines,
+            "jobs": self.jobs,
+            "activated_machines": self.activated_machines,
+            "machine_process_time": self.machine_process_time,
+            # --- 任务队列 ---
+            "pending_transfers": self.pending_transfers,
+            "transfers_to_assign": self.transfers_to_assign,
+            "active_transfers": self.active_transfers,
+            # --- AGV 状态 ---
+            "agv_current_task": self.agv_current_task,
+            "agv_finished_tasks": self.agv_finished_tasks,
+            "agv_stats": getattr(self, "agv_stats", None),  # 防止未初始化
+            # --- Grid 状态 ---
+            "grid_state": grid_state,
+        }
+
+        # 序列化为字节流
+        # return pickle.dumps(state_dict)
+        return state_dict
+
+    def set_state(self, state_files):
+        """
+        从快照中恢复环境状态（解压）。
+        """
+        # 1. 反序列化
+        # state_dict = pickle.loads(state_bytes)
+        with open(state_files, "r", encoding="utf-8") as f:
+            state_dict = json.load(f)
+
+        # 2. 恢复自定义变量
+        self.env_timeline = state_dict["env_timeline"]
+
+        # 恢复对象列表 (这里得到的都是全新的对象实例，与之前的环境完全隔离)
+        self.machines = state_dict["machines"]
+        self.jobs = state_dict["jobs"]
+        self.activated_machines = state_dict["activated_machines"]
+        self.machine_process_time = state_dict["machine_process_time"]
+
+        self.pending_transfers = state_dict["pending_transfers"]
+        self.transfers_to_assign = state_dict["transfers_to_assign"]
+        self.active_transfers = state_dict["active_transfers"]
+
+        self.agv_current_task = state_dict["agv_current_task"]
+        self.agv_finished_tasks = state_dict["agv_finished_tasks"]
+
+        if state_dict["agv_stats"] is not None:
+            self.agv_stats = state_dict["agv_stats"]
+        elif hasattr(self, "agv_stats"):
+            # 如果快照里没有 stats 但当前环境有，需要清空或重置，防止数据错乱
+            # 这里选择按照重置逻辑处理，或者直接删除属性
+            del self.agv_stats
+
+        # 3. 恢复 Pogema Grid 状态
+        g_state = state_dict["grid_state"]
+        # 务必使用切片赋值或拷贝，确保修改的是 self.grid 下的数据
+        self.grid.positions_xy[:] = g_state["positions_xy"]
+        self.grid.finishes_xy[:] = g_state["finishes_xy"]
+        self.grid.is_active[:] = g_state["is_active"]
+
+        # 4. 【关键步骤】重建索引 (Hash Maps)
+        # 因为 self.machines 和 self.jobs 已经是新生成的对象了，
+        # 之前的 self.hash_machines 指向的是旧对象，必须重新生成映射。
+        self.hash_machines = self.create_hash_machines()
+        self.hash_operations = self.create_hash_operations()

@@ -13,7 +13,8 @@ from sky_executor.grid_factory.factory.Component.JobSolver.utils.op_priority_gre
     priority_greedy,
 )
 from sky_executor.grid_factory.factory.Utils.structure import (
-    JobSolverResult, RoutingTask
+    JobSolverResult,
+    RoutingTask,
 )
 from typing import List
 
@@ -26,7 +27,9 @@ from typing import List
 # 但是我们这里是离线静态调度 (Offline Scheduling) 所以还是需要维护缓存的。
 # 暂时不接收新的job
 
-from sky_executor.grid_factory.factory.Component.JobSolver.job_solver_factory import JobSolverFactory
+from sky_executor.grid_factory.factory.Component.JobSolver.job_solver_factory import (
+    JobSolverFactory,
+)
 
 
 @JobSolverFactory.register_solver("greedy")
@@ -74,7 +77,7 @@ class GreedyJobSolver(JobSolver):
             source=source,
             destination=destination,
             candidate_machines=candidate_machines,
-            ready_time=ready_time
+            ready_time=ready_time,
         )
         self.task_idx += 1
         return routing_task
@@ -106,7 +109,10 @@ class GreedyJobSolver(JobSolver):
                 machines,
             )
             print(self.fixed_plan.transfer_requests)
-            self.transfer_requests = [self.create_routing_task(task) for task in self.fixed_plan.transfer_requests]
+            self.transfer_requests = [
+                self.create_routing_task(task)
+                for task in self.fixed_plan.transfer_requests
+            ]
             self.transfer_requests.sort(key=lambda x: x.ready_time)
             self.initialized = True
 
@@ -120,6 +126,9 @@ class GreedyJobSolver(JobSolver):
     def _trigger_ready_transfers(self, current_time: float) -> List[RoutingTask]:
         """根据时间触发新的 transfer 请求"""
         ready_transfers = []
-        while self.transfer_requests and self.transfer_requests[0].ready_time <= current_time + 1e-6:
+        while (
+            self.transfer_requests
+            and self.transfer_requests[0].ready_time <= current_time + 1e-6
+        ):
             ready_transfers.append(self.transfer_requests.pop(0))
         return ready_transfers

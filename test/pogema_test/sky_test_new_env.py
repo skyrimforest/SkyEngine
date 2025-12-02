@@ -29,10 +29,15 @@ def sky_test_new_env():
     print(f"传入的机器的位置:{env.pogema_env.grid_config.possible_targets_xy}")
 
     job_time_wrapper = MetricsMonitorFactory.raw_create("job_time_monitor")
-    env.add_metrics_wrapper([job_time_wrapper])
+    job_load_wrapper = MetricsMonitorFactory.raw_create("job_load_monitor")
+    job_due_wrapper = MetricsMonitorFactory.raw_create("job_due_monitor")
+    stats_save_wrapper = MetricsMonitorFactory.raw_create("stats_save_monitor")
+    env.add_metrics_wrapper(
+        [job_time_wrapper, job_load_wrapper, job_due_wrapper, stats_save_wrapper]
+    )
 
     env.show_jobs()
-    
+
     coordinator = Coordinator()
     # 测试多次步进
     for i in range(30):
@@ -40,7 +45,7 @@ def sky_test_new_env():
         actions = coordinator.decide(obs)
         # env.show_actions(actions)
         # print(f"{env.pogema_env.grid.finishes_xy}")
-        env.show_jobs()
+        # env.show_jobs()
 
         obs, rewards, terminations, truncations, infos = env.step(actions)
 

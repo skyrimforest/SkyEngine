@@ -78,7 +78,7 @@ class GridFactoryEnv(ParallelEnv):
         self.initialize_pogema_env(random_target)
         self.init_machines = self.initialize_machine_env()
         self.init_jobs = self.initialize_job_env()
-
+        
     def _create_default_grid_config(self) -> GridConfig:
         """创建默认的网格配置"""
         return GridConfig(

@@ -1,7 +1,9 @@
 from sky_executor.grid_factory.factory.Metrics.BaseMetricsMonitor import BaseMetricsMonitor
 import numpy as np
 
+from sky_executor.grid_factory.factory.Metrics.MetricsMonitorFactory import MetricsMonitorFactory
 
+@MetricsMonitorFactory.register_solver("job_due_monitor")
 class MetricsDueMonitor(BaseMetricsMonitor):
 
     def __init__(self, env):
@@ -36,8 +38,6 @@ class MetricsDueMonitor(BaseMetricsMonitor):
         }
         return obs
 
-        return obs
-
     # ----------------------------------------------------------------------
     # 拦截 step()
     # ----------------------------------------------------------------------
@@ -46,7 +46,7 @@ class MetricsDueMonitor(BaseMetricsMonitor):
         obs, reward, terminated, truncated, info = self.env.step(action)
 
         self._step_count += 1
-
+        print("====================")
         """
         **首先定义两个概念：**
 
@@ -127,4 +127,7 @@ class MetricsDueMonitor(BaseMetricsMonitor):
             self.metrics["number_of_tardy_jobs"] = tardy_count
             self.metrics["number_of_early_jobs"] = early_count
 
+        self.metrics_save()
+        print(self.metrics)
+        print("====================")
         return obs, reward, terminated, truncated, info

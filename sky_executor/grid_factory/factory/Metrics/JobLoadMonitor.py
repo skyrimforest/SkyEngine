@@ -1,6 +1,9 @@
 
 from sky_executor.grid_factory.factory.Metrics.BaseMetricsMonitor import BaseMetricsMonitor
+from sky_executor.grid_factory.factory.Metrics.MetricsMonitorFactory import MetricsMonitorFactory
+import config
 
+@MetricsMonitorFactory.register_solver("job_load_monitor")
 class MetricsLoadMonitor(BaseMetricsMonitor):
     def __init__(self, env):
         super().__init__(env)
@@ -35,6 +38,9 @@ class MetricsLoadMonitor(BaseMetricsMonitor):
         obs, reward, terminated, truncated, info = self.env.step(action)
 
         self._step_count += 1
+        print("====================")
+        print("当前load metrics启动...")
+
 
         # **1. 机器总负荷 (Total Machine Load)**
         # 所有机器必须工作的总时长。
@@ -80,6 +86,11 @@ class MetricsLoadMonitor(BaseMetricsMonitor):
             self.metrics["avg_machine_utilization"] = 0.0
             self.metrics["total_idle_time"] = 0
 
+        self.metrics_save()
+        print(self.metrics)
+        print("====================")
         return obs, reward, terminated, truncated, info
-
+    
+    def metrics_save(self, base_dir=config.METRICS_DIR, width=4):
+        return super().metrics_save(base_dir, width)
 

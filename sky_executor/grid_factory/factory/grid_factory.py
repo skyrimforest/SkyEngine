@@ -38,7 +38,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.active_transfers: List[RoutingTask] = []  # 当前执行中的运输任务
         # AGV相关的路由信息由pogema本身管理
         self.agv_current_task: List[RoutingTask | None] = [
-                                                              None
+                                                            None
                                                           ] * self.grid_config.num_agents  # 当前的路由任务
         self.agv_finished_tasks: List[List[RoutingTask]] = [
             [] for _ in range(self.grid_config.num_agents)

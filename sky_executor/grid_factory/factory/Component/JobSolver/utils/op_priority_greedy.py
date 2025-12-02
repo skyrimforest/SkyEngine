@@ -8,7 +8,6 @@
 
 from typing import List, Callable
 import math
-import copy
 import random
 from sky_executor.grid_factory.factory.Utils.structure import (
     Job,
