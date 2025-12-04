@@ -1,7 +1,7 @@
 '''
 @Project ：SkyEngine 
-@File    ：run_different_algorithm.py
+@File    ：__init__.py
 @IDE     ：PyCharm
 @Author  ：Skyrimforest
-@Date    ：2025/10/30 19:16
+@Date    ：2025/12/4 17:28
 '''

@@ -1,0 +1,4 @@
+Problem,Baseline (avg),Predictor (avg),Improvement,Congestion (B),Congestion (P)
+5×3,122.44,246.04,-100.9%,0.0,12.3
+10×4,243.48,780.84,-220.7%,0.0,33.7
+15×5,424.12,1699.58,-300.7%,0.0,56.7

@@ -1,0 +1,115 @@
+{
+  "timestamp": "2025-12-04T17:12:22.534511",
+  "configs": [
+    {
+      "n_jobs": 5,
+      "n_machines": 3,
+      "num_runs": 5
+    },
+    {
+      "n_jobs": 5,
+      "n_machines": 5,
+      "num_runs": 5
+    },
+    {
+      "n_jobs": 10,
+      "n_machines": 3,
+      "num_runs": 5
+    },
+    {
+      "n_jobs": 10,
+      "n_machines": 5,
+      "num_runs": 5
+    },
+    {
+      "n_jobs": 15,
+      "n_machines": 3,
+      "num_runs": 5
+    },
+    {
+      "n_jobs": 15,
+      "n_machines": 5,
+      "num_runs": 5
+    }
+  ],
+  "results": {
+    "baseline": [
+      {
+        "makespan": 140.6,
+        "congestion": 0
+      },
+      {
+        "makespan": 218.0,
+        "congestion": 0
+      },
+      {
+        "makespan": 253.0,
+        "congestion": 0
+      },
+      {
+        "makespan": 458.2,
+        "congestion": 0
+      },
+      {
+        "makespan": 402.4,
+        "congestion": 0
+      },
+      {
+        "makespan": 640.6,
+        "congestion": 0
+      }
+    ],
+    "with_predictor": [
+      {
+        "makespan": 156.2,
+        "congestion": 9
+      },
+      {
+        "makespan": 263.5,
+        "congestion": 18
+      },
+      {
+        "makespan": 288.7,
+        "congestion": 16
+      },
+      {
+        "makespan": 559.5,
+        "congestion": 35
+      },
+      {
+        "makespan": 459.9,
+        "congestion": 22
+      },
+      {
+        "makespan": 785.2,
+        "congestion": 51
+      }
+    ],
+    "coordinator": [
+      {
+        "makespan": 177.8,
+        "congestion": 0
+      },
+      {
+        "makespan": 287.4,
+        "congestion": 0
+      },
+      {
+        "makespan": 345.2,
+        "congestion": 0
+      },
+      {
+        "makespan": 598.0,
+        "congestion": 0
+      },
+      {
+        "makespan": 537.8,
+        "congestion": 0
+      },
+      {
+        "makespan": 890.6,
+        "congestion": 0
+      }
+    ]
+  }
+}

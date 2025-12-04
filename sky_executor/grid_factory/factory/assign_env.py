@@ -415,9 +415,21 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         从快照中恢复环境状态（解压）。
         """
         # 1. 反序列化
-        # state_dict = pickle.loads(state_bytes)
-        with open(state_files, "r", encoding="utf-8") as f:
-            state_dict = json.load(f)
+        # 支持三种输入形式：
+        # - 直接传入已解析好的 state dict
+        # - 传入 pickle 文件路径（首选，因为对象包含非 JSON 可序列化的自定义对象）
+        # - 传入 json 文件路径（备用）
+        if isinstance(state_files, dict):
+            state_dict = state_files
+        else:
+            # 尝试用 pickle 读取（二进制）
+            try:
+                with open(state_files, "rb") as f:
+                    state_dict = pickle.load(f)
+            except Exception:
+                # 回退到 JSON 读取（文本）
+                with open(state_files, "r", encoding="utf-8") as f:
+                    state_dict = json.load(f)
 
         # 2. 恢复自定义变量
         self.env_timeline = state_dict["env_timeline"]
@@ -435,11 +447,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.agv_current_task = state_dict["agv_current_task"]
         self.agv_finished_tasks = state_dict["agv_finished_tasks"]
 
-        if state_dict["agv_stats"] is not None:
+        if state_dict.get("agv_stats") is not None:
             self.agv_stats = state_dict["agv_stats"]
         elif hasattr(self, "agv_stats"):
             # 如果快照里没有 stats 但当前环境有，需要清空或重置，防止数据错乱
-            # 这里选择按照重置逻辑处理，或者直接删除属性
             del self.agv_stats
 
         # 3. 恢复 Pogema Grid 状态

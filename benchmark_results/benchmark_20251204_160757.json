@@ -1,0 +1,41 @@
+{
+  "timestamp": "20251204_160757",
+  "results": {
+    "Baseline Coordinator": [
+      {
+        "algorithm_name": "Baseline Coordinator",
+        "scenario_name": "small_seed42",
+        "total_makespan": 136,
+        "total_flowtime": 437.0,
+        "avg_job_flowtime": 145.66666666666666,
+        "total_ops_completed": 13,
+        "total_ops": 13,
+        "agv_utilization": 0.09033333333333333,
+        "agv_avg_distance": 167.0,
+        "agv_avg_idle_time": 333.0,
+        "machine_utilization": 0.0295,
+        "solution_time": 2.256585,
+        "episode_length": 500,
+        "success": true,
+        "error_msg": ""
+      },
+      {
+        "algorithm_name": "Baseline Coordinator",
+        "scenario_name": "small_seed123",
+        "total_makespan": 172,
+        "total_flowtime": 532.0,
+        "avg_job_flowtime": 177.33333333333334,
+        "total_ops_completed": 13,
+        "total_ops": 13,
+        "agv_utilization": 0.09533333333333334,
+        "agv_avg_distance": 177.33333333333334,
+        "agv_avg_idle_time": 322.6666666666667,
+        "machine_utilization": 0.0295,
+        "solution_time": 3.209953,
+        "episode_length": 500,
+        "success": true,
+        "error_msg": ""
+      }
+    ]
+  }
+}

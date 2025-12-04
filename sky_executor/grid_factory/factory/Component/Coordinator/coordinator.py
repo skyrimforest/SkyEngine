@@ -28,9 +28,9 @@ class Coordinator:
 
     def __init__(
             self,
-            job_solver: JobSolver = None,
-            route_solver: RouteSolver = None,
-            assigner: Assigner = None,
+            job_solver: JobSolver|str = None,
+            route_solver: RouteSolver|str = None,
+            assigner: Assigner|str = None,
     ):
         self.job_solver = job_solver if job_solver is not None else JobSolverFactory.create("greedy")
         self.route_solver = route_solver if route_solver is not None else RouteSolverFactory.create("astar")

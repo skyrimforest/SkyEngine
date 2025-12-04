@@ -31,6 +31,7 @@ if datatype == 'vali':
     plt.tight_layout()
     plt.legend(fontsize=anchor_text_size)
     if save:
+
         plt.savefig('./{}{}'.format('message-passing_time', save_file_type))
     if show:
         plt.show()
