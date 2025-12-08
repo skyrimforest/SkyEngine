@@ -3,7 +3,7 @@
 
 📌 TL;DR (3分钟快速版):
   1. cd d:\Project\finalPro\SkyEngine
-  2. python test/experiment/run_preexperiment.py
+  2. python test/learn_test/run_preexperiment_new.py
   3. cat experiment_results/summary_statistics.csv
   完成！看结果中是否 Improvement 列的数字都是正数且 > 10%
 """
@@ -19,7 +19,7 @@ EXECUTION_PLAN = """
 
 ✅ PREPARATION (已完成)
   ├─ 创建实验指南: EXPERIMENT_GUIDE.md
-  ├─ 实现主实验脚本: run_preexperiment.py
+  ├─ 实现主实验脚本: run_preexperiment_new.py
   ├─ 完整对比框架: compare_scheduling_methods.py
   └─ 设置文档: PRE_EXPERIMENT_SETUP_COMPLETE.md
 
@@ -28,7 +28,7 @@ EXECUTION_PLAN = """
   │  命令: cd d:\Project\finalPro\SkyEngine
   │
   ├─ 步骤2: 运行主实验
-  │  命令: python test/experiment/run_preexperiment.py
+  │  命令: python test/learn_test/run_preexperiment_new.py
   │  耗时: ~30秒
   │  输出: 
   │    ├─ experiment_results/full_results.csv      (完整数据)
@@ -108,13 +108,13 @@ FILE_LOCATIONS = """
 当前工作的关键文件位置:
 
 主实验脚本:
-  📄 test/experiment/run_preexperiment.py
+  📄 test/learn_test/run_preexperiment_new.py
      └─ 📌 这是要运行的主文件
         包含: SimplifiedOrToolsBaseline, OrToolsWithTravelTimeAwareness
         输出: experiment_results/ 目录
 
 实验配置和指南:
-  📄 test/experiment/EXPERIMENT_GUIDE.md
+  📄 test/learn_test/EXPERIMENT_GUIDE.md
      └─ 详细设计文档，包含:
         ├─ 实验假设说明
         ├─ 参数调整指南 (改变问题规模等)
@@ -122,7 +122,7 @@ FILE_LOCATIONS = """
         └─ 与真实环境集成指南
 
 完整对比框架:
-  📄 test/experiment/compare_scheduling_methods.py
+  📄 test/learn_test/compare_scheduling_methods.py
      └─ 更复杂的版本，支持GridFactoryEnv
 
 本项目总结:
@@ -154,10 +154,10 @@ COMMAND_REFERENCE = """
    PowerShell: cd d:\Project\finalPro\SkyEngine
 
 2️⃣ 运行预实验 (最重要!)
-   PowerShell: python test/experiment/run_preexperiment.py
+   PowerShell: python test/learn_test/run_preexperiment_new.py
    
    或使用完整对比版本:
-   PowerShell: python test/experiment/compare_scheduling_methods.py
+   PowerShell: python test/learn_test/compare_scheduling_methods.py
 
 3️⃣ 查看汇总结果
    PowerShell: Get-Content experiment_results/summary_statistics.csv
@@ -253,7 +253,7 @@ Q4: 改进效果很小 (< 5%)
     1. 改用compare_scheduling_methods.py (有10-15工件)
     2. 或修改run_preexperiment.py的problem_configs参数
     
-    在 run_preexperiment.py 约290行:
+    在 run_preexperiment_new.py 约290行:
     ```python
     problem_configs = [
         (5, 3),    # 改成 (15, 5)
@@ -290,7 +290,7 @@ NEXT_STEPS = """
 ═════════════════════════════════════════════════════════════
 
 ✅ IMMEDIATE (现在 - 5分钟):
-   1. 运行: python test/experiment/run_preexperiment.py
+   1. 运行: python test/learn_test/run_preexperiment_new.py
    2. 检查: Improvement 都是正数吗?
    3. 记录: 最好的改进百分比是多少?
 
@@ -335,7 +335,7 @@ FINAL_CHECKLIST = """
 ═════════════════════════════════════════════════════════════
 
 设置完成 (SETUP):
-  ✅ run_preexperiment.py 已创建和测试
+  ✅ run_preexperiment_new.py 已创建和测试
   ✅ EXPERIMENT_GUIDE.md 已编写
   ✅ PRE_EXPERIMENT_SETUP_COMPLETE.md 已创建
   ✅ 所有依赖已满足 (numpy, pandas, matplotlib)
@@ -353,7 +353,7 @@ FINAL_CHECKLIST = """
   ✅ 自动生成可视化
 
 待完成 (TODO):
-  ⏳ 运行实验: python test/experiment/run_preexperiment.py
+  ⏳ 运行实验: python test/learn_test/run_preexperiment_new.py
   ⏳ 验证结果: 检查改进百分比
   ⏳ 分析原因: 为什么有改进
   ⏳ 整合到生产: 使用真实环境验证

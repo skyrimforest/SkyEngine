@@ -42,6 +42,7 @@ class OptimalORToolsJobSolver(JobSolver):
         self.time_stamp = 0
         self.task_idx = 0
         self.solver = None
+
     def create_routing_task(self, task_dict: dict) -> RoutingTask:
         """
         将任务字典（包含 job_id、op_id、from_machine、to_machine 等字段）

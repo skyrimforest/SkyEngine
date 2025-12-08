@@ -26,13 +26,16 @@ try:
     from sky_executor.grid_factory.factory.grid_factory_env import GridFactoryEnv
     from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import Coordinator
     from sky_executor.grid_factory.factory.Utils.structure import MachineConfig, JobConfig
+    from sky_executor.grid_factory.factory.Metrics.CongestionHeatmapMonitor import CongestionHeatmapMonitor
     ENV_AVAILABLE = True
-except Exception:
+except Exception as e:
     GridFactoryEnv = None
     Coordinator = None
     MachineConfig = None
     JobConfig = None
+    CongestionHeatmapMonitor = None
     ENV_AVAILABLE = False
+    print(f"[Warning] Env import failed: {e}")
 
 # ============================================================================
 # 数据结构定义
@@ -537,16 +540,24 @@ def generate_visualizations(df: pd.DataFrame, output_dir: str):
 # 主程序
 # ============================================================================
 
-def run_integrated_instance(n_jobs: int, n_machines: int, seed: int, max_steps: int = 2000):
+def run_integrated_instance(n_jobs: int, n_machines: int, seed: int, max_steps: int = 2000, record_heatmap: bool = True):
     """
     Run a single integrated instance using GridFactoryEnv + Coordinator (A* route solver).
     Returns two ExperimentResult-like dicts for baseline and predictor placeholders (currently same behavior).
+    Optionally wraps env with CongestionHeatmapMonitor for congestion analysis.
     """
     # Create environment configs
     machine_cfg = MachineConfig(num_machines=n_machines, grid_spacing=5, seed=seed)
     job_cfg = JobConfig(num_jobs=n_jobs, seed=seed)
 
     env = GridFactoryEnv(machine_config=machine_cfg, job_config=job_cfg, random_target=False)
+    
+    # Wrap with congestion monitor if available
+    heatmap_monitor = None
+    if record_heatmap and CongestionHeatmapMonitor is not None:
+        heatmap_monitor = CongestionHeatmapMonitor(env)
+        env = heatmap_monitor
+    
     coord = Coordinator()  # defaults: greedy job solver + astar route solver + random assigner
 
     obs, info = env.reset(seed=seed)
@@ -557,22 +568,25 @@ def run_integrated_instance(n_jobs: int, n_machines: int, seed: int, max_steps: 
         obs, rewards, terminated, truncated, info = env.step(actions)
         timeline += 1
 
-        jobs = env.pogema_env.jobs
-        if all(job.is_completed for job in jobs):
+        jobs = env.pogema_env.jobs if hasattr(env, 'pogema_env') else (env.env.pogema_env if hasattr(env, 'env') else None)
+        if jobs and all(job.is_completed for job in jobs):
             break
 
     # Collect metrics
-    jobs = env.pogema_env.jobs
+    pogema_env = env.pogema_env if hasattr(env, 'pogema_env') else (env.env.pogema_env if hasattr(env, 'env') else None)
+    
+    jobs = pogema_env.jobs if pogema_env else []
     makespan = max((job.completion_time for job in jobs), default=timeline)
 
-    agv_stats = getattr(env.pogema_env, 'agv_stats', {})
+    agv_stats = getattr(pogema_env, 'agv_stats', {}) if pogema_env else {}
     total_agv_travel_time = sum(v.get('dist', 0) for v in agv_stats.values())
     agv_idle_time_total = sum(v.get('idle', 0) for v in agv_stats.values())
 
     # finished transfers
     finished = []
-    for lst in getattr(env.pogema_env, 'agv_finished_tasks', []):
-        finished.extend(lst)
+    if pogema_env:
+        for lst in getattr(pogema_env, 'agv_finished_tasks', []):
+            finished.extend(lst)
 
     waiting_times = [t.assign_time - t.create_time for t in finished if t.assign_time is not None and t.create_time is not None and t.assign_time >= 0 and t.create_time >= 0]
     agv_congestion_events = sum(1 for w in waiting_times if w > 0)
@@ -590,12 +604,12 @@ def run_integrated_instance(n_jobs: int, n_machines: int, seed: int, max_steps: 
         agv_congestion_events=agv_congestion_events,
         agv_avg_waiting_time=agv_avg_waiting_time,
         job_completion_time=makespan,
-        machine_utilization_avg=float(np.mean([m.total_work_time / makespan if makespan > 0 else 0.0 for m in env.pogema_env.machines])) if hasattr(env.pogema_env, 'machines') else 0.0,
+        machine_utilization_avg=float(np.mean([m.total_work_time / makespan if makespan > 0 else 0.0 for m in (pogema_env.machines if pogema_env else [])])) if pogema_env else 0.0,
         agv_idle_time_total=agv_idle_time_total,
     )
 
-    # For now we return the same result for baseline and predictor to keep compatibility
-    return result, result
+    # Return heatmap monitor if available
+    return result, result, heatmap_monitor
 
 
 if __name__ == '__main__':

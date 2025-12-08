@@ -1,0 +1,4 @@
+Problem,Method,Makespan (avg),Travel Time (avg),Congestion (avg),Wait Time (avg)
+5×3,greedy,90.50,1444.50,12.0,9.83
+10×4,greedy,205.00,2364.00,13.0,9.19
+15×5,greedy,62.00,1416.00,14.0,6.76

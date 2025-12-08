@@ -13,6 +13,7 @@ from typing import List, Dict, Tuple, Optional
 from pydantic import BaseModel, Field
 from enum import Enum
 
+
 # ========= 任务层  =========
 @dataclass
 class Operation:
@@ -116,7 +117,7 @@ class RoutingTask(BaseModel):
     无论是静态调度还是动态决策，都通过此结构描述。
     RoutingTask(job_id=1, op_id=2, source=(1, 3))
     """
-
+    task_id: int = Field(..., description="任务 ID")  # 不一定有用,可以删了
     job_id: int = Field(..., description="所属 Job 的 ID")
     op_id: int = Field(..., description="操作 Operation 的 ID")
     source: Tuple[int, int] = Field(..., description="任务起点")
@@ -160,6 +161,7 @@ class AGV(BaseModel):
     total_loaded_time: int = 0  # 负载行驶时间 (有 current_task)
     total_empty_time: int = 0  # 空载行驶时间 (无 task 但在移动)
     total_idle_time: int = 0  # 空闲时间 (无 task 且不移动)
+
 
 # =========================================================================
 # 2. 引入 PDR 调度器 (包含 MWKR, MOPNR, FDD等)

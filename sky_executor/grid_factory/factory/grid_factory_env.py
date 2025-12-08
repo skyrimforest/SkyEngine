@@ -234,6 +234,9 @@ class GridFactoryEnv(ParallelEnv):
         """获取作业列表"""
         return self.pogema_env.jobs
 
+    def job_all_done(self):
+        return self.pogema_env.job_all_done()
+
     def get_machines(self) -> List:
         """获取机器列表"""
         return self.pogema_env.machines
@@ -308,3 +311,4 @@ class GridFactoryEnv(ParallelEnv):
         }
 
         return observations, rewards, terminations, truncations, infos
+

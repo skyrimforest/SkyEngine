@@ -43,7 +43,7 @@ def main():
     experiment = create_sf_config(experiment).__dict__
     keys, values = parse_args_to_items(list(argv))
 
-    # check all args and replace them in experiment recursively
+    # check all args and replace them in learn_test recursively
     update_dict(experiment, keys, values)
     run(config=experiment)
 

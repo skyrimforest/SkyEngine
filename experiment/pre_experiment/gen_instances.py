@@ -9,7 +9,7 @@ import json
 import os
 import random
 import numpy as np
-from expirement.file_path import PRE_EXP_INSTANCES_BASE, PRE_EXP_RESULTS_BASE
+from experiment.file_path import PRE_EXP_INSTANCES_BASE, PRE_EXP_RESULTS_BASE
 
 SAVE_DIR = PRE_EXP_INSTANCES_BASE
 os.makedirs(SAVE_DIR, exist_ok=True)

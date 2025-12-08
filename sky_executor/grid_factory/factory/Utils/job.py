@@ -14,7 +14,6 @@ from sky_executor.grid_factory.factory.Utils.structure import (
     Operation,
 )
 
-
 def generate_jobs(job_config: JobConfig) -> List[Job]:
     """
     根据 JobConfig 随机生成一批 Job。
@@ -52,3 +51,4 @@ def generate_jobs(job_config: JobConfig) -> List[Job]:
         jobs.append(Job(job_id=j, ops=ops))
 
     return jobs
+

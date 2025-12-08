@@ -12,7 +12,7 @@ import os
 import pandas as pd
 from solver_ortools import build_and_solve
 import tempfile
-from expirement.file_path import PRE_EXP_RESULTS_BASE, PRE_EXP_INSTANCES_BASE
+from experiment.file_path import PRE_EXP_RESULTS_BASE, PRE_EXP_INSTANCES_BASE
 
 RESULT_DIR = PRE_EXP_RESULTS_BASE
 RESULT_PATH = f"{PRE_EXP_RESULTS_BASE}/results.parquet"

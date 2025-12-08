@@ -63,7 +63,7 @@ def main():
     # Initialize WandB
     # =========================
 
-    # Initialize Weights & Biases for experiment tracking
+    # Initialize Weights & Biases for learn_test tracking
     wandb.init(
         project="llama3-jssp-clean",  # Change the project name if needed
         name=dir_out,

@@ -32,6 +32,7 @@ class BaseMetricsMonitor(Wrapper):
         obs, reward, terminated, truncated, info = self.env.step(action)
         self._step_count += 1
         return obs, reward, terminated, truncated, info
+
     def metrics_save(self, base_dir=config.METRICS_DIR, width=4):
         os.makedirs(base_dir, exist_ok=True)
         run_folders = [int(x) for x in os.listdir(base_dir) if x.isdigit()]
