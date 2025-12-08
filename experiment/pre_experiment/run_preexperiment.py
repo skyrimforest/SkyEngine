@@ -11,6 +11,7 @@ Pre-Experiment Runner: Quick Validation of AGV Travel Time Predictor Benefits
 """
 
 import sys
+import json
 import numpy as np
 from pathlib import Path
 from typing import Dict, List, Tuple, Optional
@@ -73,10 +74,6 @@ class ExperimentResult:
         return asdict(self)
 
 
-# ============================================================================
-# 实验运行框架
-# ============================================================================
-
 def run_integrated_experiment(
         n_jobs: int,
         n_machines: int,
@@ -85,10 +82,11 @@ def run_integrated_experiment(
         route_solver_name: str = "astar",
         assigner_name: str = "random",
         metrics_monitor_names: List[str] = None,
-        max_steps: int = 2000
+        max_steps: int = 2000,
+        enable_metrics: bool = True
 ) -> Tuple[ExperimentResult, Optional[Dict]]:
     """
-    运行一个集成实验实例，使用 GridFactoryEnv + Coordinator
+    运行一个集成实验实例，使用 GridFactoryEnv + Coordinator + Metrics Monitor
     
     Args:
         n_jobs: 工件数
@@ -99,6 +97,7 @@ def run_integrated_experiment(
         assigner_name: AGV任务分配器名称
         metrics_monitor_names: 要使用的指标监视器列表
         max_steps: 最大步数
+        enable_metrics: 是否启用 Metrics Monitor
         
     Returns:
         (experiment_result, metrics_dict)
@@ -107,6 +106,19 @@ def run_integrated_experiment(
     machine_cfg = MachineConfig(num_machines=n_machines, grid_spacing=5, seed=seed)
     job_cfg = JobConfig(num_jobs=n_jobs, seed=seed)
     env = GridFactoryEnv(machine_config=machine_cfg, job_config=job_cfg, random_target=False)
+    
+    # 包装环境以支持 Metrics Monitor
+    metrics_wrappers = []
+    if enable_metrics and metrics_monitor_names:
+        for monitor_name in metrics_monitor_names:
+            try:
+                if MetricsMonitorFactory:
+                    monitor = MetricsMonitorFactory.create(monitor_name, env=env)
+                    metrics_wrappers.append(monitor)
+                    env = monitor
+            except Exception as e:
+                print(f"[Warning] Failed to wrap with metric {monitor_name}: {e}")
+    
     # 通过工厂创建不同的组件（便于切换和对比）
     job_solver = JobSolverFactory.create(job_solver_name)
     route_solver = RouteSolverFactory.create(route_solver_name)
@@ -118,50 +130,64 @@ def run_integrated_experiment(
         route_solver=route_solver,
         assigner=assigner
     )
-
-    # 可选：添加指标监视器（从环境已有的框架中选择）
-    wrappers = []
-    if metrics_monitor_names and MetricsMonitorFactory:
-        for monitor_name in metrics_monitor_names:
-            try:
-                monitor = MetricsMonitorFactory.raw_create(monitor_name)
-                wrappers.append(monitor)
-            except Exception as e:
-                print(f"[Warning] Failed to initialize monitor '{monitor_name}': {e}")
-
-    env.add_metrics_wrapper(wrappers)
+    
     # 重置环境
     obs, info = env.reset(seed=seed)
 
     # 运行实验
     timeline = 0
-    while timeline < max_steps:
-        # Coordinator 做决策
-        actions = coord.decide(obs)
+    try:
+        while timeline < max_steps:
+            # Coordinator 做决策
+            actions = coord.decide(obs)
 
-        # 环境执行动作
-        obs, rewards, terminated, truncated, info = env.step(actions)
-        timeline += 1
+            # 环境执行动作
+            obs, rewards, terminated, truncated, info = env.step(actions)
+            timeline += 1
 
-        # 检查是否所有任务完成
-        if env.job_all_done():
-            break
+            # 检查是否所有任务完成
+            if env.job_all_done():
+                break
+    except Exception as e:
+        print(f"[Error] Experiment step failed at timeline {timeline}: {e}")
+        import traceback
+        traceback.print_exc()
+        raise
 
-    # 收集指标
+    # ======================================================================
+    # 使用 Metrics Monitor 系统提取指标（优先），备用方案为直接访问 pogema_env
+    # ======================================================================
+    
+    metrics_dict = {}
+    
+    # 1. 从 Metrics Monitor Wrappers 中收集指标
+    for wrapper in metrics_wrappers:
+        try:
+            if hasattr(wrapper, 'get_metrics'):
+                monitor_metrics = wrapper.get_metrics()
+                metrics_name = wrapper.monitor_name
+                metrics_dict[metrics_name] = monitor_metrics
+        except Exception as e:
+            print(f"[Warning] Failed to extract metrics from {wrapper.monitor_name}: {e}")
+
+    # 2. 备用方案：从 pogema_env 直接提取基础指标
     pogema_env = env.pogema_env if hasattr(env, 'pogema_env') else (env.env.pogema_env if hasattr(env, 'env') else None)
 
     if not pogema_env:
         raise RuntimeError("Failed to retrieve pogema_env from environment")
 
+    # 从基础环境中提取核心指标（Metrics Monitors 可能没有提供的备用方案）
     jobs = pogema_env.jobs
     makespan = max((job.completion_time for job in jobs if job.completion_time >= 0), default=timeline)
 
-    # 收集 AGV 统计信息
+    # 收集 AGV 统计信息（备用）
     agv_stats = getattr(pogema_env, 'agv_stats', {})
-    total_agv_travel_time = sum(v.get('dist', 0) for v in agv_stats.values())
+    total_agv_loaded_time = sum(v.get('loaded', 0) for v in agv_stats.values())
+    total_agv_empty_time = sum(v.get('empty', 0) for v in agv_stats.values())
     agv_idle_time_total = sum(v.get('idle', 0) for v in agv_stats.values())
+    total_agv_travel_time = total_agv_loaded_time + total_agv_empty_time
 
-    # 收集转移信息
+    # 收集转移信息（备用）
     finished_transfers = []
     for lst in getattr(pogema_env, 'agv_finished_tasks', []):
         finished_transfers.extend(lst)
@@ -175,7 +201,7 @@ def run_integrated_experiment(
     agv_congestion_events = sum(1 for w in waiting_times if w > 0)
     agv_avg_waiting_time = float(sum(waiting_times) / len(waiting_times)) if waiting_times else 0.0
 
-    # 机器利用率
+    # 机器利用率（备用）
     machines = pogema_env.machines if hasattr(pogema_env, 'machines') else []
     if machines and makespan > 0:
         machine_utilization_avg = float(np.mean(
@@ -184,6 +210,19 @@ def run_integrated_experiment(
     else:
         machine_utilization_avg = 0.0
 
+    # 3. 优先使用 Metrics Monitor 中的数据（如果存在），否则使用备用方案
+    job_time_metrics = metrics_dict.get('JobTimeMonitor', {})
+    job_load_metrics = metrics_dict.get('JobLoadMonitor', {})
+    agv_metrics = metrics_dict.get('AGVMetricsMonitor', {})
+    
+    # 使用 Metrics Monitor 中的数据，如果不存在则使用备用方案
+    final_makespan = job_time_metrics.get('makespan', makespan)
+    final_travel_time = agv_metrics.get('total_agv_travel_time', total_agv_travel_time)
+    final_congestion = agv_metrics.get('congestion_events', agv_congestion_events)
+    final_avg_waiting = agv_metrics.get('avg_waiting_time', agv_avg_waiting_time)
+    final_util = job_load_metrics.get('avg_machine_utilization', machine_utilization_avg)
+    final_idle = agv_metrics.get('total_idle_time', agv_idle_time_total)
+
     # 构建结果对象
     result = ExperimentResult(
         experiment_id=f"{job_solver_name}_J{n_jobs}_M{n_machines}_S{seed}",
@@ -191,29 +230,14 @@ def run_integrated_experiment(
         n_jobs=n_jobs,
         n_machines=n_machines,
         seed=seed,
-        makespan=makespan,
-        total_agv_travel_time=total_agv_travel_time,
-        agv_congestion_events=agv_congestion_events,
-        agv_avg_waiting_time=agv_avg_waiting_time,
-        job_completion_time=makespan,
-        machine_utilization_avg=machine_utilization_avg,
-        agv_idle_time_total=agv_idle_time_total,
+        makespan=final_makespan,
+        total_agv_travel_time=final_travel_time,
+        agv_congestion_events=final_congestion,
+        agv_avg_waiting_time=final_avg_waiting,
+        job_completion_time=final_makespan,
+        machine_utilization_avg=final_util,
+        agv_idle_time_total=final_idle,
     )
-
-    # 尝试从监视器中提取额外指标
-    metrics_dict = {}
-    if MetricsMonitorFactory:
-        try:
-            # 如果环境中有监视器，尝试获取其指标
-            current_env = env
-            while hasattr(current_env, 'env'):
-                if hasattr(current_env, 'metrics'):
-                    metrics_dict.update(current_env.metrics)
-                if hasattr(current_env, 'get_congestion_stats'):
-                    metrics_dict.update(current_env.get_congestion_stats())
-                current_env = current_env.env
-        except Exception as e:
-            print(f"[Warning] Failed to extract metrics: {e}")
 
     return result, metrics_dict
 
@@ -223,7 +247,8 @@ def run_full_experiment(
         job_solver_methods: List[str] = None,
         agv_solver_methods: List[str] = None,
         assigner_solver_methods: List[str] = None,
-        metrics_monitors: List[str] = None
+        metrics_monitors: List[str] = None,
+        enable_metrics: bool = True
 ) -> pd.DataFrame:
     """
     完整的实验：多个问题规模 × 多个随机种子 × 多个调度方法
@@ -231,7 +256,10 @@ def run_full_experiment(
     Args:
         output_dir: 输出目录
         job_solver_methods: 要测试的任务求解器列表（如 ["best", "greedy"]）
+        agv_solver_methods: AGV求解器列表
+        assigner_solver_methods: 分配器列表
         metrics_monitors: 要使用的指标监视器列表
+        enable_metrics: 是否启用 Metrics Monitor 系统
     """
     if job_solver_methods is None:
         job_solver_methods = ["best", "greedy"]
@@ -261,8 +289,11 @@ def run_full_experiment(
     print(f"  Seeds per config: {n_seeds}")
     print(f"  Job Solvers: {job_solver_methods}")
     print(f"  AGV Solvers: {agv_solver_methods}")
-    print(f"  Metrics Monitors: {metrics_monitors if metrics_monitors else 'None'}")
+    print(f"  Metrics Monitors: {metrics_monitors if metrics_monitors else 'None (disabled)'}")
+    print(f"  Metrics System: {'Enabled' if enable_metrics else 'Disabled'}")
     print(f"  Total experiments: {total_experiments}\n")
+
+    all_metrics_data = defaultdict(list)
 
     for n_jobs, n_machines in problem_configs:
         print(f"\n{'─' * 70}")
@@ -273,7 +304,7 @@ def run_full_experiment(
             print(f"  Seed {seed + 1}/{n_seeds}:")
 
             for method in job_solver_methods:
-                print(f"{method}...", flush=True)
+                print(f"    {method}...", flush=True)
 
                 try:
                     result, metrics = run_integrated_experiment(
@@ -283,12 +314,25 @@ def run_full_experiment(
                         job_solver_name=method,
                         route_solver_name="astar",
                         assigner_name="random",
-                        metrics_monitor_names=metrics_monitors
+                        metrics_monitor_names=metrics_monitors,
+                        enable_metrics=enable_metrics
                     )
                     results.append(result)
+                    
+                    # 记录 Metrics 数据
+                    if metrics:
+                        all_metrics_data[method].append({
+                            'n_jobs': n_jobs,
+                            'n_machines': n_machines,
+                            'seed': seed,
+                            'metrics': metrics
+                        })
+                    
                     print("✓")
                 except Exception as e:
-                    print(f"✗ 运行异常,原因如下:{e}")
+                    error_msg = str(e)[:100]
+                    print(f"✗")
+                    print(f"      [Error] {error_msg}")
 
             print()
 
@@ -305,6 +349,19 @@ def run_full_experiment(
     csv_path = Path(output_dir) / "full_results.csv"
     df.to_csv(csv_path, index=False)
     print(f"\n✓ Full results saved to: {csv_path}")
+
+    # 保存 Metrics 数据为 JSON
+    if all_metrics_data:
+        metrics_path = Path(output_dir) / "metrics_data.json"
+        try:
+            metrics_json = {}
+            for method, data_list in all_metrics_data.items():
+                metrics_json[method] = data_list
+            with open(metrics_path, 'w') as f:
+                json.dump(metrics_json, f, indent=2)
+            print(f"✓ Metrics data saved to: {metrics_path}")
+        except Exception as e:
+            print(f"[Warning] Failed to save metrics data: {e}")
 
     # 生成汇总统计
     summary_stats = []
@@ -343,6 +400,10 @@ def run_full_experiment(
 
     # 生成图表
     generate_visualizations(df, job_solver_methods, output_dir)
+    
+    # 生成 Metrics 时间序列可视化
+    if all_metrics_data:
+        generate_metrics_timeseries_visualizations(dict(all_metrics_data), output_dir)
 
     return df
 
@@ -400,11 +461,30 @@ def generate_visualizations(df: pd.DataFrame, job_solver_methods: List[str], out
         improvements_data = []
         for idx, row in summary_df.iterrows():
             problem = row['Problem']
-            baseline_makespan = row[baseline_method]
-            improvements = {'Problem': problem}
-            for method in job_solver_methods[1:]:
-                improvement = (baseline_makespan - row[method]) / baseline_makespan * 100
-                improvements[method] = improvement
+            baseline_value = row[baseline_method]
+            
+            # 修复：处理除以零的情况
+            if baseline_value == 0 or baseline_value == '0.00':
+                improvements = {'Problem': problem}
+                for method in job_solver_methods[1:]:
+                    improvements[method] = 0.0
+            else:
+                # 转换为float以处理字符串格式的数值
+                try:
+                    baseline_float = float(baseline_value) if isinstance(baseline_value, str) else baseline_value
+                    improvements = {'Problem': problem}
+                    for method in job_solver_methods[1:]:
+                        method_value = float(row[method]) if isinstance(row[method], str) else row[method]
+                        if baseline_float > 0:
+                            improvement = (baseline_float - method_value) / baseline_float * 100
+                        else:
+                            improvement = 0.0
+                        improvements[method] = improvement
+                except (ValueError, TypeError):
+                    improvements = {'Problem': problem}
+                    for method in job_solver_methods[1:]:
+                        improvements[method] = 0.0
+            
             improvements_data.append(improvements)
 
         improvements_df = pd.DataFrame(improvements_data)
@@ -436,6 +516,128 @@ def generate_visualizations(df: pd.DataFrame, job_solver_methods: List[str], out
     plt.close()
 
 
+def generate_metrics_timeseries_visualizations(metrics_data: Dict, output_dir: str):
+    """
+    从 Metrics 文件夹中读取时间序列数据并生成趋势可视化
+    
+    Args:
+        metrics_data: 所有实验的 Metrics 数据
+        output_dir: 输出目录
+    """
+    output_path = Path(output_dir)
+    output_path.mkdir(parents=True, exist_ok=True)
+    
+    try:
+        # 检查是否有 metrics_data
+        if not metrics_data:
+            print("[Warning] No metrics data available for timeseries visualization")
+            return
+        
+        # 提取不同方法的数据
+        methods = list(metrics_data.keys())
+        if len(methods) < 2:
+            print("[Info] Skipping timeseries visualization: need at least 2 methods for comparison")
+            return
+        
+        sns.set_style("whitegrid")
+        
+        # 为每对 (问题规模, 指标) 生成对比图
+        problem_sizes = set()
+        
+        # 收集所有问题规模
+        for method, data_list in metrics_data.items():
+            for exp_data in data_list:
+                problem_size = (exp_data['n_jobs'], exp_data['n_machines'])
+                problem_sizes.add(problem_size)
+        
+        # 为每个问题规模生成图表
+        for n_jobs, n_machines in sorted(problem_sizes):
+            fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+            fig.suptitle(f'Metrics Trend: {n_jobs} Jobs × {n_machines} Machines', 
+                        fontsize=14, fontweight='bold')
+            
+            # 准备方法比较数据
+            makespan_data = {}
+            travel_time_data = {}
+            utilization_data = {}
+            waiting_time_data = {}
+            
+            for method in methods:
+                makespan_data[method] = []
+                travel_time_data[method] = []
+                utilization_data[method] = []
+                waiting_time_data[method] = []
+                
+                method_data = metrics_data[method]
+                for exp in method_data:
+                    if exp['n_jobs'] == n_jobs and exp['n_machines'] == n_machines:
+                        metrics = exp.get('metrics', {})
+                        
+                        # 提取关键指标（使用最后值）
+                        job_time = metrics.get('JobTimeMonitor', {})
+                        job_load = metrics.get('JobLoadMonitor', {})
+                        agv = metrics.get('AGVMetricsMonitor', {})
+                        
+                        makespan_data[method].append(job_time.get('makespan', 0))
+                        travel_time_data[method].append(agv.get('total_agv_travel_time', 0))
+                        utilization_data[method].append(job_load.get('avg_machine_utilization', 0))
+                        waiting_time_data[method].append(agv.get('avg_waiting_time', 0))
+            
+            # 1. Makespan 比较
+            ax = axes[0, 0]
+            for method in methods:
+                if makespan_data[method]:
+                    ax.plot(makespan_data[method], marker='o', label=method, linewidth=2)
+            ax.set_title('Makespan Trend', fontweight='bold')
+            ax.set_xlabel('Experiment Index')
+            ax.set_ylabel('Makespan (timesteps)')
+            ax.legend()
+            ax.grid(True, alpha=0.3)
+            
+            # 2. Travel Time 比较
+            ax = axes[0, 1]
+            for method in methods:
+                if travel_time_data[method]:
+                    ax.plot(travel_time_data[method], marker='s', label=method, linewidth=2)
+            ax.set_title('AGV Travel Time Trend', fontweight='bold')
+            ax.set_xlabel('Experiment Index')
+            ax.set_ylabel('Travel Time (timesteps)')
+            ax.legend()
+            ax.grid(True, alpha=0.3)
+            
+            # 3. Machine Utilization 比较
+            ax = axes[1, 0]
+            for method in methods:
+                if utilization_data[method]:
+                    util_values = [u * 100 for u in utilization_data[method]]
+                    ax.plot(util_values, marker='^', label=method, linewidth=2)
+            ax.set_title('Machine Utilization Trend', fontweight='bold')
+            ax.set_xlabel('Experiment Index')
+            ax.set_ylabel('Utilization (%)')
+            ax.legend()
+            ax.grid(True, alpha=0.3)
+            
+            # 4. Average Waiting Time 比较
+            ax = axes[1, 1]
+            for method in methods:
+                if waiting_time_data[method]:
+                    ax.plot(waiting_time_data[method], marker='d', label=method, linewidth=2)
+            ax.set_title('Average Waiting Time Trend', fontweight='bold')
+            ax.set_xlabel('Experiment Index')
+            ax.set_ylabel('Avg Waiting Time (timesteps)')
+            ax.legend()
+            ax.grid(True, alpha=0.3)
+            
+            plt.tight_layout()
+            chart_path = output_path / f'metrics_timeseries_{n_jobs}x{n_machines}.png'
+            plt.savefig(chart_path, dpi=300, bbox_inches='tight')
+            print(f"✓ Timeseries visualization saved to: {chart_path}")
+            plt.close()
+            
+    except Exception as e:
+        print(f"[Warning] Failed to generate timeseries visualizations: {e}")
+
+
 # ============================================================================
 # 主程序
 # ============================================================================
@@ -455,16 +657,23 @@ if __name__ == '__main__':
         job_solver_methods = ["best", "greedy"]  # 可选: "best", "greedy", 等
         agv_solver_methods = ["astar", "greedy", "instance"]  # 可选: "best", "greedy", 等
         assigner_solver_methods = []  # 可选: "best", "greedy", 等
-        metrics_monitors = []  # ["job_time_monitor", "job_load_monitor",
-                               # "job_due_monitor","congestion_heatmap_monitor"]  # 可选: "congestion_heatmap_monitor", "job_time_monitor", 等
+        
+        # Metrics Monitor 配置（可根据需要启用）
+        # 使用 MetricsMonitorFactory 注册的监视器名称
+        metrics_monitors = [
+            "job_time_monitor_new",      # 工件时间指标（makespan, flow_time, etc）
+            "job_load_monitor_new",      # 机器负载指标（utilization, idle_time, etc）
+            "agv_metrics_monitor"    # AGV 运输指标（travel_time, congestion, etc）
+        ]
 
-        # 运行完整实验
+        # 运行完整实验（启用 Metrics 系统）
         results_df = run_full_experiment(
             output_dir=output_dir,
             job_solver_methods=job_solver_methods,
             agv_solver_methods=agv_solver_methods,
             assigner_solver_methods=assigner_solver_methods,
-            metrics_monitors=metrics_monitors
+            metrics_monitors=metrics_monitors,
+            enable_metrics=True  # 启用 Metrics 收集
         )
 
     else:

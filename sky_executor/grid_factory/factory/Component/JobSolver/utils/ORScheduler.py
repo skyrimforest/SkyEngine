@@ -1,18 +1,21 @@
-'''
-@Project ：SkyEngine 
+"""
+@Project ：SkyEngine
 @File    ：ORScheduler.py
 @IDE     ：PyCharm
 @Author  ：Skyrimforest
 @Date    ：2025/11/26 21:26
-'''
+"""
+
 # ORTools-based optimal job-shop solver (CP-SAT)
 from typing import List, Callable
 from ortools.sat.python import cp_model
 from sky_executor.grid_factory.factory.Utils.structure import (
     Job,
     Machine,
+    Operation,
     JobSolverResult,
 )
+
 
 class OptimalORToolsSolver:
     """
@@ -133,6 +136,7 @@ class OptimalORToolsSolver:
 
         for job in self.jobs:
             prev_machine = None
+            prev_end = 0.0
             for op in job.ops:
                 jid, oid = op.job_id, op.op_id
 
@@ -149,22 +153,37 @@ class OptimalORToolsSolver:
                 machine_schedule[chosen_mid].append((s, e, jid, oid))
                 op_meta[(jid, oid)] = {
                     "assigned_machine": chosen_mid,
+                    "est_start": s,
                     "est_end": e,
                     "prev_machine": prev_machine,
                 }
 
-                if prev_machine is not None and prev_machine != chosen_mid:
+                # 记录所有操作的转移信息（包括同机器操作）
+                # 这与 priority_greedy 的行为一致，为 RouteSolver 提供完整的机器分配数据
+                if prev_machine is not None:
                     transfers.append(
                         {
                             "job_id": jid,
                             "op_id": oid,
-                            "from": prev_machine,
-                            "to": chosen_mid,
-                            "time": s,
+                            "from_machine": prev_machine,
+                            "to_machine": chosen_mid,
+                            "ready_time": prev_end,
+                        }
+                    )
+                else:
+                    # 第一个操作：from_machine 为起始机器（None 或 chosen_mid）
+                    transfers.append(
+                        {
+                            "job_id": jid,
+                            "op_id": oid,
+                            "from_machine": chosen_mid,
+                            "to_machine": chosen_mid,
+                            "ready_time": 0.0,
                         }
                     )
 
                 prev_machine = chosen_mid
+                prev_end = e
 
         # 排序（甘特图更美观）
         for mid in machine_schedule:
@@ -176,4 +195,3 @@ class OptimalORToolsSolver:
             transfers,
             {"makespan": solver.Value(makespan), "rule": "ORTOOLS_OPTIMAL"},
         )
-

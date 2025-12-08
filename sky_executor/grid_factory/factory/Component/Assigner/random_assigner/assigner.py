@@ -44,6 +44,11 @@ class RandomAssigner(Assigner):
         if not agents:
             return None
 
+        # 安全检查：确保 machines 列表不为空（修复"Cannot choose from an empty sequence"错误）
+        if not machines:
+            assignments = {agent.id: None for agent in agents}
+            return {"assignments": assignments, "pending_transfers": transfers_to_assign}
+
         # 为防止重复分配，同步维护一份待分配池
         available_tasks = transfers_to_assign.copy()
         assignments = {}
@@ -53,14 +58,14 @@ class RandomAssigner(Assigner):
                 # 没任务可分配
                 assignments[agv_id] = None
                 continue
-            elif agent.current_task != None:
-                # 当前任务为空
+            elif agent.current_task is not None:
+                # 当前任务不为空，无法分配新任务
                 assignments[agv_id] = None
                 continue
             # 随机选取一个任务
             task = random.choice(available_tasks)
             available_tasks.remove(task)
-            # 随机选取一个机器
+            # 随机选取一个机器位置
             task.destination = random.choice(machines).location
             assignments[agv_id] = task
         actions = {"assignments": assignments, "pending_transfers": available_tasks}

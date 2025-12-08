@@ -38,8 +38,8 @@ class MetricsLoadMonitor(BaseMetricsMonitor):
         obs, reward, terminated, truncated, info = self.env.step(action)
 
         self._step_count += 1
-        print("====================")
-        print("当前load metrics启动...")
+        # print("====================")
+        # print("当前load metrics启动...")
 
 
         # **1. 机器总负荷 (Total Machine Load)**
@@ -87,8 +87,8 @@ class MetricsLoadMonitor(BaseMetricsMonitor):
             self.metrics["total_idle_time"] = 0
 
         self.metrics_save()
-        print(self.metrics)
-        print("====================")
+        # print(self.metrics)
+        # print("====================")
         return obs, reward, terminated, truncated, info
     
     def metrics_save(self, base_dir=config.METRICS_DIR, width=4):

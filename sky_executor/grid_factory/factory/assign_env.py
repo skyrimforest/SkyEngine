@@ -13,10 +13,10 @@ import pickle, copy, json
 
 class PogemaLifeLongWithAssign(PogemaLifeLong):
     def __init__(
-            self,
-            grid_config=GridConfig(num_agents=2),
-            random_target=False,
-            padding_init_request=True,
+        self,
+        grid_config=GridConfig(num_agents=2),
+        random_target=False,
+        padding_init_request=True,
     ):
         super().__init__(grid_config)
         self.env_timeline = 0
@@ -40,11 +40,15 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.active_transfers: List[RoutingTask] = []  # 当前执行中的运输任务
         # AGV相关的路由信息由pogema本身管理
         self.agv_current_task: List[RoutingTask | None] = [
-                                                              None
-                                                          ] * self.grid_config.num_agents  # 当前的路由任务
+            None
+        ] * self.grid_config.num_agents  # 当前的路由任务
         self.agv_finished_tasks: List[List[RoutingTask]] = [
             [] for _ in range(self.grid_config.num_agents)
         ]  # 当前已完成的任务
+        self.agv_stats = {
+            i: {"dist": 0, "loaded": 0, "empty": 0, "idle": 0}
+            for i in range(self.grid_config.num_agents)
+        } # 当前agv的状态
 
     def get_agv_info(self):
         agv_list = []
@@ -72,10 +76,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         return agv_list
 
     def reset(
-            self,
-            seed: Optional[int] = None,
-            return_info: bool = True,
-            options: Optional[dict] = None,
+        self,
+        seed: Optional[int] = None,
+        return_info: bool = True,
+        options: Optional[dict] = None,
     ):
         super().reset(seed, return_info, options)
         # 重新分配可能的目标
@@ -112,8 +116,8 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         return hash_operations
 
     def machine_reset(
-            self,
-            machines: list[Machine],
+        self,
+        machines: list[Machine],
     ):
         """重置所有机器"""
         self.machines = machines if machines else []
