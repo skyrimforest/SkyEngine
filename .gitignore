@@ -738,3 +738,5 @@ model
 # End of https://www.toptal.com/developers/gitignore/api/pycharm,python,vs,macos,windows,linux,vue,vuejs
 *.svg
 *.json
+*.png
+*.html
