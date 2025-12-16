@@ -9,15 +9,12 @@ Packet Factory Coordinator
 复用grid_factory的Coordinator，适配packet_factory的观测格式
 """
 
-from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import Coordinator
 from sky_executor.packet_factory.factory.Utils.structure import PacketFactoryObservation
 
 
-class PacketCoordinator(Coordinator):
+class PacketCoordinator():
     """
     PacketFactory环境的协调器
-    
-    继承grid_factory的Coordinator，转换观测格式
     """
     
     def __init__(self, job_solver=None, route_solver=None, assigner=None):
