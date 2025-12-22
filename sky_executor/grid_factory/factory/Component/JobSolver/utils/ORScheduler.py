@@ -24,11 +24,41 @@ class OptimalORToolsSolver:
     - 任意数量的 Job
     - 任意数量的 Machine
     - 每个 Operation 具有多个 machine_options
+    
+    参数：
+    - consider_agv_delay: 是否在模型中考虑AGV运输时延（默认False）
+    - agv_delay_estimator: AGV运输时延估计函数，输入(from_machine_id, to_machine_id)，输出延迟时间
     """
 
-    def __init__(self, jobs: List[Job], machines: List[Machine]):
+    def __init__(
+        self, 
+        jobs: List[Job], 
+        machines: List[Machine],
+        consider_agv_delay: bool = False,
+        agv_delay_estimator: Callable[[int, int], float] = None
+    ):
         self.jobs = jobs
         self.machines = machines
+        self.consider_agv_delay = consider_agv_delay
+        
+        # 如果不提供estimator，使用简单的曼哈顿距离估计
+        if agv_delay_estimator is None:
+            # 构建机器位置字典
+            machine_positions = {m.id: m.location for m in machines}
+            
+            def default_estimator(from_id: int, to_id: int) -> float:
+                """基于曼哈顿距离的简单估计：距离 / 平均AGV速度"""
+                if from_id == to_id:
+                    return 0.0
+                from_pos = machine_positions.get(from_id, (0, 0))
+                to_pos = machine_positions.get(to_id, (0, 0))
+                # 曼哈顿距离 / 1（假设AGV速度=1）
+                distance = abs(from_pos[0] - to_pos[0]) + abs(from_pos[1] - to_pos[1])
+                return float(distance)  # 每单位距离花1个时间步
+            
+            self.agv_delay_estimator = default_estimator
+        else:
+            self.agv_delay_estimator = agv_delay_estimator
 
     def solve(self) -> JobSolverResult:
         model = cp_model.CpModel()
@@ -78,7 +108,7 @@ class OptimalORToolsSolver:
                 model.Add(sum(choice_literals) == 1)
 
         # ------------------------------
-        # 前后工序顺序约束
+        # 前后工序顺序约束 + AGV运输时延
         # ------------------------------
         for job in self.jobs:
             for op in job.ops:
@@ -88,9 +118,14 @@ class OptimalORToolsSolver:
 
                 for mid in op.machine_options:
                     for pmid in job.ops[oid - 1].machine_options:
-                        # prev_end <= this_start  (If both chosen)
+                        # 计算AGV运输延迟
+                        agv_delay = 0
+                        if self.consider_agv_delay:
+                            agv_delay = int(self.agv_delay_estimator(pmid, mid))
+                        
+                        # prev_end + agv_delay <= this_start  (If both chosen)
                         model.Add(
-                            end_vars[(jid, oid - 1, pmid)]
+                            end_vars[(jid, oid - 1, pmid)] + agv_delay
                             <= start_vars[(jid, oid, mid)]
                         ).OnlyEnforceIf(
                             [
@@ -193,5 +228,9 @@ class OptimalORToolsSolver:
             machine_schedule,
             op_meta,
             transfers,
-            {"makespan": solver.Value(makespan), "rule": "ORTOOLS_OPTIMAL"},
+            {
+                "makespan": solver.Value(makespan),
+                "rule": "ORTOOLS_OPTIMAL",
+                "consider_agv_delay": self.consider_agv_delay,
+            },
         )

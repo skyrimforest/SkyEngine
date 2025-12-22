@@ -103,21 +103,43 @@ class GreedyJobSolver(JobSolver):
 
         # === 第一次调用,初始化计划 ===
         if not self.initialized:
+            print(f"\n[JobSolver] Initializing schedule with {len(jobs)} jobs and {len(machines)} machines")
+            # 检查所有Job的Operation
+            total_ops = sum(len(job.ops) for job in jobs)
+            print(f"[JobSolver] Total Operations: {total_ops}")
+            for job in jobs:
+                for op in job.ops:
+                    if not op.machine_options:
+                        print(f"[ERROR] Job {job.job_id} Op {op.op_id} has EMPTY machine_options!")
+                    else:
+                        print(f"[JobSolver] Job {job.job_id} Op {op.op_id}: machine_options={op.machine_options}")
+            
             # 调用离线调度算法生成完整计划
             self.fixed_plan = priority_greedy(
                 jobs,
                 machines,
             )
-            print(self.fixed_plan.transfer_requests)
-            self.transfer_requests = [
-                self.create_routing_task(task)
-                for task in self.fixed_plan.transfer_requests
-            ]
+            print(f"[JobSolver] Generated {len(self.fixed_plan.transfer_requests)} transfer requests")
+            if len(self.fixed_plan.transfer_requests) < total_ops - len(jobs):
+                print(f"[WARNING] Transfer requests ({len(self.fixed_plan.transfer_requests)}) "
+                      f"< Expected ({total_ops - len(jobs)})")
+                print(f"[WARNING] Some operations may not be scheduled!")
+            
+            self.transfer_requests = [self.create_routing_task(task) for task in self.fixed_plan.transfer_requests]
             self.transfer_requests.sort(key=lambda x: x.ready_time)
             self.initialized = True
 
         # === 检查是否有可启动的 转运任务 ===
         ready_transfers = self._trigger_ready_transfers(self.time_stamp)
+        
+        if self.time_stamp == 1:
+            # 首次输出状态
+            print(f"\n[GreedySolver] At t={self.time_stamp}: "
+                  f"Triggered {len(ready_transfers)} transfers")
+            if ready_transfers:
+                for tr in ready_transfers[:3]:
+                    print(f"[GreedySolver]   Job{tr.job_id}Op{tr.op_id}: "
+                          f"M{tr.source[0]} → M{tr.destination[0]} ready_time={tr.ready_time}")
 
         return {
             "transfer_requests": ready_transfers,

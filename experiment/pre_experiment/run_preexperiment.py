@@ -162,66 +162,66 @@ def create_benchmark_configs():
                 )
 
         # 2. 自定义规模：更丰富的问题多样性
-        print("✓ Generating custom benchmark problems...")
+        # print("✓ Generating custom benchmark problems...")
 
-        custom_configs = [
-            {
-                "name": "Custom-Tiny",
-                "n_jobs": 3,
-                "n_machines": 2,
-                "min_ops": 2,
-                "max_ops": 3,
-                "seed": 42,
-            },
-            {
-                "name": "Custom-Small-Complex",
-                "n_jobs": 6,
-                "n_machines": 4,
-                "min_ops": 3,
-                "max_ops": 5,
-                "seed": 42,
-            },
-            {
-                "name": "Custom-Medium-Wide",
-                "n_jobs": 12,
-                "n_machines": 6,
-                "min_ops": 4,
-                "max_ops": 6,
-                "seed": 42,
-            },
-            {
-                "name": "Custom-Large-Complex",
-                "n_jobs": 20,
-                "n_machines": 8,
-                "min_ops": 5,
-                "max_ops": 8,
-                "seed": 42,
-            },
-        ]
+        # custom_configs = [
+        #     {
+        #         "name": "Custom-Tiny",
+        #         "num_jobs": 3,
+        #         "num_machines": 2,
+        #         "min_ops": 2,
+        #         "max_ops": 3,
+        #         "seed": 42,
+        #     },
+        #     {
+        #         "name": "Custom-Small-Complex",
+        #         "num_jobs": 6,
+        #         "num_machines": 4,
+        #         "min_ops": 3,
+        #         "max_ops": 5,
+        #         "seed": 42,
+        #     },
+        #     {
+        #         "name": "Custom-Medium-Wide",
+        #         "num_jobs": 12,
+        #         "num_machines": 6,
+        #         "min_ops": 4,
+        #         "max_ops": 6,
+        #         "seed": 42,
+        #     },
+        #     {
+        #         "name": "Custom-Large-Complex",
+        #         "num_jobs": 20,
+        #         "num_machines": 8,
+        #         "min_ops": 5,
+        #         "max_ops": 8,
+        #         "seed": 42,
+        #     },
+        # ]
 
-        for custom_cfg in custom_configs:
-            try:
-                name = custom_cfg.pop("name")
-                description = custom_cfg.pop("description", None)
+        # for custom_cfg in custom_configs:
+        # try:
+        #     name = custom_cfg.pop("name")
+        #     description = custom_cfg.pop("description", None)
 
-                benchmark = create_benchmark_problem(**custom_cfg)
+        #     benchmark = create_benchmark_problem(**custom_cfg)
 
-                configs.append(
-                    {
-                        "name": name,
-                        "n_jobs": benchmark.num_jobs,
-                        "n_machines": benchmark.num_machines,
-                        "description": description
-                        or f"{name}: {benchmark.num_jobs} jobs, "
-                        f"{benchmark.num_machines} machines, {benchmark.num_operations} ops",
-                        "seed": custom_cfg.get("seed", 42),
-                    }
-                )
-            except Exception as e:
-                error_detail = str(e)[:100] if e else "Unknown error"
-                print(
-                    f"  [Warning] Failed to create custom benchmark {name}: {error_detail}"
-                )
+        #     configs.append(
+        #         {
+        #             "name": name,
+        #             "n_jobs": benchmark.num_jobs,
+        #             "n_machines": benchmark.num_machines,
+        #             "description": description
+        #             or f"{name}: {benchmark.num_jobs} jobs, "
+        #             f"{benchmark.num_machines} machines, {benchmark.num_operations} ops",
+        #             "seed": custom_cfg.get("seed", 42),
+        #         }
+        #     )
+        # except Exception as e:
+        #     error_detail = str(e)[:100] if e else "Unknown error"
+        #     print(
+        #         f"  [Warning] Failed to create custom benchmark {name}: {error_detail}"
+        #     )
 
     except Exception as e:
         error_detail = str(e)[:200] if e else "Unknown error"
@@ -259,8 +259,9 @@ def run_integrated_experiment(
     route_solver_name: str = "astar",
     assigner_name: str = "random",
     metrics_monitor_names: List[str] = None,
-    max_steps: int = 2000,
+    max_steps: int = 1000,
     enable_metrics: bool = True,
+    debug_mode: bool = False,  # 新增：调试模式
 ) -> Tuple[ExperimentResult, Optional[Dict]]:
     """
     运行一个集成实验实例，使用 GridFactoryEnv + Coordinator + Metrics Monitor
@@ -275,6 +276,7 @@ def run_integrated_experiment(
         metrics_monitor_names: 要使用的指标监视器列表
         max_steps: 最大步数
         enable_metrics: 是否启用 Metrics Monitor
+        debug_mode: 是否启用详细的调试日志
 
     Returns:
         (experiment_result, metrics_dict)
@@ -285,6 +287,10 @@ def run_integrated_experiment(
     env = GridFactoryEnv(
         machine_config=machine_cfg, job_config=job_cfg, random_target=False
     )
+
+    # 在 pogema_env 中启用调试模式
+    if hasattr(env.pogema_env, "debug_mode"):
+        env.pogema_env.debug_mode = debug_mode
 
     # 包装环境以支持 Metrics Monitor
     metrics_wrappers = []
@@ -362,17 +368,147 @@ def run_integrated_experiment(
 
     # 从基础环境中提取核心指标（Metrics Monitors 可能没有提供的备用方案）
     jobs = pogema_env.jobs
-    makespan = max(
-        (job.completion_time for job in jobs if job.completion_time >= 0),
-        default=timeline,
+
+    # ========== DEBUG: 打印详细的时间信息 ==========
+    print(f"\n[DEBUG] Timeline ended at: {timeline}")
+    print(f"[DEBUG] Total jobs: {len(jobs)}")
+
+    # 统计完成和未完成的Job
+    completed_jobs = [j for j in jobs if j.is_completed]
+    uncompleted_jobs = [j for j in jobs if not j.is_completed]
+    print(f"[DEBUG] Completed jobs: {len(completed_jobs)}/{len(jobs)}")
+    print(f"[DEBUG] Uncompleted jobs: {len(uncompleted_jobs)}/{len(jobs)}")
+    if uncompleted_jobs:
+        print(f"[DEBUG] Uncompleted job IDs: {[j.job_id for j in uncompleted_jobs]}")
+
+    # 逐个检查每个 Job 的信息
+    for job in jobs:
+        print(f"\n[DEBUG] Job {job.job_id}:")
+        print(f"  - completion_time: {job.completion_time}")
+        print(f"  - is_completed: {job.is_completed}")
+        print(f"  - num_operations: {len(job.ops)}")
+
+        for i, op in enumerate(job.ops):
+            print(f"  - Op {op.op_id}:")
+            print(f"      status: {op.status}")
+            print(f"      start_process_at: {op.start_process_at}")
+            print(f"      finish_process_at: {op.finish_process_at}")
+            print(f"      proc_time: {op.proc_time}")
+
+    # 检查 Machine 的工作时间
+    machines = pogema_env.machines if hasattr(pogema_env, "machines") else []
+    print(f"\n[DEBUG] Machines info:")
+    for m in machines:
+        print(f"  - Machine {m.id}:")
+        print(f"      total_work_time: {m.total_work_time}")
+        print(f"      processed_ops_count: {m.processed_ops_count}")
+        print(f"      history_ops: {m.history_ops}")
+
+    # 打印 hash_operations 的状态（如果可访问）
+    if hasattr(pogema_env, "hash_operations"):
+        print(f"\n[DEBUG] Hash operations status:")
+        for (job_id, op_id), op in pogema_env.hash_operations.items():
+            print(
+                f"  - ({job_id}, {op_id}): status={op.status}, finish_time={op.finish_process_at}"
+            )
+
+    print("[DEBUG] ===== END DEBUG INFO =====\n")
+    # ========== END DEBUG ==========
+
+    # 尝试多种方式计算 makespan
+    print("[DEBUG] Trying multiple makespan calculation methods:")
+
+    # 只统计完成的Job
+    completed_jobs = [j for j in jobs if j.is_completed]
+
+    # 方法1：从 job.completion_time（原始方法，只统计完成的Job）
+    makespan_method1 = max(
+        (job.completion_time for job in completed_jobs if job.completion_time >= 0),
+        default=-1,
     )
+    print(
+        f"[DEBUG] Method 1 (job.completion_time, completed jobs only): {makespan_method1}"
+    )
+
+    # 方法2：从 Operation 的 finish_process_at（只统计完成的Job的Operation）
+    makespan_method2 = -1
+    all_finish_times = []
+    for job in completed_jobs:
+        for op in job.ops:
+            if op.finish_process_at >= 0:
+                all_finish_times.append(op.finish_process_at)
+    if all_finish_times:
+        makespan_method2 = max(all_finish_times)
+    print(
+        f"[DEBUG] Method 2 (op.finish_process_at, completed jobs only): {makespan_method2}"
+    )
+    print(f"[DEBUG]   All finish_process_at values: {sorted(all_finish_times)}")
+
+    # 方法3：从 Machine 的 total_work_time（最可靠）
+    makespan_method3 = -1
+    if machines:
+        machine_work_times = [m.total_work_time for m in machines]
+        if machine_work_times:
+            makespan_method3 = max(machine_work_times)
+    print(
+        f"[DEBUG] Method 3 (machine.total_work_time - MOST RELIABLE): {makespan_method3}"
+    )
+    if machines:
+        print(
+            f"[DEBUG]   All machine.total_work_time: {[m.total_work_time for m in machines]}"
+        )
+
+    # 方法4：从 Machine 的 history_ops 记录
+    makespan_method4 = -1
+    all_end_times = []
+    for m in machines:
+        for job_id, op_id, start_time, end_time in m.history_ops:
+            if end_time >= 0:
+                all_end_times.append(end_time)
+    if all_end_times:
+        makespan_method4 = max(all_end_times)
+    print(f"[DEBUG] Method 4 (machine.history_ops end_time): {makespan_method4}")
+    print(f"[DEBUG]   All history_ops end_times: {sorted(all_end_times)}")
+
+    # 使用最可靠的方法（优先级：method3 > method2 > method4 > method1）
+    if makespan_method3 >= 0:
+        makespan = makespan_method3
+        print(f"[DEBUG] Using Method 3 (RECOMMENDED): {makespan}")
+    elif makespan_method2 >= 0:
+        makespan = makespan_method2
+        print(f"[DEBUG] Using Method 2: {makespan}")
+    elif makespan_method4 >= 0:
+        makespan = makespan_method4
+        print(f"[DEBUG] Using Method 4: {makespan}")
+    elif makespan_method1 >= 0:
+        makespan = makespan_method1
+        print(f"[DEBUG] Using Method 1: {makespan}")
+    else:
+        makespan = timeline
+        print(f"[DEBUG] All methods failed, using timeline: {makespan}")
+
+    print(f"[DEBUG] Final makespan: {makespan}\n")
 
     # 收集 AGV 统计信息（备用）
     agv_stats = getattr(pogema_env, "agv_stats", {})
+    print(f"\n[DEBUG] AGV Stats Details:")
+    print(f"[DEBUG]   agv_stats type: {type(agv_stats)}")
+    print(f"[DEBUG]   agv_stats content: {agv_stats}")
+
+    # 从原始数据计算备用方案
     total_agv_loaded_time = sum(v.get("loaded", 0) for v in agv_stats.values())
     total_agv_empty_time = sum(v.get("empty", 0) for v in agv_stats.values())
     agv_idle_time_total = sum(v.get("idle", 0) for v in agv_stats.values())
     total_agv_travel_time = total_agv_loaded_time + total_agv_empty_time
+    num_agvs = len(agv_stats) if agv_stats else 0
+    avg_agv_travel_time = total_agv_travel_time / num_agvs if num_agvs > 0 else 0
+
+    print(f"[DEBUG]   total_agv_loaded_time: {total_agv_loaded_time}")
+    print(f"[DEBUG]   total_agv_empty_time: {total_agv_empty_time}")
+    print(f"[DEBUG]   total_agv_travel_time (sum): {total_agv_travel_time}")
+    print(f"[DEBUG]   num_agvs: {num_agvs}")
+    print(f"[DEBUG]   avg_agv_travel_time (per AGV): {avg_agv_travel_time}")
+    print(f"[DEBUG]   agv_idle_time_total: {agv_idle_time_total}")
 
     # 收集转移信息（备用）
     finished_transfers = []
@@ -409,8 +545,9 @@ def run_integrated_experiment(
     agv_metrics = metrics_dict.get("AGVMetricsMonitor", {})
 
     # 使用 Metrics Monitor 中的数据，如果不存在则使用备用方案
+    # 对于 travel_time，使用平均值（每个 AGV 的平均 travel_time）
     final_makespan = job_time_metrics.get("makespan", makespan)
-    final_travel_time = agv_metrics.get("total_agv_travel_time", total_agv_travel_time)
+    final_travel_time = agv_metrics.get("avg_agv_travel_time", avg_agv_travel_time)
     final_congestion = agv_metrics.get("congestion_events", agv_congestion_events)
     final_avg_waiting = agv_metrics.get("avg_waiting_time", agv_avg_waiting_time)
     final_util = job_load_metrics.get(
@@ -498,6 +635,9 @@ def run_full_experiment(
 
     all_metrics_data = defaultdict(list)
 
+    experiment_count = 0  # 用于追踪实验数量
+    debug_first_experiment = True  # 只对第一个实验启用调试
+
     for bench_cfg in benchmark_configs:
         n_jobs = bench_cfg["n_jobs"]
         n_machines = bench_cfg["n_machines"]
@@ -511,6 +651,9 @@ def run_full_experiment(
             for seed in range(n_seeds):
                 print(f"  {method} - Seed {seed + 1}/{n_seeds}:")
                 try:
+                    # 只对第一个实验启用调试
+                    enable_debug = debug_first_experiment and experiment_count == 0
+
                     result, metrics = run_integrated_experiment(
                         n_jobs=n_jobs,
                         n_machines=n_machines,
@@ -520,8 +663,10 @@ def run_full_experiment(
                         assigner_name="random",
                         metrics_monitor_names=metrics_monitors,
                         enable_metrics=enable_metrics,
+                        debug_mode=enable_debug,  # 启用调试
                     )
                     results.append(result)
+                    experiment_count += 1
 
                     # 记录 Metrics 数据
                     if metrics:
@@ -666,7 +811,9 @@ if __name__ == "__main__":
             "greedy",
             "instance",
         ]
-        assigner_solver_methods = []
+        assigner_solver_methods = [
+            "greedy","random",
+        ]
 
         # 使用 MetricsMonitorFactory 注册的监视器名称
         metrics_monitors = [

@@ -32,9 +32,14 @@ class OptimalORToolsJobSolver(JobSolver):
         - 是否有 operation 到达开始时间；
         - 是否有 transfer_request 到达 ready_time；
     - 只做时间推进，不再动态重新规划。
+    
+    参数：
+    - consider_agv_delay: 是否在最优化模型中考虑AGV运输时延（默认False）
+      False: 假设AGV运输时间=0，更激进的调度
+      True: 基于距离估计AGV运输时延，更现实的调度
     """
 
-    def __init__(self):
+    def __init__(self, consider_agv_delay: bool = False):
         super().__init__()
         self.initialized = False
         self.fixed_plan: JobSolverResult | None = None
@@ -42,6 +47,7 @@ class OptimalORToolsJobSolver(JobSolver):
         self.time_stamp = 0
         self.task_idx = 0
         self.solver = None
+        self.consider_agv_delay = consider_agv_delay
 
     def create_routing_task(self, task_dict: dict) -> RoutingTask:
         """
@@ -95,19 +101,43 @@ class OptimalORToolsJobSolver(JobSolver):
 
         # === 第一次调用,初始化计划 ===
         if not self.initialized:
+            print("\n[BestSolver] ========== STARTING OPTIMAL SOLVER ==========")
+            print(f"[BestSolver] Configuration: consider_agv_delay={self.consider_agv_delay}")
+            print(f"[BestSolver] Jobs: {len(jobs)}, Machines: {len(machines)}")
+            for job in jobs:
+                ops_str = ", ".join([f"Op{op.op_id}(m={op.machine_options})" for op in job.ops])
+                print(f"[BestSolver]   Job {job.job_id}: {ops_str}")
+            
             # 调用离线调度算法生成完整计划
             self.solver = OptimalORToolsSolver(
                 jobs,
                 machines,
+                consider_agv_delay=self.consider_agv_delay
             )
             self.fixed_plan = self.solver.solve()
-            print(self.fixed_plan.transfer_requests)
+            
+            print(f"[BestSolver] Generated plan with makespan: {self.fixed_plan.stats.get('makespan', 'N/A')}")
+            print(f"[BestSolver] Transfer requests: {len(self.fixed_plan.transfer_requests)}")
+            
+            # 打印机器调度
+            for mid, tasks in self.fixed_plan.machine_schedule.items():
+                ops_str = ", ".join([f"(J{jid}Op{oid}: {s}-{e})" for s,e,jid,oid in tasks])
+                print(f"[BestSolver]   Machine {mid}: {ops_str}")
+            
+            # 打印transfer请求
+            for tr in self.fixed_plan.transfer_requests[:5]:  # 只打印前5个
+                print(f"[BestSolver]   Transfer: Job{tr['job_id']}Op{tr['op_id']} "
+                      f"from M{tr['from_machine']} to M{tr['to_machine']} at t={tr['ready_time']}")
+            if len(self.fixed_plan.transfer_requests) > 5:
+                print(f"[BestSolver]   ... and {len(self.fixed_plan.transfer_requests) - 5} more transfers")
+            
             self.transfer_requests = [
                 self.create_routing_task(task)
                 for task in self.fixed_plan.transfer_requests
             ]
             self.transfer_requests.sort(key=lambda x: x.ready_time)
             self.initialized = True
+            print("[BestSolver] ========== OPTIMAL SOLVER READY ==========\n")
 
         # === 检查是否有可启动的 转运任务 ===
         ready_transfers = self._trigger_ready_transfers(self.time_stamp)

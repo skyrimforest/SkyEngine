@@ -17,8 +17,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         grid_config=GridConfig(num_agents=2),
         random_target=False,
         padding_init_request=True,
+        debug_mode=False,
     ):
         super().__init__(grid_config)
+        self.debug_mode = debug_mode  # 用于调试
         self.env_timeline = 0
         self.random_target = random_target
         self.padding_init_request = padding_init_request
@@ -108,10 +110,15 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         return hash_machines
 
     def create_hash_operations(self):
-        """创建从idx到machine的映射"""
+        """创建从idx到operation的映射
+        
+        关键：确保 hash_operations 中的 Operation 对象就是 job.ops 中的同一个对象（引用相同）
+        这样修改任一引用的属性时，另一引用也会自动更新
+        """
         hash_operations = {}
         for job in self.jobs:
             for op in job.ops:
+                # 直接使用 job.ops 中的引用，不创建副本
                 hash_operations[(job.job_id, op.op_id)] = op
         return hash_operations
 
@@ -204,8 +211,35 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
             # --  - [Metrics] 检查 Job 是否全部完成 ---
             job = self.jobs[op.job_id]
-            if job.is_completed and job.completion_time == -1:
+            # 注意：由于 job.ops 中的 Operation 对象和 hash_operations 中的对象应该是同一个引用，
+            # 修改 hash_operations 中的状态应该也会反映在 job.ops 中
+            # 但如果出现问题，可以改为直接检查 hash_operations 中的状态
+            
+            # 双重检查：既检查 job.ops 中的对象，也检查 hash_operations 中的对象
+            job_ops_completed = job.is_completed
+            hash_ops_completed = all(
+                self.hash_operations[(job.job_id, op_inner.op_id)].status == "FINISHED"
+                for op_inner in job.ops
+            )
+            
+            # DEBUG 输出
+            if self.debug_mode:
+                print(f"[ASSIGN_ENV_DEBUG] Timeline {self.env_timeline}: Op ({op.job_id}, {op.op_id}) finished")
+                print(f"  - op.status: {self.hash_operations[(op.job_id, op.op_id)].status}")
+                print(f"  - job_ops_completed (job.is_completed): {job_ops_completed}")
+                print(f"  - hash_ops_completed: {hash_ops_completed}")
+                print(f"  - job.completion_time before: {job.completion_time}")
+                print(f"  - Job {job.job_id} ops status:")
+                for op_inner in job.ops:
+                    hash_op_inner = (job.job_id, op_inner.op_id)
+                    print(f"      Op {op_inner.op_id}: job.ops={op_inner.status}, hash={self.hash_operations[hash_op_inner].status}")
+            
+            if (job_ops_completed or hash_ops_completed) and job.completion_time == -1:
                 job.completion_time = self.env_timeline
+                if self.debug_mode:
+                    print(f"  - [SUCCESS] Job {job.job_id} completion_time set to {self.env_timeline}")
+            elif self.debug_mode and job.completion_time != -1:
+                print(f"  - [INFO] Job {job.job_id} already has completion_time: {job.completion_time}")
 
     def job_step(self, actions=None):
         """

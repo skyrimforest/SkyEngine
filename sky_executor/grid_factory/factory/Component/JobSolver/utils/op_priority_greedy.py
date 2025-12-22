@@ -54,11 +54,26 @@ def priority_greedy(
     while remaining > 0:
         if not ready:
             # no ready ops (shouldn't normally happen unless releases), break to avoid infinite loop
+            print(f"[ERROR] Ready queue is empty but {remaining} operations still remaining!")
+            print(f"[ERROR] This means some operations were never scheduled!")
+            # 调试：打印所有未调度的Operation
+            for j_id in range(len(jobs)):
+                for op_idx in range(len(jobs[j_id].ops)):
+                    if (j_id, op_idx) not in op_meta:
+                        op = jobs[j_id].ops[op_idx]
+                        print(f"[ERROR]   Unscheduled: Job {j_id} Op {op_idx}, machine_options={op.machine_options}")
             break
         # select next op by priority
         ready.sort(key=priority_key)
         op = ready.pop(0)
         j = op.job_id
+        
+        # === 防守检查：确保Operation有可用机器 ===
+        if not op.machine_options:
+            print(f"[ERROR] Job {j} Op {op.op_id} has EMPTY machine_options, SKIPPING!")
+            remaining -= 1
+            continue
+        
         # compute earliest ready due to predecessor completion if any
         # prev_finish = 0.0
         if op.op_id > 0:
@@ -67,9 +82,14 @@ def priority_greedy(
             prev_machine = prev_meta["assigned_machine"]
         else:
             prev_finish = op.release
-            prev_machine = random.choice(
-                [m.id for m in machines if m.id in op.machine_options]
-            )
+            valid_machines = [m.id for m in machines if m.id in op.machine_options]
+            if not valid_machines:
+                print(f"[ERROR] Job {j} Op {op.op_id} machine_options={op.machine_options} "
+                      f"but no valid machines found in machines list!")
+                print(f"[ERROR]   Available machines: {[m.id for m in machines]}")
+                remaining -= 1
+                continue
+            prev_machine = random.choice(valid_machines)
 
         # pick machine among options minimizing finish time (consider m_avail + transfer estimator if prev_machine != candidate)
         best = None

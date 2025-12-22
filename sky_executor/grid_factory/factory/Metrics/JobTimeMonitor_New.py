@@ -51,7 +51,10 @@ class JobTimeMonitor(BaseMetricsMonitor):
         obs = self.env.reset(**kwargs)
         self._step_count = 0
         
-        jobs = getattr(self.env, "jobs", [])
+        # 从 pogema_env 中获取 jobs
+        pogema_env = self._get_pogema_env()
+        jobs = getattr(pogema_env, "jobs", []) if pogema_env else []
+        
         self.metrics = {
             "makespan": 0.0,
             "total_flow_time": 0.0,
@@ -63,42 +66,71 @@ class JobTimeMonitor(BaseMetricsMonitor):
             "avg_lateness": 0.0,
         }
         return obs
+    
+    def _get_pogema_env(self):
+        """获取底层的 pogema 环境"""
+        if hasattr(self.env, "pogema_env"):
+            return self.env.pogema_env
+        elif hasattr(self.env, "env") and hasattr(self.env.env, "pogema_env"):
+            return self.env.env.pogema_env
+        else:
+            return None
 
     def step(self, action):
         """执行一步并更新作业时间指标"""
         obs, reward, terminated, truncated, info = self.env.step(action)
         self._step_count += 1
 
-        # 获取当前环境中的 Jobs 列表
-        current_jobs = getattr(self.env, "jobs", [])
+        # 从 pogema_env 中获取 jobs
+        pogema_env = self._get_pogema_env()
+        if not pogema_env:
+            return obs, reward, terminated, truncated, info
+            
+        current_jobs = getattr(pogema_env, "jobs", [])
 
         # 筛选出已完成的任务
+        # 关键改进：不只检查 completion_time >= 0，也检查 is_completed 和 Operation 状态
         finished_jobs = [
             j for j in current_jobs
-            if getattr(j, "is_completed", False) and getattr(j, "completion_time", -1) >= 0
+            if getattr(j, "is_completed", False)  # 所有 operation 都完成
         ]
         
         num_finished = len(finished_jobs)
         total_jobs = len(current_jobs)
 
         if num_finished > 0:
-            # 统计 Makespan
-            c_vals = [j.completion_time for j in finished_jobs]
-            makespan = max(c_vals)
+            # 统计 Makespan：从每个 Job 的最后一个 Operation 的完成时间
+            c_vals = []
+            for j in finished_jobs:
+                job_finish_time = max(
+                    (op.finish_process_at for op in j.ops if op.finish_process_at >= 0),
+                    default=0
+                )
+                if job_finish_time > 0:
+                    c_vals.append(job_finish_time)
+                    j.completion_time = job_finish_time  # 更新 job.completion_time
+            
+            makespan = max(c_vals) if c_vals else 0.0
 
             # 统计流程时间 (Flow Time = Completion Time - Release Time)
-            flow_times = [
-                j.completion_time - getattr(j, 'release', 0)
-                for j in finished_jobs
-            ]
+            flow_times = []
+            for j in finished_jobs:
+                if j.completion_time is not None and j.completion_time >= 0:
+                    release_time = getattr(j, 'release', 0) or 0
+                    flow_times.append(j.completion_time - release_time)
+            
             total_flow_time = sum(flow_times)
-            mean_flow_time = total_flow_time / num_finished
+            mean_flow_time = total_flow_time / num_finished if num_finished > 0 else 0.0
 
             # 统计延迟时间 (Lateness = Completion Time - Due Date)
-            lateness_values = [
-                max(0, j.completion_time - getattr(j, 'due_date', float('inf')))
-                for j in finished_jobs
-            ]
+            lateness_values = []
+            for j in finished_jobs:
+                if j.completion_time is not None and j.completion_time >= 0:
+                    due_time = getattr(j, 'due', None)
+                    if due_time is None:
+                        due_time = float('inf')
+                    if due_time != float('inf'):
+                        lateness_values.append(max(0, j.completion_time - due_time))
             
             max_lateness = max(lateness_values) if lateness_values else 0.0
             avg_lateness = sum(lateness_values) / len(lateness_values) if lateness_values else 0.0
@@ -125,3 +157,7 @@ class JobTimeMonitor(BaseMetricsMonitor):
         }
 
         return obs, reward, terminated, truncated, info
+    
+    def get_metrics(self):
+        """返回收集的指标 - 关键方法！"""
+        return self.metrics
