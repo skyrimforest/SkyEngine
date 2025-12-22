@@ -1,7 +1,7 @@
 Problem,Method,Jobs×Machines,Makespan (avg),Travel Time (avg),Congestion (avg),Wait Time (avg)
-StandardBench-SMALL,best,5×3,429.67,229.17,12.0,11.42
+StandardBench-SMALL,best,5×3,531.33,222.58,12.0,11.14
 StandardBench-SMALL,greedy,5×3,381.33,239.50,12.0,8.86
-StandardBench-MEDIUM,best,10×5,168.67,116.42,14.0,10.76
+StandardBench-MEDIUM,best,10×5,168.67,116.42,14.0,10.62
 StandardBench-MEDIUM,greedy,10×5,62.00,191.17,14.0,6.76
-StandardBench-LARGE,best,20×8,64.33,138.83,13.0,10.21
+StandardBench-LARGE,best,20×8,89.67,44.42,13.0,10.08
 StandardBench-LARGE,greedy,20×8,51.33,227.25,12.7,10.37

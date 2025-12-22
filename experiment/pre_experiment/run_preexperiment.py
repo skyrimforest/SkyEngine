@@ -105,6 +105,11 @@ class ExperimentResult:
         return asdict(self)
 
 
+# ============================================================================
+# 实验执行函数
+# ============================================================================
+
+
 def create_benchmark_configs():
     """
     使用BenchmarkGenerator生成多个标准规模和自定义规模的基准问题配置
@@ -262,7 +267,7 @@ def run_integrated_experiment(
     max_steps: int = 1000,
     enable_metrics: bool = True,
     debug_mode: bool = False,  # 新增：调试模式
-) -> Tuple[ExperimentResult, Optional[Dict]]:
+) -> Tuple[ExperimentResult, Optional[Dict], Optional[object]]:
     """
     运行一个集成实验实例，使用 GridFactoryEnv + Coordinator + Metrics Monitor
 
@@ -279,7 +284,7 @@ def run_integrated_experiment(
         debug_mode: 是否启用详细的调试日志
 
     Returns:
-        (experiment_result, metrics_dict)
+        (experiment_result, metrics_dict, blockage_monitor_object)
     """
     # 创建环境配置
     machine_cfg = MachineConfig(num_machines=n_machines, grid_spacing=5, seed=seed)
@@ -287,6 +292,11 @@ def run_integrated_experiment(
     env = GridFactoryEnv(
         machine_config=machine_cfg, job_config=job_cfg, random_target=False
     )
+    
+    # 获取环境中的AGV数量（用于Best solver的资源约束）
+    n_agvs = None
+    if hasattr(env, 'grid_config') and hasattr(env.grid_config, 'num_agents'):
+        n_agvs = env.grid_config.num_agents
 
     # 在 pogema_env 中启用调试模式
     if hasattr(env.pogema_env, "debug_mode"):
@@ -294,18 +304,32 @@ def run_integrated_experiment(
 
     # 包装环境以支持 Metrics Monitor
     metrics_wrappers = []
+    blockage_monitor = None  # 保持对BlockageMonitor的引用
     if enable_metrics and metrics_monitor_names:
         for monitor_name in metrics_monitor_names:
             try:
                 if MetricsMonitorFactory:
                     monitor = MetricsMonitorFactory.create(monitor_name, env=env)
                     metrics_wrappers.append(monitor)
+                    if monitor_name == "blockage_monitor":
+                        blockage_monitor = monitor
                     env = monitor
             except Exception as e:
                 print(f"[Warning] Failed to wrap with metric {monitor_name}: {e}")
 
     # 通过工厂创建不同的组件（便于切换和对比）
-    job_solver = JobSolverFactory.create(job_solver_name)
+    # 为Best solver传递AGV约束参数
+    if job_solver_name == "best" and n_agvs is not None:
+        job_solver = JobSolverFactory.create(
+            job_solver_name,
+            consider_agv_delay=True,  # 考虑AGV运输延迟
+            n_agvs=n_agvs  # AGV数量约束
+        )
+        if debug_mode:
+            print(f"[Info] Best solver配置: consider_agv_delay=True, n_agvs={n_agvs}")
+    else:
+        job_solver = JobSolverFactory.create(job_solver_name)
+    
     route_solver = RouteSolverFactory.create(route_solver_name)
     assigner = AssignerFactory.create(assigner_name)
 
@@ -571,7 +595,7 @@ def run_integrated_experiment(
         agv_idle_time_total=final_idle,
     )
 
-    return result, metrics_dict
+    return result, metrics_dict, blockage_monitor
 
 
 def run_full_experiment(
@@ -634,6 +658,7 @@ def run_full_experiment(
     print(f"  Total experiments: {total_experiments}\n")
 
     all_metrics_data = defaultdict(list)
+    blockage_heatmaps = {}  # 存储每个配置的热力图数据
 
     experiment_count = 0  # 用于追踪实验数量
     debug_first_experiment = True  # 只对第一个实验启用调试
@@ -647,6 +672,9 @@ def run_full_experiment(
         print(f"Problem: {config_name} ({n_jobs} jobs × {n_machines} machines)")
         print(f"{'─' * 70}")
 
+        # 为每个基准配置创建热力图存储
+        blockage_heatmaps[config_name] = defaultdict(list)
+
         for method in job_solver_methods:
             for seed in range(n_seeds):
                 print(f"  {method} - Seed {seed + 1}/{n_seeds}:")
@@ -654,7 +682,7 @@ def run_full_experiment(
                     # 只对第一个实验启用调试
                     enable_debug = debug_first_experiment and experiment_count == 0
 
-                    result, metrics = run_integrated_experiment(
+                    result, metrics, blockage_monitor = run_integrated_experiment(
                         n_jobs=n_jobs,
                         n_machines=n_machines,
                         seed=seed,
@@ -679,6 +707,24 @@ def run_full_experiment(
                             }
                         )
 
+                        # 提取 BlockageMonitor 数据并生成热力图
+                        if "BlockageMonitor" in metrics:
+                            blockage_metric = metrics["BlockageMonitor"]
+                            blockage_heatmaps[config_name][method].append(
+                                {
+                                    "seed": seed,
+                                    "stats": blockage_metric,
+                                }
+                            )
+                            
+                            # 调用BlockageMonitor的可视化方法生成真实热力图
+                            if blockage_monitor is not None:
+                                try:
+                                    heatmap_output_dir = Path(output_dir) / "blockage_heatmaps" / config_name / method / f"seed_{seed}"
+                                    blockage_monitor.visualize_blockage_heatmap(str(heatmap_output_dir))
+                                except Exception as e:
+                                    print(f"[Warning] Failed to visualize blockage heatmap: {e}")
+
                     print("✓")
                 except Exception as e:
                     error_msg = str(e)[:100]
@@ -686,6 +732,15 @@ def run_full_experiment(
                     print(f"      [Error] {error_msg}")
 
                 print()
+
+        # 为当前基准配置生成热力图（已通过BlockageMonitor在循环中生成，此处不再重复）
+        # 注：BlockageMonitor.visualize_blockage_heatmap()在第726行已为每个seed生成详细热力图
+        # try:
+        #     visualize_blockage_heatmaps(
+        #         config_name, blockage_heatmaps[config_name], output_dir
+        #     )
+        # except Exception as e:
+        #     print(f"[Warning] Failed to visualize heatmaps for {config_name}: {e}")
 
     # =========== 指标计算 ===========
 
@@ -820,6 +875,7 @@ if __name__ == "__main__":
             "job_time_monitor_new",  # 工件时间指标（makespan, flow_time, etc）
             "job_load_monitor_new",  # 机器负载指标（utilization, idle_time, etc）
             "agv_metrics_monitor",  # AGV 运输指标（travel_time, congestion, etc）
+            "blockage_monitor",  # 阻塞分析热力图（访问频率、拥堵事件等）
         ]
 
         # 运行完整实验（启用 Metrics 系统）

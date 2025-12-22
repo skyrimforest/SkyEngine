@@ -21,6 +21,8 @@ from typing import Dict, List, Optional
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+from matplotlib.colors import LinearSegmentedColormap
 import seaborn as sns
 
 
@@ -118,7 +120,7 @@ def generate_makespan_comparison(
 
     # 设置美化风格
     sns.set_style("whitegrid")
-    plt.rcParams["figure.figsize"] = (14, 5)
+    plt.rcParams["figure.figsize"] = (16, 6)
 
     # 获取唯一的问题规模
     problem_labels = df.apply(
@@ -126,7 +128,7 @@ def generate_makespan_comparison(
     ).unique()
 
     # 图1: 不同方法的 Makespan 对比
-    fig, axes = plt.subplots(1, 2, figsize=(16, 5))
+    fig, axes = plt.subplots(1, 2, figsize=(16, 6))
 
     # 柱状图: 不同方法的平均 Makespan
     summary_data = []
@@ -253,9 +255,9 @@ def generate_makespan_comparison(
         )
         axes[1].axis("off")
 
-    plt.tight_layout()
+    plt.tight_layout(pad=1.5)
     chart_path = output_path / "comparison_results.png"
-    plt.savefig(chart_path, dpi=300, bbox_inches="tight")
+    plt.savefig(chart_path, dpi=300, bbox_inches="tight", pad_inches=0.3)
     print(f"✓ Makespan comparison chart saved to: {chart_path}")
     plt.close()
     
@@ -609,3 +611,315 @@ def generate_summary_statistics(
     print(f"✓ Summary statistics saved to: {summary_path}")
 
     return summary_df
+
+
+# ============================================================================
+# AGV阻塞热力图可视化函数
+# ============================================================================
+
+def visualize_blockage_heatmaps(
+    config_name: str,
+    blockage_data: Dict,
+    output_dir: str,
+) -> Dict[str, Path]:
+    """
+    为一个基准配置生成AGV阻塞热力图对比
+    
+    **功能说明:**
+    
+    该函数在实验过程中生成阻塞统计和可视化图表。它收集来自多个随机种子的
+    阻塞数据，聚合统计信息，并生成对比柱状图和文本报告。
+    
+    **输入规约 (Input Specification):**
+    
+    Args:
+        config_name: str
+            - 基准配置名称，用作图表和文件的标题
+            - 示例: "StandardBench-SMALL", "Custom-5x3"
+        
+        blockage_data: Dict[str, List[Dict]]
+            - 按调度方法分组的阻塞数据
+            - 键(key): 调度方法名称 (str)
+            - 值(value): 包含每个seed的阻塞统计数据列表
+            - 每个元素结构: {
+                "seed": int,
+                "stats": {
+                    "total_blockages": float,    # 总阻塞事件数
+                    "total_visits": float,        # 总网格访问次数
+                    "total_wait_time": float,     # 总等待时间
+                    "max_occupancy": float,       # 最大同时占用AGV数
+                }
+              }
+            
+            示例:
+            {
+                "best": [
+                    {"seed": 0, "stats": {"total_blockages": 15, ...}},
+                    {"seed": 1, "stats": {"total_blockages": 18, ...}},
+                ],
+                "greedy": [
+                    {"seed": 0, "stats": {"total_blockages": 3, ...}},
+                    ...
+                ]
+            }
+        
+        output_dir: str
+            - 输出目录路径，自动创建不存在的目录
+            - 图表和报告将保存到: {output_dir}/blockage_heatmaps/{config_name}/
+    
+    **输出规约 (Output Specification):**
+    
+    Returns:
+        Dict[str, Path]:
+        - "comparison_chart": 柱状图文件路径 ('{output_dir}_blockage_comparison.png')
+        - "report": 文本报告文件路径 ('{output_dir}_blockage_report.txt')
+    
+    **输出文件说明:**
+    
+    1️⃣  对比柱状图 ({config_name}_blockage_comparison.png)
+        包含4个子图：
+        - 左上: 总阻塞事件数（越低越好）
+        - 右上: 总网格访问次数（反映AGV利用率）
+        - 左下: 累积等待时间（越低越好）
+        - 右下: 最大同时占用度（反映拥塞程度）
+    
+    2️⃣  文本报告 ({config_name}_blockage_report.txt)
+        - 方法对比表格
+        - 关键指标统计
+        - 便于与其他工具进行数据交换
+    
+    **使用示例:**
+    
+    ```python
+    from experiment.pre_experiment.Analysis.visualization import visualize_blockage_heatmaps
+    
+    blockage_data = {
+        "best": [
+            {"seed": 0, "stats": {...}},
+            {"seed": 1, "stats": {...}},
+        ],
+        "greedy": [...]
+    }
+    
+    output_paths = visualize_blockage_heatmaps("Problem-1", blockage_data, "./output")
+    print(f"Chart: {output_paths['comparison_chart']}")
+    print(f"Report: {output_paths['report']}")
+    ```
+    """
+    
+    if not blockage_data or len(blockage_data) == 0:
+        print(f"[Info] No blockage data for {config_name}, skipping visualization")
+        return {}
+    
+    # 创建输出目录
+    heatmap_dir = Path(output_dir) / "blockage_heatmaps" / config_name
+    heatmap_dir.mkdir(parents=True, exist_ok=True)
+    
+    # 为每个方法生成摘要统计
+    methods = sorted(blockage_data.keys())
+    print(f"\n    【Blockage Statistics for {config_name}】")
+    print(f"    {'─' * 60}")
+    
+    stats_summary = {}
+    for method in methods:
+        data_list = blockage_data[method]
+        if not data_list:
+            continue
+        
+        # 聚合多个seed的统计数据
+        total_blockages = []
+        total_visits = []
+        total_waits = []
+        max_occupancies = []
+        
+        for data in data_list:
+            stats = data.get('stats', {})
+            total_blockages.append(stats.get('total_blockages', 0))
+            total_visits.append(stats.get('total_visits', 0))
+            total_waits.append(stats.get('total_wait_time', 0))
+            max_occupancies.append(stats.get('max_occupancy', 0))
+        
+        avg_blockage = np.mean(total_blockages) if total_blockages else 0
+        avg_visits = np.mean(total_visits) if total_visits else 0
+        avg_wait = np.mean(total_waits) if total_waits else 0
+        avg_occupancy = np.mean(max_occupancies) if max_occupancies else 0
+        
+        stats_summary[method] = {
+            'blockages': avg_blockage,
+            'visits': avg_visits,
+            'wait_time': avg_wait,
+            'occupancy': avg_occupancy,
+        }
+        
+        print(f"    {method:12s}: Blockages={avg_blockage:6.1f}, Visits={avg_visits:6.1f}, "
+              f"AvgWait={avg_wait:6.1f}, MaxOccupancy={avg_occupancy:5.1f}")
+    
+    print(f"    {'─' * 60}")
+    
+    # 生成对比图表
+    output_files = {}
+    if len(methods) > 1:
+        chart_path, report_path = create_blockage_comparison_chart(
+            config_name, stats_summary, heatmap_dir
+        )
+        output_files['comparison_chart'] = chart_path
+        output_files['report'] = report_path
+    
+    return output_files
+
+
+def create_blockage_comparison_chart(
+    config_name: str,
+    stats_summary: Dict,
+    output_dir: Path,
+) -> tuple:
+    """
+    创建阻塞统计对比柱状图和文本报告
+    
+    **功能说明:**
+    
+    根据聚合的阻塞统计数据生成美观的4面板对比柱状图，
+    以及详细的文本报告。
+    
+    **输入规约 (Input Specification):**
+    
+    Args:
+        config_name: str
+            - 问题配置名称，用于图表标题和文件命名
+        
+        stats_summary: Dict[str, Dict]
+            - 每个方法的聚合统计数据
+            - 键(key): 调度方法名称
+            - 值(value): {
+                "blockages": float,    # 平均阻塞事件数
+                "visits": float,       # 平均访问次数
+                "wait_time": float,    # 平均等待时间
+                "occupancy": float     # 平均最大占用度
+              }
+            
+            示例:
+            {
+                "best": {"blockages": 15.2, "visits": 380.0, ...},
+                "greedy": {"blockages": 3.1, "visits": 360.0, ...}
+            }
+        
+        output_dir: Path
+            - 输出目录，必须已存在
+    
+    **输出规约 (Output Specification):**
+    
+    Returns:
+        tuple: (chart_path, report_path)
+        - chart_path: Path 柱状图文件路径
+        - report_path: Path 文本报告文件路径
+    
+    **使用示例:**
+    
+    ```python
+    from pathlib import Path
+    from experiment.pre_experiment.Analysis.visualization import create_blockage_comparison_chart
+    
+    stats = {
+        "best": {"blockages": 15.2, "visits": 380.0, "wait_time": 45.3, "occupancy": 2.0},
+        "greedy": {"blockages": 3.1, "visits": 360.0, "wait_time": 12.1, "occupancy": 1.3}
+    }
+    
+    chart_path, report_path = create_blockage_comparison_chart(
+        "Problem-1", 
+        stats, 
+        Path("./output")
+    )
+    ```
+    """
+    methods = sorted(stats_summary.keys())
+    
+    # 数据准备
+    blockages = [stats_summary[m]['blockages'] for m in methods]
+    visits = [stats_summary[m]['visits'] for m in methods]
+    wait_times = [stats_summary[m]['wait_time'] for m in methods]
+    occupancies = [stats_summary[m]['occupancy'] for m in methods]
+    
+    # 创建颜色映射
+    colors = plt.cm.Set2(np.linspace(0, 1, len(methods)))
+    
+    # 创建4个子图
+    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+    fig.suptitle(f'Blockage Analysis - {config_name}', fontsize=14, fontweight='bold')
+    plt.subplots_adjust(left=0.1, right=0.95, top=0.93, bottom=0.08, hspace=0.3, wspace=0.3)
+    
+    # 图1: 阻塞事件数
+    ax = axes[0, 0]
+    bars1 = ax.bar(methods, blockages, color=colors, alpha=0.8, edgecolor='black', linewidth=1.5)
+    ax.set_ylabel('Blockage Events', fontweight='bold', fontsize=11)
+    ax.set_title('Total Blockage Events (avg)', fontweight='bold', fontsize=11)
+    ax.grid(axis='y', alpha=0.3, linestyle='--')
+    ax.set_ylim(bottom=0)
+    for bar, val in zip(bars1, blockages):
+        height = bar.get_height()
+        ax.text(bar.get_x() + bar.get_width()/2., height,
+                f'{val:.1f}', ha='center', va='bottom', fontsize=10, fontweight='bold')
+    
+    # 图2: 访问频率
+    ax = axes[0, 1]
+    bars2 = ax.bar(methods, visits, color=colors, alpha=0.8, edgecolor='black', linewidth=1.5)
+    ax.set_ylabel('Total Visits', fontweight='bold', fontsize=11)
+    ax.set_title('Total Grid Visits (avg)', fontweight='bold', fontsize=11)
+    ax.grid(axis='y', alpha=0.3, linestyle='--')
+    ax.set_ylim(bottom=0)
+    for bar, val in zip(bars2, visits):
+        height = bar.get_height()
+        ax.text(bar.get_x() + bar.get_width()/2., height,
+                f'{val:.0f}', ha='center', va='bottom', fontsize=10, fontweight='bold')
+    
+    # 图3: 等待时间
+    ax = axes[1, 0]
+    bars3 = ax.bar(methods, wait_times, color=colors, alpha=0.8, edgecolor='black', linewidth=1.5)
+    ax.set_ylabel('Total Wait Time (steps)', fontweight='bold', fontsize=11)
+    ax.set_title('Cumulative Wait Time (avg)', fontweight='bold', fontsize=11)
+    ax.grid(axis='y', alpha=0.3, linestyle='--')
+    ax.set_ylim(bottom=0)
+    for bar, val in zip(bars3, wait_times):
+        height = bar.get_height()
+        ax.text(bar.get_x() + bar.get_width()/2., height,
+                f'{val:.1f}', ha='center', va='bottom', fontsize=10, fontweight='bold')
+    
+    # 图4: 最大占用度
+    ax = axes[1, 1]
+    bars4 = ax.bar(methods, occupancies, color=colors, alpha=0.8, edgecolor='black', linewidth=1.5)
+    ax.set_ylabel('Max Occupancy (AGVs)', fontweight='bold', fontsize=11)
+    ax.set_title('Maximum Occupancy per Position (avg)', fontweight='bold', fontsize=11)
+    ax.grid(axis='y', alpha=0.3, linestyle='--')
+    ax.set_ylim(bottom=0)
+    for bar, val in zip(bars4, occupancies):
+        height = bar.get_height()
+        ax.text(bar.get_x() + bar.get_width()/2., height,
+                f'{val:.1f}', ha='center', va='bottom', fontsize=10, fontweight='bold')
+    
+    plt.tight_layout(pad=1.5)
+    
+    # 保存图表
+    chart_file = f"{config_name}_blockage_comparison.png"
+    chart_path = output_dir / chart_file
+    plt.savefig(chart_path, dpi=150, bbox_inches='tight', pad_inches=0.2, facecolor='white')
+    print(f"      → Chart saved: {chart_file}")
+    plt.close()
+    
+    # 生成文本报告
+    report_file = f"{config_name}_blockage_report.txt"
+    report_path = output_dir / report_file
+    with open(report_path, 'w', encoding='utf-8') as f:
+        f.write(f"AGV Blockage Analysis Report - {config_name}\n")
+        f.write(f"{'=' * 60}\n\n")
+        f.write("Method Comparison:\n")
+        f.write(f"{'─' * 60}\n")
+        f.write(f"{'Method':<15} {'Blockages':<12} {'Visits':<12} {'Wait Time':<12} {'MaxOccup':<10}\n")
+        f.write(f"{'─' * 60}\n")
+        for method in methods:
+            stats = stats_summary[method]
+            f.write(f"{method:<15} {stats['blockages']:<12.1f} {stats['visits']:<12.0f} "
+                   f"{stats['wait_time']:<12.1f} {stats['occupancy']:<10.1f}\n")
+        f.write(f"{'─' * 60}\n")
+    
+    print(f"      → Report saved: {report_file}")
+    
+    return chart_path, report_path

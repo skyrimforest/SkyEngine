@@ -24,10 +24,12 @@ class OptimalORToolsSolver:
     - 任意数量的 Job
     - 任意数量的 Machine
     - 每个 Operation 具有多个 machine_options
+    - AGV资源限制（可选）
     
     参数：
     - consider_agv_delay: 是否在模型中考虑AGV运输时延（默认False）
     - agv_delay_estimator: AGV运输时延估计函数，输入(from_machine_id, to_machine_id)，输出延迟时间
+    - n_agvs: AGV数量限制（默认None表示无限AGV）。当设置时，模型会添加AGV资源约束
     """
 
     def __init__(
@@ -35,11 +37,13 @@ class OptimalORToolsSolver:
         jobs: List[Job], 
         machines: List[Machine],
         consider_agv_delay: bool = False,
-        agv_delay_estimator: Callable[[int, int], float] = None
+        agv_delay_estimator: Callable[[int, int], float] = None,
+        n_agvs: int = None
     ):
         self.jobs = jobs
         self.machines = machines
         self.consider_agv_delay = consider_agv_delay
+        self.n_agvs = n_agvs  # AGV数量限制
         
         # 如果不提供estimator，使用简单的曼哈顿距离估计
         if agv_delay_estimator is None:
@@ -144,6 +148,57 @@ class OptimalORToolsSolver:
             model.AddNoOverlap(intervals)
 
         # ------------------------------
+        # AGV资源约束（如果指定了n_agvs）
+        # ------------------------------
+        transfer_intervals = []
+        if self.n_agvs is not None and self.consider_agv_delay:
+            # 为每个转运任务创建interval变量
+            for job in self.jobs:
+                for op in job.ops:
+                    jid, oid = op.job_id, op.op_id
+                    if oid == 0:
+                        continue  # 第一个operation没有前置转运
+                    
+                    # 对于每对可能的机器选择，创建转运interval
+                    for mid in op.machine_options:
+                        for pmid in job.ops[oid - 1].machine_options:
+                            # 计算转运时间
+                            transfer_time = int(self.agv_delay_estimator(pmid, mid))
+                            if transfer_time == 0:
+                                continue  # 同机器不需要转运
+                            
+                            # 转运开始时间 = 前一operation结束时间
+                            transfer_start = end_vars[(jid, oid - 1, pmid)]
+                            transfer_end = model.NewIntVar(0, horizon, 
+                                                          f"transfer_end_{jid}_{oid}_m{pmid}_to_m{mid}")
+                            
+                            # transfer_end = transfer_start + transfer_time
+                            model.Add(transfer_end == transfer_start + transfer_time).OnlyEnforceIf([
+                                machine_choice[(jid, oid - 1)][pmid],
+                                machine_choice[(jid, oid)][mid],
+                            ])
+                            
+                            # 创建可选interval（只有当两个机器都被选中时才激活）
+                            both_chosen = model.NewBoolVar(f"both_chosen_{jid}_{oid}_m{pmid}_to_m{mid}")
+                            model.AddMultiplicationEquality(both_chosen, [
+                                machine_choice[(jid, oid - 1)][pmid],
+                                machine_choice[(jid, oid)][mid],
+                            ])
+                            
+                            transfer_interval = model.NewOptionalIntervalVar(
+                                transfer_start, transfer_time, transfer_end,
+                                both_chosen,
+                                f"transfer_{jid}_{oid}_m{pmid}_to_m{mid}"
+                            )
+                            transfer_intervals.append(transfer_interval)
+            
+            # 添加cumulative约束：任何时刻使用的AGV不超过n_agvs
+            # 使用AddCumulative: sum of demands <= capacity
+            if transfer_intervals:
+                demands = [1] * len(transfer_intervals)  # 每个转运占用1个AGV
+                model.AddCumulative(transfer_intervals, demands, self.n_agvs)
+
+        # ------------------------------
         # 目标：最小化 makespan
         # ------------------------------
         makespan = model.NewIntVar(0, horizon, "makespan")
@@ -232,5 +287,6 @@ class OptimalORToolsSolver:
                 "makespan": solver.Value(makespan),
                 "rule": "ORTOOLS_OPTIMAL",
                 "consider_agv_delay": self.consider_agv_delay,
+                "n_agvs": self.n_agvs if self.n_agvs is not None else "unlimited",
             },
         )

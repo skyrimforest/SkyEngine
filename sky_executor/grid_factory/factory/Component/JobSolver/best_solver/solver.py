@@ -37,9 +37,10 @@ class OptimalORToolsJobSolver(JobSolver):
     - consider_agv_delay: 是否在最优化模型中考虑AGV运输时延（默认False）
       False: 假设AGV运输时间=0，更激进的调度
       True: 基于距离估计AGV运输时延，更现实的调度
+    - n_agvs: AGV数量限制（默认None表示无限AGV）
     """
 
-    def __init__(self, consider_agv_delay: bool = False):
+    def __init__(self, consider_agv_delay: bool = False, n_agvs: int = None):
         super().__init__()
         self.initialized = False
         self.fixed_plan: JobSolverResult | None = None
@@ -48,6 +49,7 @@ class OptimalORToolsJobSolver(JobSolver):
         self.task_idx = 0
         self.solver = None
         self.consider_agv_delay = consider_agv_delay
+        self.n_agvs = n_agvs
 
     def create_routing_task(self, task_dict: dict) -> RoutingTask:
         """
@@ -102,7 +104,7 @@ class OptimalORToolsJobSolver(JobSolver):
         # === 第一次调用,初始化计划 ===
         if not self.initialized:
             print("\n[BestSolver] ========== STARTING OPTIMAL SOLVER ==========")
-            print(f"[BestSolver] Configuration: consider_agv_delay={self.consider_agv_delay}")
+            print(f"[BestSolver] Configuration: consider_agv_delay={self.consider_agv_delay}, n_agvs={self.n_agvs}")
             print(f"[BestSolver] Jobs: {len(jobs)}, Machines: {len(machines)}")
             for job in jobs:
                 ops_str = ", ".join([f"Op{op.op_id}(m={op.machine_options})" for op in job.ops])
@@ -112,7 +114,8 @@ class OptimalORToolsJobSolver(JobSolver):
             self.solver = OptimalORToolsSolver(
                 jobs,
                 machines,
-                consider_agv_delay=self.consider_agv_delay
+                consider_agv_delay=self.consider_agv_delay,
+                n_agvs=self.n_agvs
             )
             self.fixed_plan = self.solver.solve()
             

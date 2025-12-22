@@ -9,10 +9,14 @@ from .visualization import (
     generate_makespan_comparison,
     generate_metrics_timeseries,
     generate_summary_statistics,
+    visualize_blockage_heatmaps,
+    create_blockage_comparison_chart,
 )
 
 __all__ = [
     "generate_makespan_comparison",
     "generate_metrics_timeseries",
     "generate_summary_statistics",
+    "visualize_blockage_heatmaps",
+    "create_blockage_comparison_chart",
 ]
