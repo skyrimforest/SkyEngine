@@ -122,4 +122,7 @@ class AGVMetricsMonitor(BaseMetricsMonitor):
             self.metrics["avg_waiting_time"] = 0.0
             self.metrics["max_waiting_time"] = 0.0
 
+        # 💾 按步保存指标到文件夹 0000/0001/0002...
+        self.save_step_metrics(step_num=self._step_count)
+
         return obs, reward, terminated, truncated, info

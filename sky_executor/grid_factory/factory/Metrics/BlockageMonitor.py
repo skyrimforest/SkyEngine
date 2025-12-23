@@ -227,6 +227,9 @@ class BlockageMonitor(BaseMetricsMonitor):
         if is_done:
             self._finalize_metrics()
 
+        # 💾 按步保存指标到文件夹 0000/0001/0002...
+        self.save_step_metrics(step_num=self._step_count)
+
         return obs, reward, terminated, truncated, info
 
     def _finalize_metrics(self):

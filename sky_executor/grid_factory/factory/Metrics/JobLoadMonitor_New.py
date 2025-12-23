@@ -118,4 +118,7 @@ class JobLoadMonitor(BaseMetricsMonitor):
                 "load_imbalance_ratio": 0.0,
             }
 
+        # 💾 按步保存指标到文件夹 0000/0001/0002...
+        self.save_step_metrics(step_num=self._step_count)
+
         return obs, reward, terminated, truncated, info

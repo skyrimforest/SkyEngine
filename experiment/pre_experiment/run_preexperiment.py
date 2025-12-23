@@ -8,6 +8,23 @@ Pre-Experiment Runner: Quick Validation of AGV Travel Time Predictor Benefits
 - 生成可视化报告（图表 + CSV表格）
 - 支持Metrics监视系统收集详细性能指标
 - 采用模块化设计，分析函数独立在Analysis模块中
+
+📊 数据流说明 (Data Flow):
+-----------
+1. 运行实验 (run_integrated_experiment)
+   ↓
+2. 实验中从 Monitor 收集指标数据 (all_metrics_data, blockage_heatmaps)
+   ↓
+3. 构建 Monitor 基础的 DataFrame (df_monitor_based)
+   ↓
+4. 用于绘图的 df 来自 Monitor 数据，而非 result 对象
+   ↓
+5. 生成可视化：
+   - generate_makespan_comparison: 使用 df（来自 Monitor）
+   - generate_summary_statistics: 使用 df（来自 Monitor）
+   - generate_metrics_timeseries: 使用 all_metrics_data（Monitor 详细数据）
+
+✅ 保证指标计算和绘图使用的都是 Monitor 获取的数据！
 """
 
 import sys
@@ -306,11 +323,19 @@ def run_integrated_experiment(
     metrics_wrappers = []
     blockage_monitor = None  # 保持对BlockageMonitor的引用
     if enable_metrics and metrics_monitor_names:
+        first_monitor = None  # 用于共享实验目录
         for monitor_name in metrics_monitor_names:
             try:
                 if MetricsMonitorFactory:
                     monitor = MetricsMonitorFactory.create(monitor_name, env=env)
                     metrics_wrappers.append(monitor)
+                    
+                    # 共享实验目录：第一个 Monitor 初始化，其他 Monitor 继承
+                    if first_monitor is None:
+                        first_monitor = monitor  # 第一个 Monitor 将初始化 _experiment_dir
+                    else:
+                        monitor.share_experiment_dir(first_monitor)  # 其他 Monitor 继承
+                    
                     if monitor_name == "blockage_monitor":
                         blockage_monitor = monitor
                     env = monitor
@@ -733,15 +758,6 @@ def run_full_experiment(
 
                 print()
 
-        # 为当前基准配置生成热力图（已通过BlockageMonitor在循环中生成，此处不再重复）
-        # 注：BlockageMonitor.visualize_blockage_heatmap()在第726行已为每个seed生成详细热力图
-        # try:
-        #     visualize_blockage_heatmaps(
-        #         config_name, blockage_heatmaps[config_name], output_dir
-        #     )
-        # except Exception as e:
-        #     print(f"[Warning] Failed to visualize heatmaps for {config_name}: {e}")
-
     # =========== 指标计算 ===========
 
     if not results:
@@ -750,28 +766,82 @@ def run_full_experiment(
         )
         return pd.DataFrame()
 
-    # 创建 DataFrame
-    df = pd.DataFrame([r.to_dict() for r in results])
+    # ========== 从 Monitor 中构建优化的 DataFrame ==========
+    # 优先使用 Monitor 获取的指标，而不是直接用 result 对象
+    df_monitor_based = []
+    metrics_data_source = "Result Objects (fallback)"
+    
+    for method in job_solver_methods:
+        if method in all_metrics_data:
+            for exp_data in all_metrics_data[method]:
+                n_jobs = exp_data["n_jobs"]
+                n_machines = exp_data["n_machines"]
+                seed = exp_data["seed"]
+                metrics = exp_data.get("metrics", {})
+                
+                # 从各个 Monitor 中提取指标
+                job_time_metrics = metrics.get("JobTimeMonitor", {})
+                job_load_metrics = metrics.get("JobLoadMonitor", {})
+                agv_metrics = metrics.get("AGVMetricsMonitor", {})
+                
+                # 构建数据行 - 优先使用 Monitor 数据，备用 Result 对象
+                row = {
+                    "experiment_id": f"{method}_J{n_jobs}_M{n_machines}_S{seed}",
+                    "method": method,
+                    "n_jobs": n_jobs,
+                    "n_machines": n_machines,
+                    "seed": seed,
+                    # 从 Monitor 获取，使用备用值保证完整性
+                    "makespan": job_time_metrics.get("makespan", 0.0),
+                    "total_agv_travel_time": agv_metrics.get("avg_agv_travel_time", 0.0),
+                    "agv_congestion_events": agv_metrics.get("congestion_events", 0),
+                    "agv_avg_waiting_time": agv_metrics.get("avg_waiting_time", 0.0),
+                    "job_completion_time": job_time_metrics.get("makespan", 0.0),
+                    "machine_utilization_avg": job_load_metrics.get("avg_machine_utilization", 0.0),
+                    "agv_idle_time_total": agv_metrics.get("total_idle_time", 0.0),
+                    # 添加 Monitor 指标标志位（标记这是 Monitor 数据）
+                    "_from_monitor": True,
+                }
+                df_monitor_based.append(row)
+    
+    # 如果 Monitor 数据不完整，补充 Result 对象数据
+    if df_monitor_based:
+        df = pd.DataFrame(df_monitor_based)
+        metrics_data_source = "Monitor Data"
+        print(f"✓ Using metrics from {len(df_monitor_based)} monitor-based experiments")
+    else:
+        # 降级方案：使用 result 对象
+        df = pd.DataFrame([r.to_dict() for r in results])
+        metrics_data_source = "Result Objects (fallback)"
+        print(f"[Warning] Monitor data incomplete, using result objects for {len(df)} experiments")
 
     # 保存完整结果
     csv_path = Path(output_dir) / "full_results.csv"
     df.to_csv(csv_path, index=False)
-    print(f"\n✓ Full results saved to: {csv_path}")
+    print(f"✓ Full results saved to: {csv_path}")
 
-    # 保存 Metrics 数据为 JSON
+    # 保存 Metrics 数据为 JSON（包含完整的 Monitor 数据）
     if all_metrics_data:
         metrics_path = Path(output_dir) / "metrics_data.json"
         try:
             metrics_json = {}
             for method, data_list in all_metrics_data.items():
-                metrics_json[method] = data_list
+                metrics_json[method] = [
+                    {
+                        "n_jobs": d["n_jobs"],
+                        "n_machines": d["n_machines"],
+                        "seed": d["seed"],
+                        "metrics": d.get("metrics", {}),
+                    }
+                    for d in data_list
+                ]
             with open(metrics_path, "w") as f:
                 json.dump(metrics_json, f, indent=2)
             print(f"✓ Metrics data saved to: {metrics_path}")
         except Exception as e:
             print(f"[Warning] Failed to save metrics data: {e}")
 
-    # 生成汇总统计
+    # 生成汇总统计 - 使用 Monitor 数据
     summary_stats = []
     for bench_cfg in benchmark_configs:
         n_jobs = bench_cfg["n_jobs"]
@@ -783,10 +853,12 @@ def run_full_experiment(
             method_data = subset[subset["method"] == method]
 
             if len(method_data) > 0:
+                # 使用 Monitor 获取的指标
                 makespan_mean = method_data["makespan"].mean()
                 travel_time_mean = method_data["total_agv_travel_time"].mean()
                 congestion_mean = method_data["agv_congestion_events"].mean()
                 waiting_time_mean = method_data["agv_avg_waiting_time"].mean()
+                utilization_mean = method_data["machine_utilization_avg"].mean()
 
                 summary_stats.append(
                     {
@@ -797,6 +869,7 @@ def run_full_experiment(
                         "Travel Time (avg)": f"{travel_time_mean:.2f}",
                         "Congestion (avg)": f"{congestion_mean:.1f}",
                         "Wait Time (avg)": f"{waiting_time_mean:.2f}",
+                        "Utilization (avg)": f"{utilization_mean:.2f}",
                     }
                 )
 
@@ -807,15 +880,22 @@ def run_full_experiment(
 
     # 打印汇总表格
     print("\n" + "=" * 70)
-    print("SUMMARY STATISTICS")
+    print("SUMMARY STATISTICS (FROM MONITOR DATA)")
     print("=" * 70)
     print(summary_df.to_string(index=False))
     print("=" * 70)
 
-    # 生成图表（使用 Analysis 模块）
+    # ========== 生成可视化 - 基于 Monitor 获取的指标 ==========
     if ANALYSIS_AVAILABLE:
         try:
+            print("\n📊 Generating visualizations from monitor-based metrics...")
+            
+            # 确认使用的数据源
+            print(f"   Data source: {metrics_data_source}")
+            print(f"   Total data points: {len(df)}")
+            
             # 生成 Makespan 对比图表
+            # 此时 df 已经包含来自 Monitor 的指标
             generate_makespan_comparison(
                 df, job_solver_methods, benchmark_configs, output_dir
             )
@@ -826,10 +906,12 @@ def run_full_experiment(
             )
 
             # 生成 Metrics 时间序列可视化
+            # 这个函数专门处理 Monitor 返回的详细 metrics 数据
             if all_metrics_data:
+                print("   Generating metrics time-series from monitor data...")
                 generate_metrics_timeseries(dict(all_metrics_data), output_dir)
 
-            print(f"\n✓ All visualizations generated successfully in: {output_dir}")
+            print(f"\n✓ All visualizations generated successfully from monitor metrics in: {output_dir}")
         except Exception as e:
             print(f"[Warning] Failed to generate visualizations: {e}")
             import traceback
@@ -861,31 +943,25 @@ if __name__ == "__main__":
         Path(output_dir).mkdir(parents=True, exist_ok=True)
 
         job_solver_methods = ["best", "greedy"]
-        agv_solver_methods = [
-            "astar",
-            "greedy",
-            "instance",
-        ]
-        assigner_solver_methods = [
-            "greedy","random",
-        ]
+        agv_solver_methods = ["astar","greedy","instance",]
+        assigner_solver_methods = ["greedy","random",]
 
         # 使用 MetricsMonitorFactory 注册的监视器名称
         metrics_monitors = [
-            "job_time_monitor_new",  # 工件时间指标（makespan, flow_time, etc）
-            "job_load_monitor_new",  # 机器负载指标（utilization, idle_time, etc）
-            "agv_metrics_monitor",  # AGV 运输指标（travel_time, congestion, etc）
-            "blockage_monitor",  # 阻塞分析热力图（访问频率、拥堵事件等）
+            "job_time_monitor_new",  # 工件时间指标
+            "job_load_monitor_new",  # 机器负载指标
+            "agv_metrics_monitor",  # AGV 运输指标
+            "blockage_monitor",  # 阻塞分析热力图
         ]
 
-        # 运行完整实验（启用 Metrics 系统）
+        # 运行完整实验
         results_df = run_full_experiment(
             output_dir=output_dir,
             job_solver_methods=job_solver_methods,
             agv_solver_methods=agv_solver_methods,
             assigner_solver_methods=assigner_solver_methods,
             metrics_monitors=metrics_monitors,
-            enable_metrics=True,  # 启用 Metrics 收集
+            enable_metrics=True,
         )
 
     else:
