@@ -10,7 +10,7 @@ const SCENARIO_FRAMES = [
         step: 0,
         // 环境快照
         env: {
-            agvs: [{ x: 5, y: 2, active: true }, { x: 14, y: 4, active: true }],
+            agvs: [{ x: 5, y: 2, active: true}],
             machines: {
                 'M1': { id: 'M1', status: 'IDLE', load: 0 },
                 'M2': { id: 'M2', status: 'IDLE', load: 0 }

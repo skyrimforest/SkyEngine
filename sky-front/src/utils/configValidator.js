@@ -4,6 +4,47 @@
  */
 
 /**
+ * 验证 AGV 对象
+ */
+function validateAGV(agv) {
+  if (!agv || typeof agv !== 'object') {
+    throw new Error('AGV must be an object')
+  }
+  
+  if (typeof agv.id !== 'number') {
+    throw new Error('AGV must have a numeric id')
+  }
+  
+  if (!agv.name || typeof agv.name !== 'string') {
+    throw new Error(`AGV ${agv.id}: must have a name`)
+  }
+  
+  if (!Array.isArray(agv.initialLocation) || agv.initialLocation.length !== 2) {
+    throw new Error(`AGV ${agv.id}: initialLocation must be [x, y]`)
+  }
+  
+  const [x, y] = agv.initialLocation
+  if (typeof x !== 'number' || typeof y !== 'number') {
+    throw new Error(`AGV ${agv.id}: coordinates must be numbers`)
+  }
+  
+  if (agv.velocity !== undefined && typeof agv.velocity !== 'number') {
+    throw new Error(`AGV ${agv.id}: velocity must be a number`)
+  }
+  
+  if (agv.capacity !== undefined && typeof agv.capacity !== 'number') {
+    throw new Error(`AGV ${agv.id}: capacity must be a number`)
+  }
+  
+  const validStatuses = ['IDLE', 'WORKING', 'LOADING', 'UNLOADING', 'BROKEN', 'MAINTENANCE']
+  if (agv.status && !validStatuses.includes(agv.status)) {
+    throw new Error(`AGV ${agv.id}: status must be one of ${validStatuses.join(', ')}`)
+  }
+  
+  return true
+}
+
+/**
  * 验证 Waypoint 对象
  */
 function validateWaypoint(wp) {
@@ -102,7 +143,7 @@ function validateZone(zone) {
     throw new Error(`Zone ${zone.id}: area w,h must be positive numbers`)
   }
   
-  const validTypes = ['restricted', 'safe', 'working']
+  const validTypes = ['restricted', 'workbench', 'obstacle', 'workarea']
   if (!validTypes.includes(zone.type)) {
     throw new Error(`Zone ${zone.id}: type must be one of ${validTypes.join(', ')}`)
   }
@@ -201,8 +242,21 @@ export function validateFactoryConfig(config) {
   if (config.renderConfig && typeof config.renderConfig !== 'object') {
     throw new Error('renderConfig must be an object if provided')
   }
-  
-  return true
+    // 验证 AGVs（可选）
+  if (config.agvs) {
+    if (!Array.isArray(config.agvs)) {
+      throw new Error('AGVs must be an array')
+    }
+    
+    config.agvs.forEach((agv, idx) => {
+      try {
+        validateAGV(agv)
+      } catch (error) {
+        throw new Error(`AGV[${idx}]: ${error.message}`)
+      }
+    })
+  }
+    return true
 }
 
 /**

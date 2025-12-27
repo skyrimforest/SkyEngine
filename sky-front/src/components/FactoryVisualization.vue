@@ -13,6 +13,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useFactoryStore } from '@/stores/factory';
+import { el } from 'element-plus/es/locales.mjs';
 
 // --- Props ---
 const props = defineProps({
@@ -207,11 +208,12 @@ function drawWaypoints() {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(wp.name, cx, cy);
-    } else {
+    } else if (wp.type === 'route') {
       // route 节点保持不变
       ctx.beginPath(); ctx.fillStyle = '#4CAF50'; ctx.arc(cx, cy, baseGridSize * 0.2, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(76,175,80,0.3)'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = '#FFF'; ctx.font = '9px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('R', cx, cy);
+    } else if (wp.type === 'AGV') {
     }
   });
 }
@@ -221,9 +223,12 @@ function drawAGVs() {
   agvVisuals.value.forEach((v, i) => {
     const cx = v.x * baseGridSize + baseGridSize / 2;
     const cy = v.y * baseGridSize + baseGridSize / 2;
-    ctx.beginPath(); ctx.fillStyle = '#FF5722'; ctx.arc(cx, cy, baseGridSize * 0.3, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#FFF'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.beginPath(); ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.arc(cx + 2, cy + 2, baseGridSize * 0.3, 0, Math.PI * 2); ctx.fill();
+
+    // 绘制AGV emoji
+    ctx.font = `${baseGridSize * 0.6}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🤖', cx, cy);
   });
 }
 

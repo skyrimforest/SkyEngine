@@ -42,8 +42,8 @@
         <!-- 操作按钮 -->
         <div class="action-buttons">
           <el-button 
-            v-if="selectedFile" 
             size="small"
+            :disabled="!selectedFile"
             @click="resetFile"
           >
             ✕ 清除
@@ -123,24 +123,49 @@
           </el-tooltip>
         </div>
 
+        <!-- 资产统计 -->
+        <div v-if="store.currentConfigId" class="assets-stats">
+          <div class="stat-item">
+            <span class="stat-label">区域:</span>
+            <span class="stat-value">{{ assetsStats.zoneCount }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">机器:</span>
+            <span class="stat-value">{{ assetsStats.machineCount }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">路由点:</span>
+            <span class="stat-value">{{ assetsStats.waypointCount }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">总计:</span>
+            <span class="stat-value">{{ assetsStats.totalAssets }}</span>
+          </div>
+        </div>
+
+        <!-- 资产列表 -->
         <div class="services-list-container">
-           <ul class="services-list">
-            <li v-for="(service, index) in services" :key="index" class="service-item">
+          <div v-if="assetsList.length === 0" class="empty-state">
+            <div class="empty-icon">📦</div>
+            <p>请先选择或上传配置文件</p>
+          </div>
+          <ul v-else class="services-list">
+            <li v-for="(asset, index) in assetsList" :key="index" class="service-item" :class="`asset-type-${asset.type}`">
               <el-tooltip 
                 placement="left" 
                 :open-delay="500" 
                 effect="dark"
               >
                 <template #content>
-                  <div class="tooltip-content">{{ service.description }}</div>
+                  <div class="tooltip-content">{{ asset.description }}</div>
                 </template>
                 <div 
                   class="draggable-node"
                   draggable="true"
-                  @dragstart="onDragStart($event, service)"
+                  @dragstart="onDragStart($event, asset)"
                 >
-                  <span class="node-icon">📦</span>
-                  <span class="node-name">{{ service.name }}</span>
+                  <span class="node-icon">{{ asset.icon }}</span>
+                  <span class="node-name">{{ asset.name }}</span>
                   <span class="drag-handle">⋮⋮</span>
                 </div>
               </el-tooltip>
@@ -189,6 +214,19 @@ const loadedConfigs = computed(() => {
 })
 
 const currentConfigId = computed(() => store.currentConfigId)
+
+// 动态生成工厂资产列表（根据当前选中的配置）
+const assetsList = computed(() => {
+  if (!store.currentConfigId) {
+    return []
+  }
+  return store.formatAssetsList()
+})
+
+// 资产统计信息
+const assetsStats = computed(() => {
+  return store.getAssetsStats()
+})
 
 // --- Methods ---
 function handleFileSelect(event) {
@@ -274,6 +312,8 @@ function downloadTemplate() {
     version: '1.0.0',
     description: '工厂描述',
     topology: {
+      gridWidth: 20,
+      gridHeight: 14,
       zones: [
         {
           id: 'zone_1',
@@ -295,6 +335,28 @@ function downloadTemplate() {
       waypoints: {
         'WP_1': { location: [1, 1], type: 'dock', name: '上货点' }
       }
+    },
+    agvs: [
+      {
+        id: 0,
+        name: 'AGV-01',
+        initialLocation: [5, 2],
+        velocity: 1.0,
+        capacity: 100,
+        status: 'IDLE'
+      },
+      {
+        id: 1,
+        name: 'AGV-02',
+        initialLocation: [15, 12],
+        velocity: 1.0,
+        capacity: 100,
+        status: 'IDLE'
+      }
+    ],
+    renderConfig: {
+      baseGridSize: 40,
+      colors: {}
     }
   }
   
@@ -529,6 +591,150 @@ const onDragStart = (event, service) => {
 .config-version,
 .config-id {
   font-family: 'Monaco', monospace;
+}
+
+/* ===== 资产统计样式 ===== */
+.assets-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 8px;
+  padding: 12px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 6px;
+  margin-bottom: 12px;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  color: white;
+}
+
+.stat-label {
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+.stat-value {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+/* ===== 资产列表样式 ===== */
+.services-list-container {
+  flex: 1;
+  overflow-y: auto;
+  border: 1px solid #eee;
+  border-radius: 6px;
+  padding: 8px;
+  background: #fafafa;
+  max-height: 300px;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  color: #ccc;
+}
+
+.empty-icon {
+  font-size: 48px;
+  opacity: 0.5;
+  margin-bottom: 12px;
+}
+
+.empty-state p {
+  margin: 0;
+  font-size: 12px;
+  color: #999;
+}
+
+.services-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.service-item {
+  animation: slideIn 0.3s ease;
+}
+
+.service-item.asset-type-zone .draggable-node {
+  border-left: 3px solid #ff9800;
+}
+
+.service-item.asset-type-machine .draggable-node {
+  border-left: 3px solid #2196f3;
+}
+
+.service-item.asset-type-waypoint .draggable-node {
+  border-left: 3px solid #4caf50;
+}
+
+.draggable-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: grab;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.draggable-node:hover {
+  background: #f5f5f5;
+  border-color: #667eea;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.draggable-node:active {
+  cursor: grabbing;
+  transform: scale(0.98);
+}
+
+.node-icon {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.node-name {
+  flex: 1;
+  font-size: 12px;
+  color: #333;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drag-handle {
+  font-size: 10px;
+  color: #ccc;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.draggable-node:hover .drag-handle {
+  opacity: 1;
+}
+
+.tooltip-content {
+  font-size: 12px;
+  padding: 4px 0;
 }
 
 @keyframes slideIn {

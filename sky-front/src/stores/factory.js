@@ -6,6 +6,12 @@ import { ref, computed } from 'vue'
  * 工厂管理和动画状态 (Unified Store)
  * 核心设计：所有动画帧都存储在 historyBuffer 中，无论是离线加载还是实时推送
  */
+
+// 辅助函数：动态获取资源路径
+function getAssetUrl(name) {
+    if (!name) return '';
+    return `/src/assets/factories/${name}`;
+}
 export const useFactoryStore = defineStore('factory', () => {
 
     // ============ 1. 工厂列表管理 (无需改动) ============
@@ -14,14 +20,14 @@ export const useFactoryStore = defineStore('factory', () => {
         {
             id: 'packet_factory',
             name: '翼辉电池装配无人产线',
-            image: 'https://images.unsplash.com/photo-1565514020176-db7933dc7889?q=80&w=1000&auto=format&fit=crop',
+            image: getAssetUrl('packet_factory.jpg'),
             description: '地处华东核心制造区，配备智能 AGV 运输与全自动机器人电池装配流水线。',
             component: 'FactoryPlayerSSE'
         },
         {
             id: 'grid_factory',
             name: '翼辉原料分拣仓',
-            image: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?q=80&w=1000&auto=format&fit=crop',
+            image: getAssetUrl('grid_factory.jpg'),
             description: '坐落于华东关键物流节点，拥有 AGV 智能分拣与自动化货物存储管理系统。',
             component: 'FactoryPlayerSSE'
         },
@@ -87,7 +93,7 @@ export const useFactoryStore = defineStore('factory', () => {
     function loadConfigFromFile(config) {
         factoryConfigs.value[config.id] = config
         currentConfigId.value = config.id
-        
+
         // 可选：保存到 localStorage
         localStorage.setItem('currentConfigId', config.id)
     }
@@ -117,6 +123,172 @@ export const useFactoryStore = defineStore('factory', () => {
         if (currentConfigId.value === configId) {
             currentConfigId.value = null
         }
+    }
+
+    /**
+     * 直接设置拓扑配置（用于从 JSON 加载或临时配置）
+     * @param {Object} topologyData - 拓扑数据 { zones, machines, waypoints, baseGridSize, gridWidth, gridHeight }
+     * @returns {string} 配置 ID
+     */
+    function setCurrentTopologyConfig(topologyData) {
+        // 生成临时配置 ID（如果没有提供）
+        const configId = topologyData.id || `temp_config_${Date.now()}`
+        
+        // 创建完整的配置对象
+        const completeConfig = {
+            id: configId,
+            name: topologyData.name || '临时配置',
+            version: topologyData.version || '1.0',
+            timestamp: Date.now(),
+            topology: {
+                zones: topologyData.zones || [],
+                machines: topologyData.machines || {},
+                waypoints: topologyData.waypoints || {},
+                gridWidth: topologyData.gridWidth || 20,
+                gridHeight: topologyData.gridHeight || 14
+            },
+            agvs: (topologyData.agvs || []).map(agv => ({
+                id: agv.id,
+                name: agv.name || `AGV-${agv.id}`,
+                initialLocation: agv.initialLocation || [0, 0],
+                velocity: agv.velocity || 1.0,
+                capacity: agv.capacity || 100,
+                status: agv.status || 'IDLE'
+            })),
+            renderConfig: {
+                baseGridSize: topologyData.baseGridSize || 40,
+                gridWidth: topologyData.gridWidth || 20,
+                gridHeight: topologyData.gridHeight || 14,
+                colors: topologyData.colors || {}
+            }
+        }
+        
+        // 存储到配置库
+        factoryConfigs.value[configId] = completeConfig
+        currentConfigId.value = configId
+        
+        // 持久化当前配置 ID
+        localStorage.setItem('currentConfigId', configId)
+        
+        return configId
+    }
+
+    /**
+     * 获取当前配置中的 AGV 列表
+     * @returns {Array} AGV 配置数组
+     */
+    function getAGVs() {
+        if (!currentConfig.value) {
+            return []
+        }
+        return currentConfig.value.agvs || []
+    }
+
+    /**
+     * 初始化 AGV 到动画系统（推送初始位置快照）
+     */
+    function initializeAGVs() {
+        const agvs = getAGVs()
+        if (agvs.length === 0) {
+            return
+        }
+        
+        // 创建初始快照，包含所有 AGV 的初始位置
+        const initialPositions = agvs.map(agv => agv.initialLocation)
+        const initialActiveStates = agvs.map(() => true)
+        
+        const initialSnapshot = {
+            timestamp: 'T+0',
+            env_timeline: '0',
+            grid_state: {
+                positions_xy: initialPositions,
+                is_active: initialActiveStates
+            },
+            machines: {},
+            active_transfers: []
+        }
+        
+        // 清除历史记录并推送初始帧
+        reset()
+        pushSnapshot(initialSnapshot)
+        
+        console.log(`✅ 已初始化 ${agvs.length} 个 AGV`)
+    }
+
+    /**
+     * 获取当前配置中的所有资产（节点信息）
+     * @returns {Object} { zones, machines, waypoints }
+     */
+    function getCurrentAssets() {
+        if (!currentConfig.value) {
+            return { zones: [], machines: {}, waypoints: {} }
+        }
+        return currentConfig.value.topology || { zones: [], machines: {}, waypoints: {} }
+    }
+
+    /**
+     * 获取资产统计信息
+     * @returns {Object} 统计数据
+     */
+    function getAssetsStats() {
+        const assets = getCurrentAssets()
+        return {
+            zoneCount: (assets.zones || []).length,
+            machineCount: Object.keys(assets.machines || {}).length,
+            waypointCount: Object.keys(assets.waypoints || {}).length,
+            totalAssets: (assets.zones || []).length + Object.keys(assets.machines || {}).length + Object.keys(assets.waypoints || {}).length
+        }
+    }
+
+    /**
+     * 格式化资产列表（用于 UI 显示）
+     * @returns {Array} 格式化的资产数组
+     */
+    function formatAssetsList() {
+        const assets = getCurrentAssets()
+        const list = []
+        
+        // 添加区域
+        if (assets.zones) {
+            assets.zones.forEach(zone => {
+                list.push({
+                    type: 'zone',
+                    icon: '🔒',
+                    name: zone.name || `Zone ${zone.id}`,
+                    description: `区域类型: ${zone.type || 'unknown'}`,
+                    data: zone
+                })
+            })
+        }
+        
+        // 添加机器
+        if (assets.machines) {
+            Object.entries(assets.machines).forEach(([key, machine]) => {
+                list.push({
+                    type: 'machine',
+                    icon: '⚙️',
+                    name: machine.name || `Machine ${key}`,
+                    description: `状态: ${machine.status || 'UNKNOWN'}`,
+                    data: machine
+                })
+            })
+        }
+        
+        // 添加路由点
+        if (assets.waypoints) {
+            Object.entries(assets.waypoints).forEach(([key, waypoint]) => {
+                const icon = waypoint.type === 'dock' ? '🚪' : '📍'
+                list.push({
+                    type: 'waypoint',
+                    icon: icon,
+                    name: waypoint.name || `Waypoint ${key}`,
+                    description: `类型: ${waypoint.type || 'route'}`,
+                    data: waypoint
+                })
+            })
+        }
+        
+        return list
     }
 
     // ============ 2. 核心动画状态 (Animation State) ============
@@ -271,6 +443,12 @@ export const useFactoryStore = defineStore('factory', () => {
         loadConfigFromFile,
         setCurrentConfig,
         deleteConfig,
+        setCurrentTopologyConfig,
+        getCurrentAssets,
+        getAssetsStats,
+        formatAssetsList,
+        getAGVs,
+        initializeAGVs,
 
         // Actions - Animation
         reset,
