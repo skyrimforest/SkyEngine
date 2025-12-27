@@ -273,13 +273,24 @@ export function normalizeConfig(config) {
     topology: {
       zones: config.topology?.zones || [],
       machines: config.topology?.machines || {},
-      waypoints: config.topology?.waypoints || {}
+      waypoints: config.topology?.waypoints || {},
+      gridWidth: config.topology?.gridWidth || 20,
+      gridHeight: config.topology?.gridHeight || 14
     },
+    
+    agvs: (config.agvs || []).map(agv => ({
+      id: agv.id,
+      name: agv.name || `AGV-${agv.id}`,
+      initialLocation: agv.initialLocation || [0, 0],
+      velocity: agv.velocity || 1.0,
+      capacity: agv.capacity || 100,
+      status: agv.status || 'IDLE'
+    })),
     
     renderConfig: {
       baseGridSize: config.renderConfig?.baseGridSize || 40,
-      gridWidth: config.renderConfig?.gridWidth || 20,
-      gridHeight: config.renderConfig?.gridHeight || 14,
+      gridWidth: config.renderConfig?.gridWidth || config.topology?.gridWidth || 20,
+      gridHeight: config.renderConfig?.gridHeight || config.topology?.gridHeight || 14,
       colors: {
         background: '#ECEFF1',
         grid: '#CFD8DC',

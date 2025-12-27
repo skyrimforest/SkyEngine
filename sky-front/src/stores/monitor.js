@@ -17,7 +17,10 @@ export const useMonitorStore = defineStore('monitor', () => {
         job: { labels: [], data: [] }
     })
 
-    const keyMetrics = ref({})
+    const keyMetrics = ref({
+        efficiency: { value: '--', type: 'info' },
+        utilization: { value: '--', type: 'info' }
+    })
 
     // ============ 动作 (Actions) ============
 

@@ -98,10 +98,54 @@ const props = defineProps({
 const monitorStore = useMonitorStore()
 
 // --- 1. 修复 metricsArray 计算 ---
-// 从 store.keyMetrics 转换数组
+// 从 store.keyMetrics 转换数组，附加图标和标签
 const metricsArray = computed(() => {
-    if (!monitorStore.keyMetrics) return []
-    return Object.values(monitorStore.keyMetrics)
+    if (!monitorStore.keyMetrics || Object.keys(monitorStore.keyMetrics).length === 0) {
+        return []
+    }
+
+    // 定义指标的元数据（图标、标签等）
+    const metricsMeta = {
+        efficiency: {
+            label: '生产效率',
+            icon: '⚡',
+            detail: '设备产出率'
+        },
+        utilization: {
+            label: '设备利用率',
+            icon: '🔧',
+            detail: '设备运行占比'
+        },
+        avgLatency: {
+            label: '平均延迟',
+            icon: '⏱️',
+            detail: '任务响应时间'
+        },
+        throughput: {
+            label: '吞吐量',
+            icon: '📈',
+            detail: '单位时间产量'
+        },
+        agvCount: {
+            label: 'AGV 数量',
+            icon: '🤖',
+            detail: '在线 AGV 台数'
+        },
+        machineHealth: {
+            label: '设备健康度',
+            icon: '❤️',
+            detail: '无故障运行率'
+        }
+    }
+
+    return Object.entries(monitorStore.keyMetrics).map(([key, metric]) => ({
+        label: metricsMeta[key]?.label || key,
+        icon: metricsMeta[key]?.icon || '📊',
+        value: metric.value || '--',
+        type: metric.type || 'default',
+        detail: metricsMeta[key]?.detail || '',
+        key: key
+    }))
 })
 
 // --- ECharts 配置生成器 ---

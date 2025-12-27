@@ -233,17 +233,24 @@ function drawAGVs() {
 }
 
 function drawMachines() {
-  const machines = Object.values(topology.value.machines);
+  const staticMachines = topology.value.machines || {};
+  // 获取动态状态数据（从 Store.currentState 中获取实时机器状态）
+  const dynamicMachineStates = store.currentState?.machines || {};
   const { baseGridSize } = props;
 
-  machines.forEach(m => {
+  Object.values(staticMachines).forEach(m => {
     const [gx, gy] = m.location;
     const cx = gx * baseGridSize + baseGridSize / 2;
     const cy = gy * baseGridSize + baseGridSize / 2;
     const radius = baseGridSize * 0.3;
 
-    // 绘制星形
-    drawStar(cx, cy, radius, m.status);
+    // 合并静态配置和动态状态
+    const dynamicState = dynamicMachineStates[m.id] || {};
+    const status = dynamicState.status || m.status || 'IDLE';
+    const load = dynamicState.load || m.load || 0;
+
+    // 绘制星形（使用动态状态）
+    drawStar(cx, cy, radius, status);
 
     // 绘制机器名称（在星形下方）
     ctx.fillStyle = '#333';
@@ -251,6 +258,13 @@ function drawMachines() {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillText(m.name, cx, cy + radius + 4);
+
+    // 如果有负载，在星形上方显示负载百分比
+    if (load > 0) {
+      ctx.fillStyle = '#666';
+      ctx.font = `${baseGridSize * 0.15}px Arial`;
+      ctx.fillText(`${load}%`, cx, cy - radius - 4);
+    }
   });
 }
 

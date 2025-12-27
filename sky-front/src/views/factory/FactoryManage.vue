@@ -21,7 +21,7 @@
               :disabled="isRunningTest" 
               title="运行全量状态快照"
             >
-              🚀 全系统集成测试
+              🚀 默认生产运输方案
             </button>
           </div>
         </div>
