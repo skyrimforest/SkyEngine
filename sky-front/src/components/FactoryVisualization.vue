@@ -22,7 +22,9 @@ const props = defineProps({
     required: false,
     default: () => ({ machines: {}, zones: [], waypoints: {} })
   },
-  baseGridSize: { type: Number, default: 40 }
+  baseGridSize: { type: Number, default: 40 },
+  defaultGridWidth: { type: Number, default: 20 },
+  defaultGridHeight: { type: Number, default: 14 }
 });
 
 // --- Store & State ---
@@ -46,8 +48,19 @@ const topology = computed(() => {
   };
 });
 
+// 自动生成边界墙的 zones
+const zonesWithBoundary = computed(() => {
+  const boundary = [
+    { id: "wall_top", name: "上边界", area: { x: 0, y: 0, w: view.value.gridWidth, h: 1 }, type: "obstacle", color: "rgba(100, 100, 100, 0.3)" },
+    { id: "wall_bottom", name: "下边界", area: { x: 0, y: view.value.gridHeight - 1, w: view.value.gridWidth, h: 1 }, type: "obstacle", color: "rgba(100, 100, 100, 0.3)" },
+    { id: "wall_left", name: "左边界", area: { x: 0, y: 0, w: 1, h: view.value.gridHeight }, type: "obstacle", color: "rgba(100, 100, 100, 0.3)" },
+    { id: "wall_right", name: "右边界", area: { x: view.value.gridWidth - 1, y: 0, w: 1, h: view.value.gridHeight }, type: "obstacle", color: "rgba(100, 100, 100, 0.3)" }
+  ];
+  return [...boundary, ...topology.value.zones];
+});
+
 // 视图配置 (Zoom/Pan)
-const view = ref({ scale: 1, offsetX: 0, offsetY: 0, gridWidth: 20, gridHeight: 14 });
+const view = ref({ scale: 1, offsetX: 0, offsetY: 0, gridWidth: props.defaultGridWidth, gridHeight: props.defaultGridHeight });
 const interaction = { isDragging: false, lastX: 0, lastY: 0 };
 
 let ctx = null;
@@ -156,14 +169,16 @@ function draw() {
 
   // 绘制层级
   drawGrid();
-  drawZones();
   drawWaypoints();
+  drawZones();
+
   drawMachines();
   drawAGVs();
 
   ctx.restore();
 }
 
+// ---------- 函数式声明绘图 ----------
 function drawWaypoints() {
   const wps = topology.value.waypoints;
   const { baseGridSize } = props;
@@ -172,9 +187,28 @@ function drawWaypoints() {
     const cx = gx * baseGridSize + baseGridSize / 2;
     const cy = gy * baseGridSize + baseGridSize / 2;
     if (wp.type === 'dock') {
-      ctx.beginPath(); ctx.fillStyle = '#1565C0'; ctx.arc(cx, cy, baseGridSize * 0.2, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(21,101,192,0.3)'; ctx.lineWidth = 2; ctx.stroke();
+      // 绘制 dock 节点：方形框 + 内部圆形
+      const dockSize = baseGridSize * 0.35;
+      ctx.fillStyle = '#1565C0';
+      ctx.fillRect(cx - dockSize, cy - dockSize, dockSize * 2, dockSize * 2);
+      ctx.strokeStyle = 'rgba(21,101,192,0.5)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cx - dockSize, cy - dockSize, dockSize * 2, dockSize * 2);
+
+      // 内部装饰圆形
+      ctx.beginPath();
+      ctx.fillStyle = '#42A5F5';
+      ctx.arc(cx, cy, baseGridSize * 0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 显示 dock 名称在中心（白色）
+      ctx.fillStyle = '#FFF';
+      ctx.font = `bold ${baseGridSize * 0.18}px Arial`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(wp.name, cx, cy);
     } else {
+      // route 节点保持不变
       ctx.beginPath(); ctx.fillStyle = '#4CAF50'; ctx.arc(cx, cy, baseGridSize * 0.2, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(76,175,80,0.3)'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = '#FFF'; ctx.font = '9px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('R', cx, cy);
@@ -196,15 +230,74 @@ function drawAGVs() {
 function drawMachines() {
   const machines = Object.values(topology.value.machines);
   const { baseGridSize } = props;
+
   machines.forEach(m => {
     const [gx, gy] = m.location;
-    const [mw, mh] = m.size || [2, 2]; // 默认大小
-    const w = mw * baseGridSize * 0.95, h = mh * baseGridSize * 0.95;
-    const x = gx * baseGridSize + (mw * baseGridSize - w) / 2, y = gy * baseGridSize + (mh * baseGridSize - h) / 2;
-    ctx.fillStyle = m.status === 'WORKING' ? '#42A5F5' : '#A5D6A7';
-    ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#37474F'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
-    ctx.fillStyle = '#FFF'; ctx.font = `bold ${baseGridSize * 0.25}px Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(m.name, x + w / 2, y + h / 2);
+    const cx = gx * baseGridSize + baseGridSize / 2;
+    const cy = gy * baseGridSize + baseGridSize / 2;
+    const radius = baseGridSize * 0.3;
+
+    // 绘制星形
+    drawStar(cx, cy, radius, m.status);
+
+    // 绘制机器名称（在星形下方）
+    ctx.fillStyle = '#333';
+    ctx.font = `bold ${baseGridSize * 0.2}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(m.name, cx, cy + radius + 4);
   });
+}
+
+/**
+ * 绘制星形
+ * @param {number} cx - 中心 X 坐标
+ * @param {number} cy - 中心 Y 坐标
+ * @param {number} radius - 星形外半径
+ * @param {string} status - 机器状态 ('WORKING' | 'IDLE' | 'BROKEN' | 'MAINTENANCE')
+ */
+function drawStar(cx, cy, radius, status) {
+  const points = 5; // 5角星
+  const innerRadius = radius * 0.4;
+
+  // 绘制星形路径
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? radius : innerRadius;
+    const angle = (i * Math.PI) / points - Math.PI / 2;
+    const x = cx + r * Math.cos(angle);
+    const y = cy + r * Math.sin(angle);
+
+    if (i === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+  }
+  ctx.closePath();
+
+  // 根据状态填充颜色
+  switch (status) {
+    case 'WORKING':
+      ctx.fillStyle = '#FFD700'; // 金色 - 工作中
+      break;
+    case 'BROKEN':
+      ctx.fillStyle = '#F44336'; // 红色 - 故障
+      break;
+    case 'MAINTENANCE':
+      ctx.fillStyle = '#FF9800'; // 橙色 - 维护中
+      break;
+    case 'IDLE':
+    default:
+      ctx.fillStyle = '#90EE90'; // 浅绿色 - 空闲
+      break;
+  }
+  ctx.fill();
+
+  // 绘制边框
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 2;
+  ctx.stroke();
 }
 
 function drawGrid() {
@@ -218,18 +311,98 @@ function drawGrid() {
 }
 
 function drawZones() {
-  const zones = topology.value.zones;
+  const zones = zonesWithBoundary.value;
   const { baseGridSize } = props;
   zones.forEach(z => {
-    ctx.fillStyle = z.color; ctx.fillRect(z.area.x * baseGridSize, z.area.y * baseGridSize, z.area.w * baseGridSize, z.area.h * baseGridSize);
+    ctx.fillStyle = z.color;
+    ctx.fillRect(z.area.x * baseGridSize, z.area.y * baseGridSize, z.area.w * baseGridSize, z.area.h * baseGridSize);
+
     if (z.type === 'restricted') {
-      ctx.save(); ctx.beginPath(); ctx.rect(z.area.x * baseGridSize, z.area.y * baseGridSize, z.area.w * baseGridSize, z.area.h * baseGridSize); ctx.clip();
-      ctx.strokeStyle = 'rgba(255,152,0,0.4)'; ctx.lineWidth = 4;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(z.area.x * baseGridSize, z.area.y * baseGridSize, z.area.w * baseGridSize, z.area.h * baseGridSize);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(255,152,0,1)';
+      ctx.lineWidth = 4;
       for (let i = -z.area.h * baseGridSize; i < z.area.w * baseGridSize + z.area.h * baseGridSize; i += 20) {
-        ctx.moveTo(z.area.x * baseGridSize + i, z.area.y * baseGridSize); ctx.lineTo(z.area.x * baseGridSize + i - z.area.h * baseGridSize, z.area.y * baseGridSize + z.area.h * baseGridSize);
+        ctx.moveTo(z.area.x * baseGridSize + i, z.area.y * baseGridSize);
+        ctx.lineTo(z.area.x * baseGridSize + i - z.area.h * baseGridSize, z.area.y * baseGridSize + z.area.h * baseGridSize);
       }
-      ctx.stroke(); ctx.restore();
+      ctx.stroke();
+      ctx.restore();
     }
+    else if (z.type === 'workbench') {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(z.area.x * baseGridSize, z.area.y * baseGridSize, z.area.w * baseGridSize, z.area.h * baseGridSize);
+      ctx.clip();
+
+      // 绘制竖直线（稀疏）
+      ctx.strokeStyle = 'rgba(33,150,243,0.6)';
+      ctx.lineWidth = 2;
+      for (let i = 1; i < z.area.w; i++) {
+        ctx.moveTo(z.area.x * baseGridSize + i * baseGridSize, z.area.y * baseGridSize);
+        ctx.lineTo(z.area.x * baseGridSize + i * baseGridSize, z.area.y * baseGridSize + z.area.h * baseGridSize);
+      }
+      // 绘制水平线（稀疏）
+      for (let j = 1; j < z.area.h; j++) {
+        ctx.moveTo(z.area.x * baseGridSize, z.area.y * baseGridSize + j * baseGridSize);
+        ctx.lineTo(z.area.x * baseGridSize + z.area.w * baseGridSize, z.area.y * baseGridSize + j * baseGridSize);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // 边框（更粗）
+      ctx.strokeStyle = 'rgba(33,150,243,1)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(z.area.x * baseGridSize, z.area.y * baseGridSize, z.area.w * baseGridSize, z.area.h * baseGridSize);
+    }
+    else if (z.type === 'obstacle') {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(z.area.x * baseGridSize, z.area.y * baseGridSize, z.area.w * baseGridSize, z.area.h * baseGridSize);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(33,150,243,0.5)';
+      ctx.lineWidth = 4;
+      // 绘制交叉线（X 图案）
+      for (let i = -z.area.h * baseGridSize; i < z.area.w * baseGridSize + z.area.h * baseGridSize; i += 25) {
+        ctx.moveTo(z.area.x * baseGridSize + i, z.area.y * baseGridSize);
+        ctx.lineTo(z.area.x * baseGridSize + i + z.area.h * baseGridSize, z.area.y * baseGridSize + z.area.h * baseGridSize);
+        ctx.moveTo(z.area.x * baseGridSize + i, z.area.y * baseGridSize + z.area.h * baseGridSize);
+        ctx.lineTo(z.area.x * baseGridSize + i + z.area.h * baseGridSize, z.area.y * baseGridSize);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    else if (z.type === 'workarea') {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(z.area.x * baseGridSize, z.area.y * baseGridSize, z.area.w * baseGridSize, z.area.h * baseGridSize);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(76,175,80,0.3)';
+      // 绘制点阵
+      const dotRadius = baseGridSize * 0.15;
+      for (let x = z.area.x; x < z.area.x + z.area.w; x += 0.5) {
+        for (let y = z.area.y; y < z.area.y + z.area.h; y += 0.5) {
+          ctx.beginPath();
+          ctx.arc(x * baseGridSize + baseGridSize / 2, y * baseGridSize + baseGridSize / 2, dotRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+      // 绘制边框
+      ctx.strokeStyle = 'rgba(76,175,80,1)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(z.area.x * baseGridSize, z.area.y * baseGridSize, z.area.w * baseGridSize, z.area.h * baseGridSize);
+    }
+    // 绘制 Zone 名称
+    const textX = z.area.x * baseGridSize + (z.area.w * baseGridSize) / 2;
+    const textY = z.area.y * baseGridSize + (z.area.h * baseGridSize) / 2;
+    ctx.fillStyle = '#FFF';
+    ctx.font = `bold ${baseGridSize * 0.35}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(z.name, textX, textY);
   });
 }
 
@@ -244,18 +417,51 @@ function initCanvas() {
 }
 
 function calculateLayout() {
-  const container = containerRef.value; if (!container) return;
+  const container = containerRef.value;
+  if (!container) return;
   const rect = container.getBoundingClientRect();
 
-  // 简单计算边界
-  let maxW = 20, maxH = 14;
-  // 这里可以根据 topology.value 动态计算 maxW/maxH
+  // 根据拓扑数据动态计算网格范围
+  let maxX = props.defaultGridWidth;
+  let maxY = props.defaultGridHeight;
 
-  view.value.gridWidth = maxW;
-  view.value.gridHeight = maxH;
-  view.value.scale = Math.min(rect.width / ((maxW + 2) * props.baseGridSize), rect.height / ((maxH + 2) * props.baseGridSize)) * 0.9;
-  const contentW = maxW * props.baseGridSize * view.value.scale; const contentH = maxH * props.baseGridSize * view.value.scale;
-  view.value.offsetX = (rect.width - contentW) / 2; view.value.offsetY = (rect.height - contentH) / 2;
+  // 检查机器的范围
+  Object.values(topology.value.machines).forEach(m => {
+    const [gx, gy] = m.location;
+    const [mw, mh] = m.size || [2, 2];
+    maxX = Math.max(maxX, gx + mw + 1);
+    maxY = Math.max(maxY, gy + mh + 1);
+  });
+
+  // 检查路由点的范围
+  Object.values(topology.value.waypoints).forEach(wp => {
+    const [gx, gy] = wp.location;
+    maxX = Math.max(maxX, gx + 1);
+    maxY = Math.max(maxY, gy + 1);
+  });
+
+  // 检查禁区的范围
+  topology.value.zones.forEach(z => {
+    maxX = Math.max(maxX, z.area.x + z.area.w + 1);
+    maxY = Math.max(maxY, z.area.y + z.area.h + 1);
+  });
+
+  // 留一些边距
+  maxX = Math.max(maxX + 1, 20);
+  maxY = Math.max(maxY + 1, 14);
+
+  view.value.gridWidth = maxX;
+  view.value.gridHeight = maxY;
+
+  view.value.scale = Math.min(
+    rect.width / ((maxX + 2) * props.baseGridSize),
+    rect.height / ((maxY + 2) * props.baseGridSize)
+  ) * 0.9;
+
+  const contentW = (maxX + 2) * props.baseGridSize * view.value.scale;
+  const contentH = (maxY + 2) * props.baseGridSize * view.value.scale;
+  view.value.offsetX = (rect.width - contentW) / 2;
+  view.value.offsetY = (rect.height - contentH) / 2;
 }
 
 function handleWheel(e) {
@@ -274,38 +480,7 @@ function handleMouseMove(e) { if (interaction.isDragging) { view.value.offsetX +
 function handleMouseUp() { interaction.isDragging = false; containerRef.value.style.cursor = 'default'; }
 </script>
 
+
 <style scoped>
-.factory-visualization {
-  width: 100%;
-  height: 100%;
-  background: #ECEFF1;
-  position: relative;
-  overflow: hidden;
-}
-
-/* --- 新增：悬浮头部样式 --- */
-.hud-header {
-  position: absolute;
-  top: 20px;
-  left: 20px;
-  right: 20px;
-  height: 60px;
-  z-index: 100;
-  /* 确保在 Canvas 之上 */
-  pointer-events: none;
-  /* 让鼠标事件穿透空白区域直达 Canvas */
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-
-/* 让插槽里的内容恢复鼠标交互 */
-.hud-header :deep(*) {
-  pointer-events: auto;
-}
-
-.canvas-wrapper {
-  width: 100%;
-  height: 100%;
-}
+@import './styles/FactoryVisualization.css';
 </style>

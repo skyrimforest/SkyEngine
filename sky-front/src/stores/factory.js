@@ -56,6 +56,69 @@ export const useFactoryStore = defineStore('factory', () => {
 
     const getFactories = () => factories.value
 
+    // ============ 1.5. 工厂配置管理 (Factory Configuration) ============
+    // 用户上传的工厂配置文件
+    const factoryConfigs = ref({})
+    // 当前选中的配置 ID
+    const currentConfigId = ref(null)
+
+    const currentConfig = computed(() => {
+        if (!currentConfigId.value) return null
+        return factoryConfigs.value[currentConfigId.value]
+    })
+
+    const currentTopologyConfig = computed(() => {
+        return currentConfig.value?.topology || null
+    })
+
+    const currentRenderConfig = computed(() => {
+        return currentConfig.value?.renderConfig || {
+            baseGridSize: 40,
+            gridWidth: 20,
+            gridHeight: 14,
+            colors: {}
+        }
+    })
+
+    /**
+     * 加载工厂配置文件
+     * @param {Object} config - 验证过的配置对象
+     */
+    function loadConfigFromFile(config) {
+        factoryConfigs.value[config.id] = config
+        currentConfigId.value = config.id
+        
+        // 可选：保存到 localStorage
+        localStorage.setItem('currentConfigId', config.id)
+    }
+
+    /**
+     * 切换当前使用的配置
+     */
+    function setCurrentConfig(configId) {
+        if (factoryConfigs.value[configId]) {
+            currentConfigId.value = configId
+            localStorage.setItem('currentConfigId', configId)
+        }
+    }
+
+    /**
+     * 获取所有已加载的配置
+     */
+    function getLoadedConfigs() {
+        return Object.values(factoryConfigs.value)
+    }
+
+    /**
+     * 删除一个配置
+     */
+    function deleteConfig(configId) {
+        delete factoryConfigs.value[configId]
+        if (currentConfigId.value === configId) {
+            currentConfigId.value = null
+        }
+    }
+
     // ============ 2. 核心动画状态 (Animation State) ============
 
     // 统一的数据源：历史帧队列
@@ -180,23 +243,36 @@ export const useFactoryStore = defineStore('factory', () => {
     }
 
     return {
-        // State
+        // State - Factories & Configs
         factories,
         selectedFactoryId,
+        factoryConfigs,
+        currentConfigId,
+
+        // State - Animation
         historyBuffer, // 统一使用这个作为数据源
         commandQueue,  // 用于 UI 判断模式
         currentIndex,
         isPlaying,
         playbackSpeed,
 
-        // Getters
+        // Getters - Factories & Configs
         currentFactory,
+        currentConfig,
+        currentTopologyConfig,
+        currentRenderConfig,
         totalSteps,
         currentState,
         getFactories,
+        getLoadedConfigs,
 
-        // Actions
+        // Actions - Factories & Configs
         setCurrentFactory,
+        loadConfigFromFile,
+        setCurrentConfig,
+        deleteConfig,
+
+        // Actions - Animation
         reset,
         pushSnapshot, // [New] 核心推送接口
         loadData,
