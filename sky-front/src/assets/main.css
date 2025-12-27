@@ -1,0 +1,43 @@
+@import './base.css';
+
+/* 1. 确保 html 和 body 占满屏幕且无边距 */
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden; /* 防止出现滚动条 */
+}
+
+/* 2. 修复 #app，去掉最大宽度限制和内边距 */
+#app {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0; /* 这里的 padding 0 很重要 */
+  max-width: none; /* 【关键】去掉 1280px 的限制，允许全屏 */
+  
+  /* 确保 #app 是一个块级容器，方便你的 Canvas 撑满 */
+  display: block; 
+  font-weight: normal;
+}
+
+/* 3. 保留链接样式 (可选，不影响布局) */
+a,
+.green {
+  text-decoration: none;
+  color: hsla(160, 100%, 37%, 1);
+  transition: 0.4s;
+  padding: 3px;
+}
+
+@media (hover: hover) {
+  a:hover {
+    background-color: hsla(160, 100%, 37%, 0.2);
+  }
+}
+
+/* 4. 【重要】删除了原有的 @media (min-width: 1024px) */
+/* 原来的那个 media query 是导致黑边和居中的罪魁祸首，
+   因为你要做全屏应用，不需要在大屏下改变布局方式，
+   所以直接删除了那一段。 */
