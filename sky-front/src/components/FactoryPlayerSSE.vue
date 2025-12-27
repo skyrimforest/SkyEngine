@@ -2,11 +2,11 @@
   <div class="layout-container">
 
     <div class="main-content">
-      <div class="panel-area">
+      <div v-if="!hideControlPanel" class="panel-area">
         <ControlPanel />
       </div>
 
-      <div class="vis-area">
+      <div class="vis-area" :class="{ 'full-width': hideControlPanel }">
         <FactoryVisualization :static-config="topologyConfig" :baseGridSize="40">
           <template #header>
             <div class="floating-toolbar">
@@ -17,6 +17,9 @@
               </div>
 
               <div class="toolbar-right">
+                <button v-if="onLoadData" @click="onLoadData" class="glass-btn" title="加载测试数据">
+                  📂 加载数据
+                </button>
                 <button @click="loadSafetyInspection" class="glass-btn"
                   :class="{ active: currentScenario === 'safety' }">
                   📂 加载安全巡检案例
@@ -35,6 +38,17 @@ import { ref, onMounted } from 'vue';
 import { useFactoryStore } from '@/stores/factory';
 import ControlPanel from './ControlPanel.vue';
 import FactoryVisualization from './FactoryVisualization.vue';
+
+const props = defineProps({
+  hideControlPanel: {
+    type: Boolean,
+    default: false
+  },
+  onLoadData: {
+    type: Function,
+    default: null
+  }
+});
 
 const store = useFactoryStore();
 const currentScenario = ref('');
@@ -136,6 +150,10 @@ onMounted(() => {
   flex: 1;
   position: relative;
   background: #ECEFF1;
+}
+
+.vis-area.full-width {
+  width: 100%;
 }
 
 /* --- 新增：玻璃拟态工具栏样式 --- */

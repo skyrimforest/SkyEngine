@@ -72,7 +72,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, defineAsyncComponent } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import FactoryPlayerSSE from '@/components/FactoryPlayerSSE.vue'
@@ -92,28 +92,23 @@ const currentFactory = computed(() => factories.value.find(f => f.id === current
 const enterFactory = (factoryId) => {
   currentFactoryId.value = factoryId
   factoryStore.setCurrentFactory(factoryId)
+  isInFactory.value = true
   
-  // 模拟加载感
+  // 快速切换，减少卡顿
   const factory = factories.value.find(f => f.id === factoryId)
   if (factory) {
     ElMessage.success({
-      message: `正在连接至: ${factory.name}`,
+      message: `已连接: ${factory.name}`,
       type: 'success',
       duration: 1500
     })
   }
-  
-  setTimeout(() => {
-    isInFactory.value = true
-  }, 400)
 }
 
 // 返回选择列表
 const backToSelector = () => {
   isInFactory.value = false
-  setTimeout(() => {
-     currentFactoryId.value = null
-  }, 300)
+  currentFactoryId.value = null
 }
 
 // 返回主页 (Router)
@@ -123,8 +118,15 @@ const backToHome = () => {
 
 const currentFactoryComponent = computed(() => {
   if (!currentFactory.value) return null
-  // 使用统一的 FactoryPlayerSSE 组件
-  return FactoryPlayerSSE
+  // 根据工厂类型使用不同的管理组件
+  const factoryId = currentFactory.value.id
+  
+  // 导入工厂管理组件
+  if (factoryId === 'grid_factory') {
+    return defineAsyncComponent(() => import('@/views/factory/GridFactoryManage.vue'))
+  } else {
+    return defineAsyncComponent(() => import('@/views/factory/FactoryManage.vue'))
+  }
 })
 </script>
 
@@ -141,7 +143,7 @@ const currentFactoryComponent = computed(() => {
   font-family: 'Inter', -apple-system, sans-serif;
   
   /* 背景：与主页一致的深蓝科技背景 */
-  background-image: url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop');
+  background-image: url('https://images.unsplash.com/photo-1647427060118-4911c9821b82?q=80&w=2070&auto=format&fit=crop');
   background-size: cover;
   background-position: center;
 }

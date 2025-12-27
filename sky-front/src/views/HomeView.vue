@@ -36,7 +36,7 @@
             </div>
             <h2>系统状态</h2>
             <p class="en-text">System Status</p>
-            
+
             <div class="status-list">
               <div class="status-item">
                 <span class="label">当前版本</span>
@@ -54,7 +54,7 @@
           </div>
         </div>
       </div>
-      
+
       <div class="footer">
         &copy; 2025 TianGong Industrial. All rights reserved.
       </div>
@@ -86,7 +86,7 @@ const navigateToFactory = () => {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   /* 背景图：深邃的科技/工业背景 */
-  background-image: url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop');
+  background-image: url('https://images.unsplash.com/photo-1647427060118-4911c9821b82?q=80&w=2070&auto=format&fit=crop');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -100,13 +100,18 @@ const navigateToFactory = () => {
   width: 100%;
   height: 100%;
   /* 深蓝到黑色的渐变，营造科技感 */
-  background: radial-gradient(circle at center, rgba(15, 23, 42, 0.6) 0%, rgba(2, 6, 23, 0.9) 100%);
+  /* 使用深蓝偏黑的渐变，透明度调高到 0.85 左右 */
+  background: radial-gradient(circle at center, rgba(15, 23, 42, 0.75) 0%, rgba(2, 6, 23, 0.9) 100%);
+  backdrop-filter: blur(3px);
+  /* 稍微加一点模糊，让机械细节不要太抢眼 */
   z-index: 1;
 }
 
+
 .home-container {
   position: relative;
-  z-index: 2; /* 确保内容在遮罩之上 */
+  z-index: 2;
+  /* 确保内容在遮罩之上 */
   width: 100%;
   max-width: 1000px;
   display: flex;
@@ -159,7 +164,7 @@ const navigateToFactory = () => {
     letter-spacing: 4px;
     text-transform: uppercase;
   }
-  
+
   .deco-line {
     width: 60px;
     height: 3px;
@@ -182,12 +187,14 @@ const navigateToFactory = () => {
 /* 卡片通用样式 - 磨砂玻璃 */
 .card {
   position: relative;
-  background: rgba(30, 41, 59, 0.6); /* 深蓝半透明 */
+  background: rgba(30, 41, 59, 0.6);
+  /* 深蓝半透明 */
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 24px;
-  padding: 2px; /* 给渐变边框留位置 */
+  padding: 2px;
+  /* 给渐变边框留位置 */
   overflow: hidden;
   transition: all 0.4s ease;
   animation: slideUp 0.8s ease-out 0.2s both;
@@ -343,8 +350,13 @@ const navigateToFactory = () => {
     font-size: 14px;
     font-weight: 600;
 
-    &.success { color: #4ade80; }
-    &.warning { color: #fbbf24; }
+    &.success {
+      color: #4ade80;
+    }
+
+    &.warning {
+      color: #fbbf24;
+    }
   }
 }
 
@@ -357,17 +369,36 @@ const navigateToFactory = () => {
 
 /* 动画关键帧 */
 @keyframes slideDown {
-  from { opacity: 0; transform: translateY(-30px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(30px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 </style>
