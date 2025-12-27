@@ -93,9 +93,6 @@ import { ref, computed } from 'vue'
 import { useFactoryStore } from '@/stores/factory'
 import FactoryPlayerSSE from '@/components/FactoryPlayerSSE.vue'
 import ControlPanel from '@/components/ControlPanel.vue'
-import ConfigPanel from '@/components/ConfigPanel.vue'
-import MetricsPanel from '@/components/MetricsPanel.vue'
-import EventPanel from '@/components/EventPanel.vue'
 import RightSidePanel from '@/components/RightSidePanel.vue'
 
 const store = useFactoryStore()

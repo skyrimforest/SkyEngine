@@ -1,160 +1,73 @@
 <template>
   <div class="factory-manage-container">
-    <!-- 左侧：控制面板 -->
     <div class="left-panel">
       <ControlPanel />
     </div>
 
-    <!-- 中间：工厂可视化 -->
     <div class="middle-panel">
-      <FactoryPlayerSSE :hide-control-panel="true" :on-load-data="loadTestData" />
+      <FactoryPlayerSSE :hide-control-panel="true" />
+
+      <div class="floating-toolbar-wrapper">
+        <div class="floating-toolbar">
+          <div class="toolbar-left">
+            <span class="toolbar-title">🏭 仿真工作台</span>
+            <span class="divider">|</span>
+            <span class="toolbar-label">状态: {{ isRunningTest ? '测试运行中...' : '就绪' }}</span>
+          </div>
+          <div class="toolbar-right">
+            <button 
+              @click="handleRunFullTest" 
+              class="glass-btn primary" 
+              :disabled="isRunningTest" 
+              title="运行全量状态快照"
+            >
+              🚀 全系统集成测试
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <!-- 右侧：打包面板 -->
-    <RightSidePanel
-      ref="rightPanelRef"
-      config-panel-title="配置选项"
-      :playback-speed="playbackSpeed"
-      :lerp-factor="lerpFactor"
-      :show-paths="showPaths"
-      :show-grid="showGrid"
-      :show-labels="showLabels"
-      :show-status="showStatus"
-      @update:playback-speed="playbackSpeed = $event"
-      @update:lerp-factor="lerpFactor = $event"
-      @update:show-paths="showPaths = $event"
-      @update:show-grid="showGrid = $event"
-      @update:show-labels="showLabels = $event"
-      @update:show-status="showStatus = $event"
-      metrics-panel-title="关键指标"
-      :metrics="metricsData"
-      :show-chart="true"
-      :chart-data="chartData"
-      event-panel-title="📋 系统事件"
+    <RightSidePanel 
+      config-panel-title="⚙️ 仿真配置" 
+      :show-chart="true" 
+      event-panel-title="📋 系统日志" 
     />
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, onUnmounted } from 'vue'
 import { useFactoryStore } from '@/stores/factory'
+import { useMonitorStore } from '@/stores/monitor'
+// 引入刚才写的测试脚本
+import { runFullSystemTest } from '@/scenarios/fullSystemTest'
+
 import FactoryPlayerSSE from '@/components/FactoryPlayerSSE.vue'
 import ControlPanel from '@/components/ControlPanel.vue'
-import ConfigPanel from '@/components/ConfigPanel.vue'
-import MetricsPanel from '@/components/MetricsPanel.vue'
-import EventPanel from '@/components/EventPanel.vue'
 import RightSidePanel from '@/components/RightSidePanel.vue'
 
 const store = useFactoryStore()
-const rightPanelRef = ref(null)
+const monitorStore = useMonitorStore()
 
-// 加载测试数据
-const loadTestData = () => {
-  const testCase = [
-    { x: 5, y: 2, label: "初始上货", wait: 1000 },
-    { x: 8, y: 4, label: "T1 顶部供料", wait: 800 },
-    { x: 7, y: 6, label: "T1 左上工位", wait: 800 },
-    { x: 7, y: 9, label: "T1 左下工位", wait: 800 },
-    { x: 13, y: 9, label: "T2 左下工位", wait: 800 },
-    { x: 14, y: 4, label: "T2 顶部供料", wait: 1000 },
-    { x: 5, y: 2, label: "返回上货点", wait: 0 }
-  ]
-  store.loadCommandQueue(testCase)
-  if (rightPanelRef.value?.eventPanelRef?.value) {
-    rightPanelRef.value.eventPanelRef.value.addEvent('数据已加载', '已加载默认测试用例', 'success')
-  }
+const isRunningTest = ref(false)
+let stopTest = null // 用来存储停止函数
+
+const handleRunFullTest = () => {
+  if (isRunningTest.value) return;
+
+  isRunningTest.value = true;
+
+  // 开始运行脚本
+  stopTest = runFullSystemTest(store, monitorStore, () => {
+    isRunningTest.value = false;
+    stopTest = null;
+  });
 }
 
-// 配置状态
-const playbackSpeed = ref(1000)
-const lerpFactor = ref(0.15)
-const showPaths = ref(true)
-const showGrid = ref(true)
-const showLabels = ref(true)
-const showStatus = ref(true)
-
-// 计算关键指标
-const metricsData = computed(() => {
-  const state = store.currentState || {}
-  const gridState = state.grid_state || {}
-  const machines = state.machines || []
-  
-  const activeAGVs = gridState.is_active?.filter(Boolean).length || 0
-  const totalAGVs = gridState.positions_xy?.length || 1
-  const machineList = Array.isArray(machines) ? machines : Object.values(machines)
-  const workingMachines = machineList.filter(m => m.status === 'WORKING').length
-  const totalMachines = machineList.length || 1
-  const brokenMachines = machineList.filter(m => m.status === 'BROKEN').length
-  const activeTasks = state.active_transfers?.length || 0
-  
-  const efficiency = Math.round(
-    ((activeAGVs / totalAGVs) * 0.6 + (workingMachines / totalMachines) * 0.4) * 100
-  )
-  
-  const utilization = Math.round((workingMachines / totalMachines) * 100)
-  
-  return {
-    efficiency: {
-      icon: '⚡',
-      label: '系统效率',
-      value: efficiency + '%',
-      type: 'primary'
-    },
-    utilization: {
-      icon: '📈',
-      label: '设备利用率',
-      value: utilization + '%',
-      type: 'success'
-    },
-    throughput: {
-      icon: '🚀',
-      label: '任务吞吐量',
-      value: activeTasks,
-      type: 'info'
-    },
-    agvStatus: {
-      icon: '🚛',
-      label: '活跃AGV',
-      value: `${activeAGVs}/${totalAGVs}`,
-      detail: '活跃设备',
-      type: 'info'
-    },
-    idleRate: {
-      icon: '💤',
-      label: 'AGV闲置率',
-      value: Math.round(((totalAGVs - activeAGVs) / totalAGVs) * 100) + '%',
-      type: 'warning'
-    },
-    errorRate: {
-      icon: '⚠️',
-      label: '故障率',
-      value: totalMachines > 0 ? Math.round((brokenMachines / totalMachines) * 100) + '%' : '0%',
-      type: 'danger'
-    }
-  }
-})
-
-// 图表数据
-const chartData = computed(() => {
-  const state = store.currentState || {}
-  const gridState = state.grid_state || {}
-  const machines = state.machines || []
-  
-  const activeAGVs = gridState.is_active?.filter(Boolean).length || 0
-  const totalAGVs = gridState.positions_xy?.length || 1
-  const machineList = Array.isArray(machines) ? machines : Object.values(machines)
-  const workingMachines = machineList.filter(m => m.status === 'WORKING').length
-  const totalMachines = machineList.length || 1
-  
-  const agvUtilization = Math.round((activeAGVs / totalAGVs) * 100)
-  const machineUtilization = Math.round((workingMachines / totalMachines) * 100)
-  const systemHealth = 100 - Math.round((machineList.filter(m => m.status === 'BROKEN').length / totalMachines) * 100)
-  
-  return [
-    { label: '系统效率', value: Math.round((agvUtilization * 0.6 + machineUtilization * 0.4)), color: 'linear-gradient(90deg, #667eea, #764ba2)' },
-    { label: '设备利用率', value: machineUtilization, color: 'linear-gradient(90deg, #4CAF50, #81C784)' },
-    { label: '系统健康度', value: systemHealth, color: 'linear-gradient(90deg, #2196F3, #64B5F6)' }
-  ]
+onUnmounted(() => {
+  // 页面销毁时，如果还在跑测试，强制停止
+  if (stopTest) stopTest();
 })
 </script>
 
@@ -174,7 +87,8 @@ const chartData = computed(() => {
   width: 280px;
   flex-shrink: 0;
   height: 100%;
-  overflow-y: auto;
+  /* 关键：防止左侧面板本身产生滚动条，而是让内部的 ControlPanel 处理滚动 */
+  overflow: hidden; 
 }
 
 /* 中间：工厂可视化 */
@@ -185,28 +99,94 @@ const chartData = computed(() => {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   height: 100%;
   overflow: hidden;
+  position: relative; /* 确保 absolute 子元素相对于此定位 */
 }
 
-/* 滚动条美化 */
-.left-panel::-webkit-scrollbar {
-  width: 8px;
+/* 浮动工具栏容器 */
+.floating-toolbar-wrapper {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  right: 20px;
+  z-index: 100; /* 确保在 Canvas 之上 */
+  pointer-events: none; /* 让点击穿透，不挡住下方 Canvas 的拖拽 */
 }
 
-.left-panel::-webkit-scrollbar-track {
-  background: transparent;
-  margin: 4px 0;
+/* 浮动工具栏本体 */
+.floating-toolbar {
+  pointer-events: auto; /* 恢复工具栏内部按钮的点击 */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  border-radius: 16px;
+  transition: all 0.3s ease;
 }
 
-.left-panel::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
-  border-radius: 4px;
-  border: 2px solid transparent;
-  background-clip: content-box;
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.left-panel::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #5568d3 0%, #6a3f8f 100%);
-  background-clip: content-box;
+.toolbar-title {
+  font-weight: 800;
+  color: #2c3e50;
+  font-size: 16px;
+}
+
+.divider {
+  color: #ccc;
+  font-size: 14px;
+}
+
+.toolbar-label {
+  font-size: 13px;
+  color: #666;
+  font-weight: 500;
+}
+
+/* 玻璃拟态按钮 */
+.glass-btn {
+  padding: 8px 16px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: white;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  color: #555;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.glass-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.glass-btn.primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.glass-btn.primary:hover:not(:disabled) {
+  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.5);
+}
+
+.glass-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: #ccc;
+  box-shadow: none;
+  transform: none;
 }
 </style>
-

@@ -96,7 +96,7 @@
 
     <div class="panel-footer">
       <p>Factory Visualization System</p>
-      <p class="version">v1.0.0</p>
+      <p class="version">v2.0.1 LTS</p>
     </div>
   </div>
 </template>
@@ -344,8 +344,8 @@ const animationMode = computed(() =>
 
 /* 页脚 */
 .panel-footer {
-  padding: 16px;
-  margin-top: auto;
+  padding: 4px;
+  /* margin-top: auto; */
   text-align: center;
   border-top: 1px solid #e8e8e8;
   background: #f9f9f9;

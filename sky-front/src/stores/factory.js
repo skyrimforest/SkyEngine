@@ -1,12 +1,14 @@
+
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 
 /**
- * 工厂管理和动画状态
- * 整合了工厂列表管理和工厂仿真动画播放功能
+ * 工厂管理和动画状态 (Unified Store)
+ * 核心设计：所有动画帧都存储在 historyBuffer 中，无论是离线加载还是实时推送
  */
 export const useFactoryStore = defineStore('factory', () => {
-    // ============ 工厂列表管理 (Factory Management) ============
+
+    // ============ 1. 工厂列表管理 (无需改动) ============
     // 工厂列表
     const factories = ref([
         {
@@ -39,15 +41,11 @@ export const useFactoryStore = defineStore('factory', () => {
         },
     ])
 
-    // 当前选中的工厂ID
+
     const selectedFactoryId = ref(localStorage.getItem('selectedFactoryId') || 'packet_factory')
 
-    // 当前工厂信息
-    const currentFactory = computed(() => {
-        return factories.value.find(f => f.id === selectedFactoryId.value)
-    })
+    const currentFactory = computed(() => factories.value.find(f => f.id === selectedFactoryId.value))
 
-    // 设置当前工厂
     const setCurrentFactory = (factoryId) => {
         const factory = factories.value.find(f => f.id === factoryId)
         if (factory) {
@@ -56,136 +54,155 @@ export const useFactoryStore = defineStore('factory', () => {
         }
     }
 
-    // 获取工厂列表
-    const getFactories = () => {
-        return factories.value
-    }
+    const getFactories = () => factories.value
 
-    // ============ 工厂仿真动画状态 (Factory Animation State) ============
-    // 核心数据源：存储完整的状态序列
-    const historyData = ref([])
-    // 当前时间步索引
+    // ============ 2. 核心动画状态 (Animation State) ============
+
+    // 统一的数据源：历史帧队列
+    const historyBuffer = ref([])
+
+    // 辅助状态：是否处于“命令模式”（用于 ControlPanel 判断是否显示“脚本运行中”）
+    const commandQueue = ref([])
+
     const currentIndex = ref(0)
-    // 是否正在播放
     const isPlaying = ref(false)
-    // 播放速度 (毫秒/步)
     const playbackSpeed = ref(1000)
 
-    // 总步数 (给进度条用)
-    const totalSteps = computed(() => historyData.value.length)
+    // 计算属性：总步数
+    const totalSteps = computed(() => historyBuffer.value.length)
 
-    // 当前帧的详细状态数据 (给画布渲染用)
+    // 计算属性：当前帧状态 (UI 渲染源头)
     const currentState = computed(() => {
-        if (historyData.value.length === 0) return {}
-        // 确保索引不越界
-        const index = Math.min(currentIndex.value, historyData.value.length - 1)
-        return historyData.value[index] || {}
-    })
-
-    // ============ 动画播放方法 (Animation Actions) ============
-
-    // 1. 加载完整的历史数据 (通常用于回放录像)
-    // data 格式: Array<FactoryState>
-    function loadData(data) {
-        isPlaying.value = false
-        historyData.value = data
-        currentIndex.value = 0
-    }
-
-    // 2. 加载命令队列 (用于安全巡检等仿真案例)
-    // queue 格式: Array<{ x, y, label, wait? }>
-    function loadCommandQueue(queue) {
-        isPlaying.value = false
-
-        if (!queue || queue.length === 0) {
-            historyData.value = []
-            return
+        // 安全回退：如果 Buffer 为空，返回默认空对象
+        if (historyBuffer.value.length === 0) {
+            return {
+                env_timeline: '0',
+                grid_state: { positions_xy: [], is_active: [] },
+                machines: {},
+                active_transfers: []
+            }
         }
 
-        // 转换逻辑：将每个 Step 包装成一个标准的 FactoryState
-        const convertedHistory = queue.map((step, index) => {
-            return {
-                env_timeline: index + 1,
-                label: step.label || `Step ${index + 1}`,
-                grid_state: {
-                    positions_xy: [[step.x, step.y]],
-                    is_active: [true]
-                },
-                machines: [],
-                active_transfers: [],
-                _meta: { wait: step.wait || 0 }
-            }
-        })
+        // 确保索引合法
+        const idx = Math.min(currentIndex.value, historyBuffer.value.length - 1)
+        return historyBuffer.value[idx]
+    })
 
-        historyData.value = convertedHistory
+    // ============ 3. 动作方法 (Actions) ============
+
+    /**
+     * 重置所有状态
+     */
+    function reset() {
+        isPlaying.value = false
+        currentIndex.value = 0
+        historyBuffer.value = [] // 清空数据源
+        commandQueue.value = []  // 清空命令标记
+    }
+
+    /**
+     * [核心] 向 Buffer 尾部追加一帧数据 (Push)
+     * 适用于：SSE 实时推送、runFullSystemTest 脚本驱动
+     */
+    function pushSnapshot(snapshot) {
+        // 1. 数据清洗与规范化
+        const frame = {
+            env_timeline: snapshot.timestamp || `T+${historyBuffer.value.length}`,
+            grid_state: snapshot.grid_state || { positions_xy: [], is_active: [] },
+            machines: snapshot.machines || {},
+            active_transfers: snapshot.active_transfers || [],
+            _meta: { wait: 0 } // 可选元数据
+        }
+
+        // 2. 入队
+        historyBuffer.value.push(frame)
+
+        // 3. 自动跟进 (Live Mode 逻辑)
+        // 如果当前正处于最新帧（或者正在播放中），则自动跳到新的一帧
+        // 这样用户在查看历史数据时不会被强制打断
+        if (isPlaying.value || currentIndex.value >= historyBuffer.value.length - 2) {
+            currentIndex.value = historyBuffer.value.length - 1
+        }
+    }
+
+    /**
+     * 加载完整历史数据 (离线回放模式)
+     * 直接替换整个 Buffer
+     */
+    function loadData(data) {
+        reset()
+        historyBuffer.value = data
         currentIndex.value = 0
     }
 
-    // 切换播放/暂停
-    function togglePlay() {
-        if (historyData.value.length === 0) return
+    /**
+     * 加载命令队列 (测试模式标记)
+     * 注意：这里只是标记“我们将要运行这些命令”，实际的数据生成由 runFullSystemTest.js 驱动 pushSnapshot 完成
+     */
+    function loadCommandQueue(queue) {
+        reset()
+        commandQueue.value = queue // 仅用于 UI 显示总进度或当前模式
+        // 实际数据不在这里生成，而是等待 pushSnapshot
+    }
 
-        // 如果已经在最后一步，点击播放则重置到开始
+    // 切换播放
+    function togglePlay() {
+        if (historyBuffer.value.length === 0) return
+
+        // 如果已到末尾，点击播放则重头开始
         if (!isPlaying.value && currentIndex.value >= totalSteps.value - 1) {
             currentIndex.value = 0
         }
         isPlaying.value = !isPlaying.value
     }
 
-    // 设置当前索引 (用于拖拽滑块)
-    function setIndex(index) {
-        let val = parseInt(index)
-        if (isNaN(val)) val = 0
-        if (val < 0) val = 0
-        if (val >= totalSteps.value) val = totalSteps.value - 1
-        currentIndex.value = val
+    // 手动拖动进度条
+    function setIndex(val) {
+        let index = parseInt(val)
+        if (isNaN(index)) index = 0
+        if (index < 0) index = 0
+        if (index >= historyBuffer.value.length) index = historyBuffer.value.length - 1
+
+        currentIndex.value = index
     }
 
-    // 前进一帧 (由 Visualization 组件在动画循环中调用)
-    // 返回值: true = 成功进入下一帧; false = 已结束或暂停
+    // 动画循环步进 (给 FactoryPlayerSSE 内部 requestAnimationFrame 用)
     function nextStep() {
-        // 如果暂停了，不再推进
         if (!isPlaying.value) return false
 
         if (currentIndex.value < totalSteps.value - 1) {
             currentIndex.value++
             return true
         } else {
-            isPlaying.value = false // 播放结束
+            isPlaying.value = false
             return false
         }
     }
 
-    // 重置
-    function reset() {
-        isPlaying.value = false
-        currentIndex.value = 0
-    }
-
     return {
-        // Factory Management
+        // State
         factories,
         selectedFactoryId,
-        currentFactory,
-        setCurrentFactory,
-        getFactories,
-
-        // Animation State
-        historyData,
+        historyBuffer, // 统一使用这个作为数据源
+        commandQueue,  // 用于 UI 判断模式
         currentIndex,
         isPlaying,
         playbackSpeed,
 
-        // Animation Computed
+        // Getters
+        currentFactory,
         totalSteps,
         currentState,
+        getFactories,
 
-        // Animation Actions
+        // Actions
+        setCurrentFactory,
+        reset,
+        pushSnapshot, // [New] 核心推送接口
         loadData,
         loadCommandQueue,
         togglePlay,
         setIndex,
-        nextStep,
-        reset
+        nextStep
     }
 })
