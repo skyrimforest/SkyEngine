@@ -86,13 +86,15 @@ class BaseMetricsMonitor(Wrapper):
         file_path = os.path.join(step_dir, metrics_filename)
         
         try:
+            # 记录 self.get_metrics() 的返回值而不是直接记录 self.metrics
+            metrics_to_save = self.get_metrics()
             with open(file_path, "w", encoding="utf-8") as f:
-                json.dump(self.metrics, f, ensure_ascii=False, indent=2)
+                json.dump(metrics_to_save, f, ensure_ascii=False, indent=2)
             
             # 记录到历史（用于最终保存）
             self._step_metrics_history.append({
                 "step": step_num,
-                "metrics": self.metrics.copy()
+                "metrics": metrics_to_save
             })
             
             return file_path

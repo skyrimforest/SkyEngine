@@ -35,7 +35,7 @@ AVAILABLE_MONITORS = [
     "job_load_monitor_new",  # 作业负载监视器
     "job_time_monitor_new",  # 作业时间监视器
     "map_heat_monitor",  # 地图热力监视器
-] 
+]
 
 
 def example_1_basic_environment_run():
@@ -55,9 +55,11 @@ def example_1_basic_environment_run():
 
         # 选择要应用的Monitor列表
         monitors_to_apply = [
-            "agv_metrics_monitor",
-            "congestion_heatmap_monitor",
-            "job_due_monitor",
+            "agv_metrics_monitor",  # AGV指标监视器
+            "job_due_monitor",  # 作业期限监视器
+            "job_load_monitor_new",  # 作业负载监视器
+            "job_time_monitor_new",  # 作业时间监视器
+            "map_heat_monitor",  # 地图热力监视器
         ]
 
         # 创建并应用Monitor
@@ -79,9 +81,23 @@ def example_1_basic_environment_run():
             obs, rewards, terminations, truncations, infos = env.step(actions)
             step_count += 1
 
-            if all(terminations) or all(truncations):
-                print(f"  ✓ 环境在第 {step} 步结束")
+            # --- 修复代码开始 ---
+            # 1. 获取底层环境以检查任务状态
+            real_env = env.unwrapped
+            
+            # 2. 判断任务是否全部完成
+            if hasattr(real_env, 'job_all_done') and real_env.job_all_done():
+                print(f"  ✓ 所有作业完成，在第 {step} 步结束")
                 break
+                
+            # 3. 仅当确实超时才通过 truncations 退出
+            if all(truncations):
+                print(f"  ✓ 环境超时")
+                break
+                
+            # ❌ 移除了 if all(terminations): break
+            # 因为 AGV 在等红灯或等货时也会 terminated，这不代表实验结束
+            # --- 修复代码结束 ---
 
         print(f"  ✓ 执行了 {step_count} 步")
         print("  ✓ 环境运行完成！\n")
@@ -130,8 +146,20 @@ def example_2_single_monitor_detailed():
                 metrics = env.get_step_metrics()
                 metrics_history.append(metrics)
 
-            if all(terminations) or all(truncations):
+            # --- 修复代码开始 ---
+            # 1. 获取底层环境以检查任务状态
+            real_env = env.unwrapped
+            
+            # 2. 判断任务是否全部完成
+            if hasattr(real_env, 'job_all_done') and real_env.job_all_done():
+                print(f"  ✓ 所有作业完成，在第 {step} 步结束")
                 break
+                
+            # 3. 仅当确实超时才通过 truncations 退出
+            if all(truncations):
+                print(f"  ✓ 环境超时")
+                break
+            # --- 修复代码结束 ---
 
         # 获取总体指标
         overall_metrics = env.get_metrics() if hasattr(env, "get_metrics") else {}
@@ -193,9 +221,20 @@ def example_3_multiple_monitors():
             if (step + 1) % 10 == 0:
                 print(f"      - 执行了 {step + 1} 步")
 
-            if all(terminations) or all(truncations):
-                print(f"  ✓ 环境在第 {step} 步结束")
+            # --- 修复代码开始 ---
+            # 1. 获取底层环境以检查任务状态
+            real_env = env.unwrapped
+            
+            # 2. 判断任务是否全部完成
+            if hasattr(real_env, 'job_all_done') and real_env.job_all_done():
+                print(f"  ✓ 所有作业完成，在第 {step} 步结束")
                 break
+                
+            # 3. 仅当确实超时才通过 truncations 退出
+            if all(truncations):
+                print(f"  ✓ 环境超时")
+                break
+            # --- 修复代码结束 ---
 
         print("  ✓ 多Monitor同时运行完成！\n")
 
@@ -248,8 +287,20 @@ def example_4_sequential_monitor_test():
                     obs, rewards, terminations, truncations, infos = env.step(actions)
                     step_count += 1
 
-                    if all(terminations) or all(truncations):
+                    # --- 修复代码开始 ---
+                    # 1. 获取底层环境以检查任务状态
+                    real_env = env.unwrapped
+                    
+                    # 2. 判断任务是否全部完成
+                    if hasattr(real_env, 'job_all_done') and real_env.job_all_done():
+                        print(f"  ✓ 所有作业完成，在第 {step} 步结束")
                         break
+                        
+                    # 3. 仅当确实超时才通过 truncations 退出
+                    if all(truncations):
+                        print(f"  ✓ 环境超时")
+                        break
+                    # --- 修复代码结束 ---
 
                 results[monitor_name] = {"status": "✅ 成功", "steps": step_count}
 
@@ -326,9 +377,20 @@ def example_5_long_run_with_analysis():
                 progress = (step + 1) / total_steps * 100
                 print(f"      - 进度: {progress:.0f}% ({step + 1}/{total_steps})")
 
-            if all(terminations) or all(truncations):
-                print(f"  ✓ 环境在第 {step + 1} 步结束")
+            # --- 修复代码开始 ---
+            # 1. 获取底层环境以检查任务状态
+            real_env = env.unwrapped
+            
+            # 2. 判断任务是否全部完成
+            if hasattr(real_env, 'job_all_done') and real_env.job_all_done():
+                print(f"  ✓ 所有作业完成，在第 {step} 步结束")
                 break
+                
+            # 3. 仅当确实超时才通过 truncations 退出
+            if all(truncations):
+                print(f"  ✓ 环境超时")
+                break
+            # --- 修复代码结束 ---
 
         print(f"  ✓ 长时间运行完成，收集 {len(step_data)} 个数据点！")
         print("  ✓ 可进行绘图分析\n")
@@ -381,8 +443,20 @@ def example_6_monitor_comparison():
                     obs, rewards, terminations, truncations, infos = env.step(actions)
                     step_count += 1
 
-                    if all(terminations) or all(truncations):
+                    # --- 修复代码开始 ---
+                    # 1. 获取底层环境以检查任务状态
+                    real_env = env.unwrapped
+                    
+                    # 2. 判断任务是否全部完成
+                    if hasattr(real_env, 'job_all_done') and real_env.job_all_done():
+                        print(f"  ✓ 所有作业完成，在第 {step} 步结束")
                         break
+                        
+                    # 3. 仅当确实超时才通过 truncations 退出
+                    if all(truncations):
+                        print(f"  ✓ 环境超时")
+                        break
+                    # --- 修复代码结束 ---
 
                 group_results[group_name] = {
                     "status": "✅ 成功",
@@ -463,8 +537,20 @@ def example_7_custom_config_test():
             if (step + 1) % 10 == 0:
                 print(f"      - 执行了 {step + 1} 步")
 
-            if all(terminations) or all(truncations):
+            # --- 修复代码开始 ---
+            # 1. 获取底层环境以检查任务状态
+            real_env = env.unwrapped
+            
+            # 2. 判断任务是否全部完成
+            if hasattr(real_env, 'job_all_done') and real_env.job_all_done():
+                print(f"  ✓ 所有作业完成，在第 {step} 步结束")
                 break
+                
+            # 3. 仅当确实超时才通过 truncations 退出
+            if all(truncations):
+                print(f"  ✓ 环境超时")
+                break
+            # --- 修复代码结束 ---
 
         print("  ✓ 自定义配置测试完成！\n")
 
@@ -512,8 +598,20 @@ def example_8_plot_analysis():
             if (step + 1) % 20 == 0:
                 print(f"      - 执行了 {step + 1} 步")
 
-            if all(terminations) or all(truncations):
+            # --- 修复代码开始 ---
+            # 1. 获取底层环境以检查任务状态
+            real_env = env.unwrapped
+            
+            # 2. 判断任务是否全部完成
+            if hasattr(real_env, 'job_all_done') and real_env.job_all_done():
+                print(f"  ✓ 所有作业完成，在第 {step} 步结束")
                 break
+                
+            # 3. 仅当确实超时才通过 truncations 退出
+            if all(truncations):
+                print(f"  ✓ 环境超时")
+                break
+            # --- 修复代码结束 ---
 
         # 绘制数据
         print("\n  📌 生成分析图表...")

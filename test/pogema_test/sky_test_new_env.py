@@ -28,19 +28,24 @@ def sky_test_new_env():
     res = draw_svg_with_machines_and_targets(env.pogema_env, env.env_timeline)
     print(f"传入的机器的位置:{env.pogema_env.grid_config.possible_targets_xy}")
 
-    job_time_wrapper = MetricsMonitorFactory.raw_create("job_time_monitor")
-    job_load_wrapper = MetricsMonitorFactory.raw_create("job_load_monitor")
-    job_due_wrapper = MetricsMonitorFactory.raw_create("job_due_monitor")
-    stats_save_wrapper = MetricsMonitorFactory.raw_create("stats_save_monitor")
+    job_time_wrapper = MetricsMonitorFactory.raw_create("job_time_monitor_new")
+    job_load_wrapper = MetricsMonitorFactory.raw_create("job_load_monitor_new")
+    # job_due_wrapper = MetricsMonitorFactory.raw_create("job_due_monitor")
+    map_heat_monitor = MetricsMonitorFactory.raw_create("map_heat_monitor")
     env.add_metrics_wrapper(
-        [job_time_wrapper, job_load_wrapper, job_due_wrapper, stats_save_wrapper]
+        [
+            job_time_wrapper,
+            job_load_wrapper,
+            # job_due_wrapper,
+            map_heat_monitor,
+        ]
     )
 
     env.show_jobs()
 
     coordinator = Coordinator()
     # 测试多次步进
-    for i in range(30):
+    for i in range(150):
         # env.render()
         actions = coordinator.decide(obs)
         # env.show_actions(actions)
@@ -64,6 +69,12 @@ def sky_test_new_env():
     print("\n=== 测试完成 ===")
 
     env.show_jobs()
+
+    # 生成热力图分析报告
+    print("\n=== 生成热力图分析 ===")
+    output_dir = "./heatmap_output"
+    map_heat_monitor.draw_latest_heatmaps(output_dir)
+    print(f"热力图已保存到: {output_dir}")
 
     return True
 

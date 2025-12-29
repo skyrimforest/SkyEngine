@@ -128,6 +128,5 @@ class MetricsDueMonitor(BaseMetricsMonitor):
             self.metrics["number_of_early_jobs"] = early_count
 
         self.metrics_save()
-        print(self.metrics)
         print("====================")
         return obs, reward, terminated, truncated, info

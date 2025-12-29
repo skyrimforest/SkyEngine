@@ -8,7 +8,7 @@ from sky_executor.grid_factory.factory.Utils.structure import (
     AGV,
     Operation,
 )
-import pickle, copy, json
+import pickle, json
 
 
 class PogemaLifeLongWithAssign(PogemaLifeLong):
@@ -41,6 +41,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.pending_transfers: List[RoutingTask] = []
         self.transfers_to_assign: List[RoutingTask] = []
         self.active_transfers: List[RoutingTask] = []
+        self.active_transfers: List[RoutingTask] = []
+        # [新增] 物理约束缓冲池
+        # 存放那些 Solver 发过来了，但因为前置工序没做完，暂时不能执行的任务
+        self.buffered_tasks: List[RoutingTask] = []
 
         # AGV相关的路由信息
         self.agv_current_task: List[Union[RoutingTask, None]] = [
@@ -249,16 +253,40 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         return observations, rewards, terminations, truncations, infos
 
     def task_step(self, action: dict):
-        # === Step 0 & 1: 整理任务 ===
+        # === Step 0: 获取输入 ===
         assignments = action.get("assignments", {})
-        last_step_transfers = action.get("pending_transfers", [])
+        # 上一步未分配的任务 (可能因为没有 AGV)
+        last_step_unassigned = action.get("pending_transfers", [])
 
-        all_new_requests = self.pending_transfers
-        for task in all_new_requests:
+        # 来自 Solver 的新请求 (基于时间的)
+        new_requests_from_solver = self.pending_transfers
+
+        # 给新任务打时间戳
+        for task in new_requests_from_solver:
             task.create_time = self.env_timeline
 
+        # 清空 pending，防止重复
         self.pending_transfers = []
-        self.transfers_to_assign = last_step_transfers + all_new_requests
+
+        # === [核心修复] Step 1: 物理约束检查 (Gatekeeping) ===
+        # 将新任务加入缓冲池
+        self.buffered_tasks.extend(new_requests_from_solver)
+
+        ready_to_assign = []
+        still_buffered = []
+
+        for task in self.buffered_tasks:
+            if self._check_physical_precondition(task):
+                ready_to_assign.append(task)
+            else:
+                still_buffered.append(task)
+
+        # 更新缓冲池 (剩下的继续等)
+        self.buffered_tasks = still_buffered
+
+        # 只有物理上就绪的任务，才会被加入待分配列表
+        # 待分配列表 = 上次没分配完的 + 这次刚就绪的
+        self.transfers_to_assign = last_step_unassigned + ready_to_assign
 
         # === Step 3: 机器处理 (先处理机器，可能腾出位置或者消耗队列) ===
         self.machine_process()
@@ -392,6 +420,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             "activated_machines": self.activated_machines,
             "machine_process_time": self.machine_process_time,
             "pending_transfers": self.pending_transfers,
+            "buffered_tasks": self.buffered_tasks,  # [新增]
             "transfers_to_assign": self.transfers_to_assign,
             "active_transfers": self.active_transfers,
             "agv_current_task": self.agv_current_task,
@@ -418,6 +447,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.activated_machines = state_dict["activated_machines"]
         self.machine_process_time = state_dict["machine_process_time"]
         self.pending_transfers = state_dict["pending_transfers"]
+        self.buffered_tasks = state_dict.get("buffered_tasks", [])  # [新增]
         self.transfers_to_assign = state_dict["transfers_to_assign"]
         self.active_transfers = state_dict["active_transfers"]
         self.agv_current_task = state_dict["agv_current_task"]
@@ -438,3 +468,28 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
     def job_all_done(self):
         return all([job.is_completed for job in self.jobs])
+
+    def _check_physical_precondition(self, task: RoutingTask) -> bool:
+        """
+        检查任务的物理前置条件是否满足。
+        对于 JSSP，主要是检查前置工序是否 FINISHED。
+        """
+        # 第一道工序，无前置约束，直接通过
+        if task.op_id == 0:
+            return True
+
+        # 获取 Job 信息
+        # 注意：self.jobs 里的状态是由 machine_process 实时更新的
+        job = self.jobs[task.job_id]
+
+        # 边界检查
+        if task.op_id > 0 and task.op_id < len(job.ops):
+            prev_op = job.ops[task.op_id - 1]
+            # 只有前置工序彻底完成了，物料才存在，才能开始运输
+            if prev_op.status == "FINISHED":
+                return True
+        else:
+            # 异常 op_id
+            return False
+
+        return False
