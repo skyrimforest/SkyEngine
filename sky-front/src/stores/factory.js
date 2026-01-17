@@ -33,14 +33,14 @@ export const useFactoryStore = defineStore('factory', () => {
         },
         {
             id: 'huadong_center',
-            name: '东北钢铁制造中心',
+            name: '北满钢铁制造中心',
             image: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=1000&auto=format&fit=crop',
             description: '位于东北地区的原材料制造基地，拥有成熟的钢材生产线。',
             component: 'FactoryPlayerSSE'
         },
         {
             id: 'southwest_logistics',
-            name: '西南铝业生成中心',
+            name: '西南铝业制造中心',
             image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?q=80&w=1000&auto=format&fit=crop',
             description: '地处西南核心制造区，拥有先进的铝材生产线。',
             component: 'FactoryPlayerSSE'
