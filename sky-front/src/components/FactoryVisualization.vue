@@ -36,16 +36,136 @@ const canvasRef = ref(null);
 // 视觉状态 (用于平滑插值，不存入 Store)
 const agvVisuals = ref([]);
 
+// ============ 组件状态管理 (Component State Management) ============
+// 缓存各组件的上一次绘制状态，用于检测是否需要重绘
+const componentCache = ref({
+  machines: {
+    list: [],        // 机器列表的快照
+    stateMap: {}     // 每个机器的动态状态映射 { machineId: { status, load } }
+  },
+  zones: {
+    list: []         // 区域列表的快照
+  },
+  waypoints: {
+    list: [],        // 路由点列表的快照
+  },
+  agvs: {
+    positions: [],   // AGV 位置列表
+    visuals: []      // AGV 视觉位置列表
+  }
+});
+
+// ============ 重绘检测函数 ============
+/**
+ * 检测是否需要重绘
+ * @returns {Object} { needsRedraw: boolean, reason: string }
+ */
+function checkRedrawNeeded() {
+  const reasons = [];
+
+  // 1. 检测机器状态变化
+  const currentMachines = store.currentState?.machines || {};
+  const currentMachineList = Object.values(topology.value.machines || {});
+  
+  // 机器列表长度改变
+  if (currentMachineList.length !== componentCache.value.machines.list.length) {
+    reasons.push('machine_count_changed');
+  } else {
+    // 检查每个机器的动态状态是否改变
+    currentMachineList.forEach(m => {
+      const machineId = m.id;
+      const dynamicState = currentMachines[machineId] || {};
+      const cachedState = componentCache.value.machines.stateMap[machineId] || {};
+      
+      if (dynamicState.status !== cachedState.status || 
+          dynamicState.load !== cachedState.load) {
+        reasons.push(`machine_${machineId}_state_changed`);
+      }
+    });
+  }
+
+  // 2. 检测区域变化
+  const currentZones = topology.value.zones || [];
+  if (currentZones.length !== componentCache.value.zones.list.length) {
+    reasons.push('zones_count_changed');
+  }
+
+  // 3. 检测路由点变化
+  const currentWaypoints = Object.values(topology.value.waypoints || {});
+  if (currentWaypoints.length !== componentCache.value.waypoints.list.length) {
+    reasons.push('waypoints_count_changed');
+  }
+
+  // 4. 检测 AGV 位置变化
+  const currentPositions = store.currentState?.grid_state?.positions_xy || [];
+  if (currentPositions.length !== componentCache.value.agvs.positions.length) {
+    reasons.push('agv_count_changed');
+  } else {
+    // 检查位置是否改变
+    currentPositions.forEach((pos, i) => {
+      const cached = componentCache.value.agvs.positions[i];
+      if (!cached || pos[0] !== cached[0] || pos[1] !== cached[1]) {
+        reasons.push(`agv_${i}_position_changed`);
+      }
+    });
+  }
+
+  const needsRedraw = reasons.length > 0;
+  return { needsRedraw, reasons };
+}
+
+/**
+ * 更新组件缓存
+ */
+function updateComponentCache() {
+  // 缓存机器状态
+  const currentMachines = store.currentState?.machines || {};
+  const machineList = Object.values(topology.value.machines || {});
+  componentCache.value.machines.list = machineList.map(m => ({ 
+    id: m.id, 
+    name: m.name, 
+    location: m.location 
+  }));
+  
+  machineList.forEach(m => {
+    const dynamicState = currentMachines[m.id] || {};
+    componentCache.value.machines.stateMap[m.id] = {
+      status: dynamicState.status || m.status || 'IDLE',
+      load: dynamicState.load || m.load || 0
+    };
+  });
+
+  // 缓存区域
+  componentCache.value.zones.list = (topology.value.zones || []).map(z => ({
+    id: z.id,
+    name: z.name,
+    area: { ...z.area }
+  }));
+
+  // 缓存路由点
+  const wpList = Object.values(topology.value.waypoints || {});
+  componentCache.value.waypoints.list = wpList.map(wp => ({
+    id: wp.id,
+    type: wp.type,
+    location: wp.location
+  }));
+
+  // 缓存 AGV 位置
+  const currentPositions = store.currentState?.grid_state?.positions_xy || [];
+  componentCache.value.agvs.positions = currentPositions.map(p => [...p]);
+  componentCache.value.agvs.visuals = agvVisuals.value.map(v => ({ x: v.x, y: v.y }));
+}
+
 // --- 1. 响应式拓扑结构 (Reactive Topology) ---
 // 使用 computed，这样当父组件切换 staticConfig 时，这里会自动更新
 const topology = computed(() => {
   const config = props.staticConfig || {};
-
-  // 这里可以做一些数据防御或默认值合并
+  // 正确的数据结构：config.topology 包含 zones、machines、waypoints
+  const topoData = config.topology || config;
   return {
-    zones: config.zones || [],
-    machines: config.machines || {},
-    waypoints: config.waypoints || {}
+    zones: topoData.zones || [],
+    machines: topoData.machines || {},
+    waypoints: topoData.waypoints || {}
   };
 });
 
@@ -70,6 +190,8 @@ let animationFrameId = null;
 // --- Lifecycle ---
 onMounted(() => {
   initCanvas();
+  updateComponentCache(); // 初始化组件缓存
+  shouldForceDraw = true;
   animationFrameId = requestAnimationFrame(loop);
   window.addEventListener('resize', initCanvas);
 });
@@ -82,12 +204,20 @@ onBeforeUnmount(() => {
 // 监听拓扑变化，重置视图或重新计算布局
 watch(() => props.staticConfig, () => {
   calculateLayout();
+  shouldForceDraw = true; // 配置改变时强制重绘
+  updateComponentCache();
+}, { deep: true });
+
+// 监听 Store 状态变化，当机器状态改变时强制重绘
+watch(() => store.currentState?.machines, () => {
+  shouldForceDraw = true; // 状态改变时标记需要重绘
 }, { deep: true });
 
 // --- 渲染循环 (Render Loop) ---
 let lastTime = 0;
 let waitTimeLeft = 0;
 const STEP_WAIT_TIME = 800; // 节点停留时间
+let shouldForceDraw = true; // 强制重绘标志
 
 function loop(timestamp) {
   if (!ctx || !canvasRef.value) return;
@@ -95,7 +225,19 @@ function loop(timestamp) {
   lastTime = timestamp;
 
   updatePhysics(deltaTime);
-  draw();
+  
+  // 检测是否需要重绘
+  const { needsRedraw, reasons } = checkRedrawNeeded();
+  
+  // 如果检测到状态变化或强制重绘，则进行绘制
+  if (needsRedraw || shouldForceDraw) {
+    if (needsRedraw) {
+      console.log(`[Redraw] 检测到变化: ${reasons.join(', ')}`);
+      updateComponentCache();
+    }
+    draw();
+    shouldForceDraw = false;
+  }
 
   animationFrameId = requestAnimationFrame(loop);
 }
@@ -244,10 +386,12 @@ function drawMachines() {
     const cy = gy * baseGridSize + baseGridSize / 2;
     const radius = baseGridSize * 0.3;
 
-    // 合并静态配置和动态状态
+    // 【关键】从动态状态中读取机器状态，动态状态优先级最高
     const dynamicState = dynamicMachineStates[m.id] || {};
     const status = dynamicState.status || m.status || 'IDLE';
     const load = dynamicState.load || m.load || 0;
+
+    console.log(`[drawMachines] Machine ${m.id}: status=${status}, load=${load}`);
 
     // 绘制星形（使用动态状态）
     drawStar(cx, cy, radius, status);

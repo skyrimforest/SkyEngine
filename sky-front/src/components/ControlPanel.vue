@@ -54,14 +54,19 @@
       </div>
 
       <div class="info-item">
-        <span class="label">工作机器:</span>
+        <span class="label">总机器:</span>
+        <span class="value">{{ totalMachineCount }}</span>
+      </div>
+
+      <div class="info-item">
+        <span class="label">工作中:</span>
         <span class="value working">{{ workingMachineCount }}</span>
       </div>
 
       <div class="info-item">
-        <span class="label">故障机器:</span>
-        <span class="value broken" :style="{ color: brokenMachineCount > 0 ? '#F44336' : '#4CAF50' }">
-          {{ brokenMachineCount }}
+        <span class="label">未工作:</span>
+        <span class="value idle" :style="{ color: idleMachineCount > 0 ? '#4CAF50' : '#999' }">
+          {{ idleMachineCount }}
         </span>
       </div>
 
@@ -128,10 +133,20 @@ const workingMachineCount = computed(() => {
   return list.filter(m => m.status === 'WORKING').length;
 });
 
-const brokenMachineCount = computed(() => {
-  const machines = store.currentState?.machines || [];
-  const list = Array.isArray(machines) ? machines : Object.values(machines);
-  return list.filter(m => m.status === 'BROKEN').length;
+const totalMachineCount = computed(() => {
+  // 【关键】从当前配置的拓扑读取总机器数
+  // 这样才能获得配置文件中的所有机器，而不受 fullSystemTest 推送的状态限制
+  const config = store.currentConfig;
+  if (!config || !config.topology) {
+    return 0;
+  }
+  const staticMachines = config.topology.machines || {};
+  return Object.keys(staticMachines).length;
+});
+
+const idleMachineCount = computed(() => {
+  // 未工作 = 总数 - 工作中的数量
+  return Math.max(0, totalMachineCount.value - workingMachineCount.value);
 });
 
 const activeTransferCount = computed(() => {

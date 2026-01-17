@@ -69,7 +69,7 @@
           1,
           1
         ],
-        "status": "WORKING"
+        "status": "IDLE"
       },
       "MACHINE_1_2": {
         "id": "TABLE_1_MACHINE_2",
@@ -82,7 +82,7 @@
           1,
           1
         ],
-        "status": "WORKING"
+        "status": "IDLE"
       },
       "MACHINE_2_1": {
         "id": "TABLE_2_MACHINE_1",

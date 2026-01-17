@@ -8,7 +8,7 @@
           <h1 class="glitch-text" data-text="TianGong">TianGong</h1>
           <div class="version-badge">VER 2.0</div>
         </div>
-        <p class="subtitle">天工智能制造管理系统</p>
+        <p class="subtitle">天工数字孪生算力底座</p>
         <div class="deco-line"></div>
       </div>
 
