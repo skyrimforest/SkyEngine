@@ -15,6 +15,7 @@ from sky_executor.grid_factory.factory.Metrics.MetricsMonitorFactory import (
     MetricsMonitorFactory,
 )
 
+from config import SVG_DIR
 
 def sky_test_new_env():
     """测试网格工厂环境"""
@@ -55,7 +56,7 @@ def sky_test_new_env():
         obs, rewards, terminations, truncations, infos = env.step(actions)
 
         res = draw_svg_with_machines_and_targets(env.pogema_env, env.env_timeline)
-        with open(f"temp{env.env_timeline}.svg", "w") as f:
+        with open(f"{SVG_DIR}/temp{env.env_timeline}.svg", "w") as f:
             f.write(res)
 
     print(env.pogema_env.active_transfers)
