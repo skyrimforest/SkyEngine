@@ -1,3 +1,0 @@
-algorithm_name,scenario_name,total_makespan,total_flowtime,avg_job_flowtime,total_ops_completed,total_ops,agv_utilization,agv_avg_distance,agv_avg_idle_time,machine_utilization,solution_time,episode_length,success,error_msg
-Baseline Coordinator,small_seed42,136,437.0,145.66666666666666,13,13,0.09033333333333333,167.0,333.0,0.0295,2.256585,500,True,
-Baseline Coordinator,small_seed123,172,532.0,177.33333333333334,13,13,0.09533333333333334,177.33333333333334,322.6666666666667,0.0295,3.209953,500,True,
