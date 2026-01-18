@@ -1,18 +1,20 @@
 /**
- * 工厂多连接管理器
+ * 工厂多连接管理器 工厂mounted时创建连接 ，unmounted时断开连接
  * 用于管理工厂的多个 SSE 连接（控制、状态、指标）
  */
 
 import { sseManager } from './sse'
 import { apiGet, apiPost, API_ROUTES, getApiUrl } from './api'
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+
 export class FactoryConnectionManager {
   constructor(factoryId) {
     this.factoryId = factoryId
     this.connections = {
-      control: null,      // 控制连接
-      state: null,        // 状态连接
-      metrics: null,      // 指标连接
+      control: null, // 控制连接
+      state: null, // 状态连接
+      metrics: null, // 指标连接
     }
     this.handlers = {
       onStateUpdate: null,
@@ -27,18 +29,18 @@ export class FactoryConnectionManager {
    */
   async init(handlers = {}) {
     this.handlers = { ...this.handlers, ...handlers }
-    
+
     try {
       // 检查是否连接到真实场景
       const scenarioStatus = await this.checkScenarioConnection()
       this.isScenarioConnected = scenarioStatus
-      
+
       console.log(`[Factory] 工厂 ${this.factoryId} 初始化`)
       console.log(`[Factory] 真实场景连接状态: ${this.isScenarioConnected ? '已连接' : '未连接'}`)
-      
+
       // 建立状态连接（总是建立）
       this.connectState()
-      
+
       // 如果连接到真实场景，建立控制和指标连接
       if (this.isScenarioConnected) {
         this.connectControl()
@@ -75,8 +77,8 @@ export class FactoryConnectionManager {
       return
     }
 
-    const endpoint = `/api/factory/${this.factoryId}/control/stream`
-    
+    const endpoint = `${API_BASE_URL}/stream/control`
+
     this.connections.control = sseManager.connect(endpoint, {
       onMessage: (data) => {
         const message = typeof data === 'string' ? JSON.parse(data) : data
@@ -97,8 +99,8 @@ export class FactoryConnectionManager {
    * 用于: 传输实时状态数据（AGV位置、机器状态等）
    */
   connectState() {
-    const endpoint = `/api/factory/${this.factoryId}/state/stream`
-    
+    const endpoint = `${API_BASE_URL}/stream/state`
+
     this.connections.state = sseManager.connect(endpoint, {
       onMessage: (data) => {
         const message = typeof data === 'string' ? JSON.parse(data) : data
@@ -124,8 +126,8 @@ export class FactoryConnectionManager {
       return
     }
 
-    const endpoint = `/api/factory/${this.factoryId}/metrics/stream`
-    
+    const endpoint = `${API_BASE_URL}/stream/metrics`
+
     this.connections.metrics = sseManager.connect(endpoint, {
       onMessage: (data) => {
         const message = typeof data === 'string' ? JSON.parse(data) : data
@@ -150,11 +152,9 @@ export class FactoryConnectionManager {
     }
 
     try {
-      const response = await apiPost(
-        API_ROUTES.FACTORY_CONFIG_UPLOAD,
-        configData,
-        { params: { id: this.factoryId } }
-      )
+      const response = await apiPost(API_ROUTES.FACTORY_CONFIG_UPLOAD, configData, {
+        params: { id: this.factoryId },
+      })
       console.log('[Factory] 配置上传成功', response)
       return response
     } catch (error) {
@@ -198,11 +198,7 @@ export class FactoryConnectionManager {
           throw new Error(`未知的控制命令: ${command}`)
       }
 
-      const response = await apiPost(
-        route,
-        data,
-        { params: { id: this.factoryId } }
-      )
+      const response = await apiPost(route, data, { params: { id: this.factoryId } })
       console.log(`[Factory] 控制命令 '${command}' 已发送`, response)
       return response
     } catch (error) {
@@ -216,11 +212,9 @@ export class FactoryConnectionManager {
    */
   async sendState(stateData) {
     try {
-      const response = await apiPost(
-        API_ROUTES.FACTORY_CONTROL_STATE,
-        stateData,
-        { params: { id: this.factoryId } }
-      )
+      const response = await apiPost(API_ROUTES.FACTORY_CONTROL_STATE, stateData, {
+        params: { id: this.factoryId },
+      })
       return response
     } catch (error) {
       console.error('[Factory] 状态发送失败:', error)
@@ -232,7 +226,7 @@ export class FactoryConnectionManager {
    * 断开所有连接
    */
   disconnect() {
-    Object.values(this.connections).forEach(connectionId => {
+    Object.values(this.connections).forEach((connectionId) => {
       if (connectionId) {
         sseManager.disconnect(connectionId)
       }

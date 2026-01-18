@@ -84,7 +84,7 @@
 
 <script setup>
 import { useRouter } from 'vue-router'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { apiGet, API_ROUTES } from '../utils/api'
 import './styles/HomeView.scss'
 
@@ -92,31 +92,110 @@ const router = useRouter()
 const backendStatus = ref(null)
 const scenarioConnected = ref(null)
 
+// 重试配置
+const retryConfig = {
+  maxRetries: 5, // 最大重试次数
+  initialDelay: 1000, // 初始延迟 1秒
+  maxDelay: 30000, // 最大延迟 30秒
+}
+
+let backendRetries = 0
+let scenarioRetries = 0
+let backendTimeoutId = null
+let scenarioTimeoutId = null
+
 const navigateToFactory = () => {
   router.push('/factory')
 }
 
+// 计算指数退避延迟
+const getRetryDelay = (retryCount) => {
+  const delay = Math.min(retryConfig.initialDelay * Math.pow(2, retryCount), retryConfig.maxDelay)
+  // 添加随机抖动（±20%）
+  const jitter = delay * 0.2 * (Math.random() - 0.5)
+  return Math.max(delay + jitter, retryConfig.initialDelay)
+}
+
+// 检查后端状态，失败时自动重试
 const checkBackendStatus = async () => {
   try {
-    await apiGet(API_ROUTES.HEALTH)
-    backendStatus.value = true
+    const response = await apiGet(API_ROUTES.HEALTH)
+    // 检查是否真的收到了成功的响应
+    if (response && response.status === 'ok') {
+      backendStatus.value = true
+      backendRetries = 0 // 成功后重置重试计数
+    } else {
+      throw new Error('Invalid health check response')
+    }
   } catch (error) {
     backendStatus.value = false
+
+    // 如果未达到最大重试次数，安排重试
+    if (backendRetries < retryConfig.maxRetries) {
+      const delay = getRetryDelay(backendRetries)
+      backendRetries++
+      console.log(
+        `[HomeView] 后端检查失败，${(delay / 1000).toFixed(1)}秒后重试 (${backendRetries}/${retryConfig.maxRetries})`,
+      )
+
+      backendTimeoutId = setTimeout(() => {
+        checkBackendStatus()
+      }, delay)
+    } else {
+      console.warn('[HomeView] 后端已达到最大重试次数，停止重试')
+    }
   }
 }
 
+// 检查场景连接，失败时自动重试
 const checkScenarioConnection = async () => {
   try {
-    await apiGet(API_ROUTES.SCENARIO_STATUS)
-    scenarioConnected.value = true
+    const response = await apiGet(API_ROUTES.SCENARIO_STATUS)
+    // 检查是否真的收到了成功的响应
+    if (response && response.scenario === 'ok') {
+      scenarioConnected.value = true
+      scenarioRetries = 0 // 成功后重置重试计数
+    } else {
+      throw new Error('Invalid scenario status response')
+    }
   } catch (error) {
     scenarioConnected.value = false
+
+    // 如果未达到最大重试次数，安排重试
+    if (scenarioRetries < retryConfig.maxRetries) {
+      const delay = getRetryDelay(scenarioRetries)
+      scenarioRetries++
+      console.log(
+        `[HomeView] 场景检查失败，${(delay / 1000).toFixed(1)}秒后重试 (${scenarioRetries}/${retryConfig.maxRetries})`,
+      )
+
+      scenarioTimeoutId = setTimeout(() => {
+        checkScenarioConnection()
+      }, delay)
+    } else {
+      console.warn('[HomeView] 场景已达到最大重试次数，停止重试')
+    }
+  }
+}
+
+// 清理定时器
+const clearRetryTimers = () => {
+  if (backendTimeoutId) {
+    clearTimeout(backendTimeoutId)
+  }
+  if (scenarioTimeoutId) {
+    clearTimeout(scenarioTimeoutId)
   }
 }
 
 onMounted(() => {
   checkBackendStatus()
   checkScenarioConnection()
+})
+
+// 组件卸载时清理定时器
+onBeforeUnmount(() => {
+  clearRetryTimers()
 })
 </script>
 <style scoped>

@@ -1,8 +1,8 @@
 <template>
   <div class="right-side-panel">
     <div class="panel-content">
-      
       <ConfigPanel
+        ref="configPanelRef"
         :title="configPanelTitle"
         :playback-speed="playbackSpeed"
         :lerp-factor="lerpFactor"
@@ -25,16 +25,18 @@
       </MetricsPanel>
 
       <EventPanel :title="eventPanelTitle" />
-      
     </div>
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 // 不需要引入 ref(null) 给 eventPanel 了
 import ConfigPanel from './ConfigPanel.vue'
 import MetricsPanel from './MetricsPanel.vue'
 import EventPanel from './EventPanel.vue'
+
+const configPanelRef = ref(null)
 
 defineProps({
   // ConfigPanel 相关 Props 保持不变 (UI 控制类)
@@ -50,14 +52,23 @@ defineProps({
   showChart: { type: Boolean, default: true },
 
   // EventPanel 相关 (只剩标题)
-  eventPanelTitle: { type: String, default: '📋 系统事件' }
+  eventPanelTitle: { type: String, default: '📋 系统事件' },
 })
 
 defineEmits([
-  'update:playback-speed', 'update:lerp-factor', 
-  'update:show-paths', 'update:show-grid', 
-  'update:show-labels', 'update:show-status'
+  'update:playback-speed',
+  'update:lerp-factor',
+  'update:show-paths',
+  'update:show-grid',
+  'update:show-labels',
+  'update:show-status',
 ])
+
+// 暴露 ConfigPanel 的方法
+defineExpose({
+  getSelectedFile: () => configPanelRef.value?.getSelectedFile(),
+  resetFile: () => configPanelRef.value?.resetFile(),
+})
 </script>
 
 <style scoped>

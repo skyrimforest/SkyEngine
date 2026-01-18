@@ -18,7 +18,7 @@
               class="toolbar-label connection-status"
               :class="connectionStatus.scenario === '已连接' ? 'connected' : 'disconnected'"
             >
-              场景: {{ connectionStatus.scenario }}
+              现场场景: {{ connectionStatus.scenario }}
             </span>
           </div>
           <div class="toolbar-right">
@@ -44,6 +44,7 @@
     </div>
 
     <RightSidePanel
+      ref="rightSidePanelRef"
       config-panel-title="⚙️ 仿真配置"
       :show-chart="true"
       event-panel-title="📋 系统日志"
@@ -120,6 +121,8 @@ const updateConnectionStatus = () => {
   }
 }
 
+onMounted(() => {})
+
 /**
  * 执行方案
  */
@@ -168,24 +171,12 @@ const handleExecutePlan = async () => {
   }
 }
 
-/**
- * 下载配置模板
- */
-const downloadTemplate = async () => {
-  try {
-    const url = await connectionManager.downloadConfigTemplate()
-    window.open(url)
-    ElMessage.success('配置模板下载中...')
-  } catch (error) {
-    ElMessage.error(`下载失败: ${error.message}`)
-  }
-}
-
 onUnmounted(() => {
   if (stopTest) stopTest()
   if (eventSource) sseManager.disconnect(eventSource)
   if (connectionManager) connectionManager.disconnect()
 })
+</script>
 <style scoped>
 @import '../styles/FactoryManage.css';
 </style>

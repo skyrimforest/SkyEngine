@@ -5,23 +5,29 @@
     </div>
 
     <div class="panel-content">
-      
       <!-- ===== 生产线配置管理 ===== -->
       <div class="section-block">
-        <div class="section-title">
-          <i class="el-icon-upload"></i> 生产线配置管理
-        </div>
-        
+        <div class="section-title"><i class="el-icon-upload"></i> 生产线配置管理</div>
+
         <!-- 文件上传区域 -->
-        <div class="upload-area" @dragover.prevent="dragover = true" @dragleave.prevent="dragover = false"
-          @drop.prevent="handleDrop" :class="{ 'drag-active': dragover }">
-          <input type="file" ref="fileInput" accept=".json" @change="handleFileSelect" style="display: none" />
+        <div
+          class="upload-area"
+          @dragover.prevent="dragover = true"
+          @dragleave.prevent="dragover = false"
+          @drop.prevent="handleDrop"
+          :class="{ 'drag-active': dragover }"
+        >
+          <input
+            type="file"
+            ref="fileInput"
+            accept=".json"
+            @change="handleFileSelect"
+            style="display: none"
+          />
 
           <div class="upload-icon">📋</div>
           <p class="upload-text">
-            <span class="browse-link" @click="$refs.fileInput.click()">
-              点击上传
-            </span>
+            <span class="browse-link" @click="$refs.fileInput.click()"> 点击上传 </span>
             或拖拽配置文件到此处
           </p>
           <p class="upload-hint">支持格式: .json (工厂配置文件)</p>
@@ -41,22 +47,11 @@
 
         <!-- 操作按钮 -->
         <div class="action-buttons">
-          <el-button 
-            size="small"
-            :disabled="!selectedFile"
-            @click="resetFile"
-          >
-            ✕ 清除
-          </el-button>
-          <el-button 
-            size="small"
-            type="success" 
-            plain
-            @click="downloadTemplate"
-          >
+          <el-button size="small" :disabled="!selectedFile" @click="resetFile"> ✕ 清除 </el-button>
+          <el-button size="small" type="success" plain @click="downloadTemplate">
             📥 下载模板
           </el-button>
-          <el-button 
+          <el-button
             size="small"
             type="primary"
             :loading="isLoading"
@@ -90,9 +85,7 @@
 
       <!-- ===== 已加载配置列表 ===== -->
       <div class="section-block" v-if="loadedConfigs.length > 0">
-        <div class="section-title">
-          <i class="el-icon-s-grid"></i> 已加载的配置
-        </div>
+        <div class="section-title"><i class="el-icon-s-grid"></i> 已加载的配置</div>
         <div class="config-list">
           <div v-for="config in loadedConfigs" :key="config.id" class="config-item">
             <div class="config-info">
@@ -102,7 +95,7 @@
                 <span class="config-id">ID: {{ config.id }}</span>
               </div>
             </div>
-            <el-button 
+            <el-button
               size="small"
               :type="currentConfigId === config.id ? 'primary' : 'default'"
               @click="selectConfig(config.id)"
@@ -116,7 +109,7 @@
       <!-- ===== 工厂节点资产 ===== -->
       <div class="section-block flex-grow">
         <div class="section-title">
-          <i class="el-icon-s-grid"></i> 
+          <i class="el-icon-s-grid"></i>
           工厂节点资产
           <el-tooltip content="包含逻辑节点与物理设备" placement="top">
             <span class="info-icon">ⓘ</span>
@@ -150,16 +143,17 @@
             <p>请先选择或上传配置文件</p>
           </div>
           <ul v-else class="services-list">
-            <li v-for="(asset, index) in assetsList" :key="index" class="service-item" :class="`asset-type-${asset.type}`">
-              <el-tooltip 
-                placement="left" 
-                :open-delay="500" 
-                effect="dark"
-              >
+            <li
+              v-for="(asset, index) in assetsList"
+              :key="index"
+              class="service-item"
+              :class="`asset-type-${asset.type}`"
+            >
+              <el-tooltip placement="left" :open-delay="500" effect="dark">
                 <template #content>
                   <div class="tooltip-content">{{ asset.description }}</div>
                 </template>
-                <div 
+                <div
                   class="draggable-node"
                   draggable="true"
                   @dragstart="onDragStart($event, asset)"
@@ -173,7 +167,6 @@
           </ul>
         </div>
       </div>
-
     </div>
   </div>
 </template>
@@ -183,6 +176,7 @@ import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useFactoryStore } from '@/stores/factory'
 import { validateAndNormalizeConfig } from '@/utils/configValidator'
+import { apiPost, API_ROUTES } from '@/utils/api'
 
 // --- Store ---
 const store = useFactoryStore()
@@ -195,9 +189,9 @@ const props = defineProps({
       { name: 'AGV_01', description: '自动导引车 1号' },
       { name: 'Arm_Robot_A', description: '机械臂 A' },
       { name: 'Storage_Unit', description: '仓储单元' },
-      { name: 'Quality_Cam', description: '质检相机' }
-    ]
-  }
+      { name: 'Quality_Cam', description: '质检相机' },
+    ],
+  },
 })
 
 // --- Upload State ---
@@ -267,24 +261,34 @@ function uploadConfig() {
   successMessage.value = null
 
   const reader = new FileReader()
-  
-  reader.onload = (e) => {
+
+  reader.onload = async (e) => {
     try {
       const jsonData = JSON.parse(e.target.result)
       const config = validateAndNormalizeConfig(jsonData)
-      
-      // 加载到 Store
+
+      // 1. 加载到 Store（前端渲染）
       store.loadConfigFromFile(config)
-      
-      successMessage.value = `成功加载配置: ${config.name}`
-      resetFile()
-      
-      // 自动隐藏成功信息
-      setTimeout(() => {
-        successMessage.value = null
-      }, 3000)
+
+      // 2. 上传到后端
+      const response = await apiPost(API_ROUTES.FACTORY_CONFIG_UPLOAD, {
+        filename: selectedFile.value.name,
+        config: config,
+      })
+
+      if (response.status === 'ok') {
+        successMessage.value = `✅ 配置上传成功: ${config.name}`
+        resetFile()
+
+        // 自动隐藏成功信息
+        setTimeout(() => {
+          successMessage.value = null
+        }, 3000)
+      } else {
+        throw new Error(response.message || '上传失败')
+      }
     } catch (error) {
-      validationError.value = error.message || '未知错误'
+      validationError.value = error.message || '配置上传失败'
       console.error('Configuration error:', error)
     } finally {
       isLoading.value = false
@@ -320,21 +324,21 @@ function downloadTemplate() {
           name: '示例禁区',
           area: { x: 1, y: 1, w: 3, h: 3 },
           type: 'restricted',
-          color: 'rgba(255, 235, 59, 0.15)'
-        }
+          color: 'rgba(255, 235, 59, 0.15)',
+        },
       ],
       machines: {
-        'MACHINE_1': {
+        MACHINE_1: {
           id: 'MACHINE_1',
           name: '机器 01',
           location: [5, 5],
           size: [2, 2],
-          status: 'IDLE'
-        }
+          status: 'IDLE',
+        },
       },
       waypoints: {
-        'WP_1': { location: [1, 1], type: 'dock', name: '上货点' }
-      }
+        WP_1: { location: [1, 1], type: 'dock', name: '上货点' },
+      },
     },
     agvs: [
       {
@@ -343,7 +347,7 @@ function downloadTemplate() {
         initialLocation: [5, 2],
         velocity: 1.0,
         capacity: 100,
-        status: 'IDLE'
+        status: 'IDLE',
       },
       {
         id: 1,
@@ -351,15 +355,15 @@ function downloadTemplate() {
         initialLocation: [15, 12],
         velocity: 1.0,
         capacity: 100,
-        status: 'IDLE'
-      }
+        status: 'IDLE',
+      },
     ],
     renderConfig: {
       baseGridSize: 40,
-      colors: {}
-    }
+      colors: {},
+    },
   }
-  
+
   // 下载为 JSON 文件
   const dataStr = JSON.stringify(template, null, 2)
   const dataBlob = new Blob([dataStr], { type: 'application/json' })
@@ -369,8 +373,15 @@ function downloadTemplate() {
   link.download = 'factory_config_template.json'
   link.click()
   URL.revokeObjectURL(url)
-  
+
   ElMessage.success('模板下载成功')
+}
+
+/**
+ * 暴露给父组件的方法
+ */
+function getSelectedFile() {
+  return selectedFile.value
 }
 
 // --- Drag Logic ---
@@ -378,373 +389,15 @@ const onDragStart = (event, service) => {
   event.dataTransfer.setData('application/node-data', JSON.stringify(service))
   event.dataTransfer.effectAllowed = 'copy'
 }
+
+// 暴露方法给父组件
+defineExpose({
+  getSelectedFile,
+  resetFile,
+})
 </script>
 
 <style scoped>
 @import './styles/ConfigPanel.css';
-
 /* ===== 新增样式 ===== */
-
-.upload-area {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 24px;
-  border: 2px dashed #ddd;
-  border-radius: 6px;
-  background: #fafafa;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  margin-bottom: 12px;
-}
-
-.upload-area:hover {
-  border-color: #667eea;
-  background: #f0f4ff;
-}
-
-.upload-area.drag-active {
-  border-color: #667eea;
-  background: #f0f4ff;
-  box-shadow: 0 0 12px rgba(102, 126, 234, 0.2);
-}
-
-.upload-icon {
-  font-size: 32px;
-}
-
-.upload-text {
-  margin: 0;
-  font-size: 13px;
-  color: #666;
-  text-align: center;
-}
-
-.browse-link {
-  color: #667eea;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-.browse-link:hover {
-  color: #5568d3;
-}
-
-.upload-hint {
-  margin: 0;
-  font-size: 11px;
-  color: #999;
-}
-
-.file-preview {
-  padding: 12px;
-  background: #fff;
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
-  margin-bottom: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.preview-item {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-}
-
-.preview-label {
-  color: #666;
-  font-weight: 500;
-}
-
-.preview-value {
-  color: #333;
-  font-family: 'Monaco', monospace;
-}
-
-.action-buttons {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-  margin-bottom: 12px;
-}
-
-.error-alert,
-.success-alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 4px;
-  margin-bottom: 12px;
-  animation: slideIn 0.3s ease;
-}
-
-.error-alert {
-  background: #ffebee;
-  border: 1px solid #ffcdd2;
-}
-
-.success-alert {
-  background: #e8f5e9;
-  border: 1px solid #c8e6c9;
-}
-
-.error-icon {
-  font-size: 18px;
-  flex-shrink: 0;
-}
-
-.success-icon {
-  font-size: 18px;
-  flex-shrink: 0;
-}
-
-.error-content,
-.success-content {
-  flex: 1;
-}
-
-.error-title,
-.success-title {
-  margin: 0 0 4px 0;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.error-title {
-  color: #c62828;
-}
-
-.success-title {
-  color: #2e7d32;
-}
-
-.error-detail {
-  margin: 0;
-  font-size: 11px;
-  color: #d32f2f;
-  word-break: break-word;
-}
-
-.success-detail {
-  margin: 0;
-  font-size: 11px;
-  color: #388e3c;
-}
-
-.error-close,
-.success-close {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 16px;
-  flex-shrink: 0;
-  padding: 0;
-}
-
-.error-close {
-  color: #d32f2f;
-}
-
-.success-close {
-  color: #388e3c;
-}
-
-.config-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.config-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px;
-  background: #f9f9f9;
-  border: 1px solid #eee;
-  border-radius: 4px;
-}
-
-.config-info {
-  flex: 1;
-}
-
-.config-name {
-  font-size: 13px;
-  font-weight: 500;
-  color: #333;
-  margin-bottom: 4px;
-}
-
-.config-meta {
-  display: flex;
-  gap: 12px;
-  font-size: 11px;
-  color: #999;
-}
-
-.config-version,
-.config-id {
-  font-family: 'Monaco', monospace;
-}
-
-/* ===== 资产统计样式 ===== */
-.assets-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
-  gap: 8px;
-  padding: 12px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 6px;
-  margin-bottom: 12px;
-}
-
-.stat-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px;
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 4px;
-  color: white;
-}
-
-.stat-label {
-  font-size: 11px;
-  opacity: 0.9;
-}
-
-.stat-value {
-  font-size: 16px;
-  font-weight: bold;
-}
-
-/* ===== 资产列表样式 ===== */
-.services-list-container {
-  flex: 1;
-  overflow-y: auto;
-  border: 1px solid #eee;
-  border-radius: 6px;
-  padding: 8px;
-  background: #fafafa;
-  max-height: 300px;
-}
-
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 20px;
-  color: #ccc;
-}
-
-.empty-icon {
-  font-size: 48px;
-  opacity: 0.5;
-  margin-bottom: 12px;
-}
-
-.empty-state p {
-  margin: 0;
-  font-size: 12px;
-  color: #999;
-}
-
-.services-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.service-item {
-  animation: slideIn 0.3s ease;
-}
-
-.service-item.asset-type-zone .draggable-node {
-  border-left: 3px solid #ff9800;
-}
-
-.service-item.asset-type-machine .draggable-node {
-  border-left: 3px solid #2196f3;
-}
-
-.service-item.asset-type-waypoint .draggable-node {
-  border-left: 3px solid #4caf50;
-}
-
-.draggable-node {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: white;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  cursor: grab;
-  transition: all 0.2s ease;
-  user-select: none;
-}
-
-.draggable-node:hover {
-  background: #f5f5f5;
-  border-color: #667eea;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.draggable-node:active {
-  cursor: grabbing;
-  transform: scale(0.98);
-}
-
-.node-icon {
-  font-size: 14px;
-  flex-shrink: 0;
-}
-
-.node-name {
-  flex: 1;
-  font-size: 12px;
-  color: #333;
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.drag-handle {
-  font-size: 10px;
-  color: #ccc;
-  flex-shrink: 0;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.draggable-node:hover .drag-handle {
-  opacity: 1;
-}
-
-.tooltip-content {
-  font-size: 12px;
-  padding: 4px 0;
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 </style>
