@@ -5,12 +5,11 @@ FastAPI SSE 服务器，提供环境状态和性能指标实时推送
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
 import asyncio
 import json
 
 # Import factory proxies
-from application.backend.core.GridFactory import GridFactoryProxy, FactoryConfig
+from application.backend.core.GridFactoryProxy import GridFactoryProxy
 from application.backend.core.StaticFactoryProxy import StaticFactoryProxy
 
 app = FastAPI()
@@ -51,7 +50,7 @@ async def stream_environment():
         if current_factory_proxy is None:
             yield format_sse_message("environment", {"status": "no_factory"})
             return
-        
+
         while True:
             try:
                 # 从工厂代理获取状态快照
@@ -59,7 +58,9 @@ async def stream_environment():
                 yield format_sse_message("environment", state)
                 await asyncio.sleep(0.1)  # 快速轮询以获取实时更新
             except Exception as e:
-                yield format_sse_message("environment", {"status": "error", "message": str(e)})
+                yield format_sse_message(
+                    "environment", {"status": "error", "message": str(e)}
+                )
                 break
 
     return StreamingResponse(
@@ -84,7 +85,7 @@ async def stream_state():
         if current_factory_proxy is None:
             yield format_sse_message("state", {"status": "no_factory"})
             return
-        
+
         while True:
             try:
                 # 从工厂代理获取状态快照
@@ -92,7 +93,9 @@ async def stream_state():
                 yield format_sse_message("state", state)
                 await asyncio.sleep(0.1)
             except Exception as e:
-                yield format_sse_message("state", {"status": "error", "message": str(e)})
+                yield format_sse_message(
+                    "state", {"status": "error", "message": str(e)}
+                )
                 break
 
     return StreamingResponse(
@@ -117,7 +120,7 @@ async def stream_metrics():
         if current_factory_proxy is None:
             yield format_sse_message("metrics", {"status": "no_factory"})
             return
-        
+
         while True:
             try:
                 # 从工厂代理获取指标快照
@@ -125,7 +128,9 @@ async def stream_metrics():
                 yield format_sse_message("metrics", metrics)
                 await asyncio.sleep(0.1)
             except Exception as e:
-                yield format_sse_message("metrics", {"status": "error", "message": str(e)})
+                yield format_sse_message(
+                    "metrics", {"status": "error", "message": str(e)}
+                )
                 break
 
     return StreamingResponse(
@@ -150,7 +155,7 @@ async def stream_control():
         if current_factory_proxy is None:
             yield format_sse_message("control", {"status": "no_factory"})
             return
-        
+
         while True:
             try:
                 # 从工厂代理获取控制状态
@@ -158,7 +163,9 @@ async def stream_control():
                 yield format_sse_message("control", status)
                 await asyncio.sleep(0.5)  # 控制状态更新频率较低
             except Exception as e:
-                yield format_sse_message("control", {"status": "error", "message": str(e)})
+                yield format_sse_message(
+                    "control", {"status": "error", "message": str(e)}
+                )
                 break
 
     return StreamingResponse(
@@ -199,7 +206,7 @@ async def upload_factory_config(filename: str = None, config: dict = None):
         # 创建新的工厂代理实例
         print(f"✅ 创建新的工厂代理实例: {filename or '未命名'}")
         print(f"配置内容: {json.dumps(config, ensure_ascii=False, indent=2)}")
-        
+
         # 根据配置类型创建对应的工厂代理
         factory_type = config.get("factory_type", "static")
         if factory_type == "grid":
@@ -208,7 +215,7 @@ async def upload_factory_config(filename: str = None, config: dict = None):
         else:
             current_factory_proxy = StaticFactoryProxy()
             current_factory_type = "static"
-        
+
         # 初始化工厂
         await current_factory_proxy.initialize()
 
@@ -222,6 +229,7 @@ async def upload_factory_config(filename: str = None, config: dict = None):
     except Exception as e:
         print(f"❌ 配置上传失败: {str(e)}")
         import traceback
+
         traceback.print_exc()
         return {"status": "error", "message": str(e)}
 
@@ -230,7 +238,7 @@ async def upload_factory_config(filename: str = None, config: dict = None):
 async def switch_factory(factory_id: str = None):
     """
     切换工厂代理
-    
+
     Args:
         factory_id: 工厂ID (packet_factory, grid_factory, huadong_center, southwest_logistics)
     """
@@ -247,10 +255,10 @@ async def switch_factory(factory_id: str = None):
             "huadong_center": "static",
             "southwest_logistics": "static",
         }
-        
+
         # 获取工厂类型
         factory_type = factory_map.get(factory_id, "static")
-        
+
         # 如果工厂类型相同，不需要切换
         if current_factory_type == factory_type:
             return {
@@ -258,16 +266,16 @@ async def switch_factory(factory_id: str = None):
                 "message": f"Factory already switched to {factory_id}",
                 "factory_type": factory_type,
             }
-        
+
         # 清理之前的工厂代理实例
         if current_factory_proxy is not None:
             print(f"🧹 清理之前的工厂代理实例 (type: {current_factory_type})...")
             await current_factory_proxy.cleanup()
             current_factory_proxy = None
-        
+
         # 创建新的工厂代理实例
         print(f"✅ 切换到工厂: {factory_id} (type: {factory_type})")
-        
+
         if factory_type == "grid":
             current_factory_proxy = GridFactoryProxy()
             # 使用默认配置或从current_config加载
@@ -275,9 +283,9 @@ async def switch_factory(factory_id: str = None):
                 current_factory_proxy.set_config(current_config)
         else:
             current_factory_proxy = StaticFactoryProxy()
-        
+
         current_factory_type = factory_type
-        
+
         # 初始化工厂
         await current_factory_proxy.initialize()
 
@@ -290,6 +298,7 @@ async def switch_factory(factory_id: str = None):
     except Exception as e:
         print(f"❌ 工厂切换失败: {str(e)}")
         import traceback
+
         traceback.print_exc()
         return {"status": "error", "message": str(e)}
 
@@ -308,6 +317,7 @@ async def reset_factory_control():
     except Exception as e:
         print(f"❌ 重置失败: {str(e)}")
         return {"status": "error", "message": str(e)}
+
 
 @app.post("/factory/control/switch")
 async def switch_factory_proxy():
@@ -370,8 +380,6 @@ async def health_check():
     return {"status": "ok"}
 
 
-
-
 @app.get("/scenario/status")
 async def scenario_status():
     """场景状态端点"""
@@ -379,7 +387,7 @@ async def scenario_status():
 
     if current_factory_proxy is None:
         return {"scenario": "no_factory"}
-    
+
     return {
         "scenario": "ok",
         "status": current_factory_proxy.status.value,

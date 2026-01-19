@@ -8,26 +8,16 @@
 
 import asyncio
 import json
-from typing import Optional, Dict, Any, List
-from pydantic import BaseModel, Field
-from enum import Enum
+from typing import Optional, List
+from pydantic import BaseModel
 
 # Import base proxy class
-from .BaseFactoryProxy import BaseFactoryProxy, ExecutionStatus
+from application.backend.core.BaseFactoryProxy import BaseFactoryProxy, ExecutionStatus
 
 # Import factory components
 from sky_executor.grid_factory.factory.grid_factory_env import GridFactoryEnv
 from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import (
     Coordinator,
-)
-from sky_executor.grid_factory.factory.Component.JobSolver.job_solver_factory import (
-    JobSolverFactory,
-)
-from sky_executor.grid_factory.factory.Component.RouteSolver.route_solver_factory import (
-    RouteSolverFactory,
-)
-from sky_executor.grid_factory.factory.Component.Assigner.assigner_factory import (
-    AssignerFactory,
 )
 from sky_executor.grid_factory.factory.Utils.structure import (
     MachineConfig,
@@ -41,7 +31,6 @@ from sky_logs.logger import LOGGER
 
 class FactoryConfig(BaseModel):
     """Factory configuration loaded from config file"""
-
     # Grid Configuration
     num_agents: int = 4
     grid_size: int = 8
@@ -705,3 +694,39 @@ class GridFactoryProxy(BaseFactoryProxy):
     def is_idle(self) -> bool:
         """Check if factory is idle"""
         return self._status == ExecutionStatus.IDLE
+
+
+if __name__ == "__main__":
+    # Simple test for GridFactoryProxy
+    print("=== GridFactoryProxy Test ===")
+
+    async def test():
+        # Create proxy
+        proxy = GridFactoryProxy()
+        print(f"Created GridFactoryProxy, status: {proxy.status}")
+
+        # Set config
+        config = FactoryConfig(
+            num_agents=4,
+            grid_size=8,
+            num_machines=4,
+            num_jobs=3,
+            step_interval=0.5,
+        )
+        proxy.set_config(config)
+        print(f"Config set: {proxy.config}")
+
+        # Initialize
+        await proxy.initialize()
+        print(f"Initialized, status: {proxy.status}")
+
+        # Get state snapshot
+        state = await proxy.get_state_snapshot()
+        print(f"State snapshot keys: {list(state.keys())}")
+
+        # Cleanup
+        await proxy.cleanup()
+        print(f"Cleaned up, status: {proxy.status}")
+        print("GridFactoryProxy test passed!")
+
+    asyncio.run(test())

@@ -9,19 +9,69 @@
 import asyncio
 from typing import Optional, Dict, Any
 from enum import Enum
+import random
+
+# Import base proxy class
+from .BaseFactoryProxy import BaseFactoryProxy, ExecutionStatus
 
 
-class ExecutionStatus(str, Enum):
-    """Factory execution status"""
+class FactorySimulator:
+    """Mock factory simulator for generating test data"""
 
-    IDLE = "idle"
-    RUNNING = "running"
-    PAUSED = "paused"
-    STOPPED = "stopped"
-    ERROR = "error"
+    @staticmethod
+    def generate_agv_data(step: int) -> list:
+        """Generate mock AGV data"""
+        agvs = []
+        for i in range(4):
+            x = (step + i * 3) % 8
+            y = (step + i * 5) % 8
+            agvs.append({
+                "id": i,
+                "x": x,
+                "y": y,
+                "active": True,
+            })
+        return agvs
+
+    @staticmethod
+    def generate_machine_states(step: int) -> list:
+        """Generate mock machine states"""
+        machines = []
+        for i in range(8):
+            status = "WORKING" if (step + i) % 3 == 0 else "IDLE"
+            machines.append({
+                "id": i,
+                "location": [i % 4, i // 4],
+                "status": status,
+                "load": 80 if status == "WORKING" else 0,
+            })
+        return machines
+
+    @staticmethod
+    def get_events(step: int) -> list:
+        """Generate mock events"""
+        events = []
+        if step % 10 == 0:
+            events.append({
+                "type": "job_completed",
+                "job_id": step // 10,
+                "message": f"Job {step // 10} completed",
+            })
+        return events
+
+    @staticmethod
+    def generate_metrics_data(step: int) -> dict:
+        """Generate mock metrics data"""
+        return {
+            "step": step,
+            "total_jobs": 6,
+            "completed_jobs": min(step // 10, 6),
+            "total_distance": step * 15.5,
+            "avg_waiting_time": 2.5 + random.random(),
+        }
 
 
-class StaticFactoryProxy:
+class StaticFactoryProxy(BaseFactoryProxy):
     """
     Static factory proxy that uses mock simulation data.
 
@@ -31,15 +81,12 @@ class StaticFactoryProxy:
     """
 
     def __init__(self):
+        # Call parent init
+        super().__init__()
+
         # Execution State
-        self._status: ExecutionStatus = ExecutionStatus.IDLE
         self._current_step: int = 0
         self._total_steps: int = 55  # Default total steps for mock
-
-        # Data Streaming
-        self._state_queue: Optional[asyncio.Queue] = None
-        self._metrics_queue: Optional[asyncio.Queue] = None
-        self._control_queue: Optional[asyncio.Queue] = None
 
     # ==================== Configuration Methods ====================
 
@@ -50,29 +97,65 @@ class StaticFactoryProxy:
 
     async def initialize(self):
         """Initialize factory proxy"""
-        super().initialize()
+        # Initialize queues
+        self._state_queue = asyncio.Queue(maxsize=100)
+        self._metrics_queue = asyncio.Queue(maxsize=100)
+        self._control_queue = asyncio.Queue(maxsize=100)
+        self._current_step = 0
+        self._status = ExecutionStatus.IDLE
 
     async def cleanup(self):
         """Cleanup factory resources"""
-        super().cleanup()
+        # Stop if running
+        if self._status == ExecutionStatus.RUNNING:
+            await self.stop()
+
+        # Clear queues
+        if self._state_queue:
+            while not self._state_queue.empty():
+                try:
+                    self._state_queue.get_nowait()
+                except asyncio.QueueEmpty:
+                    break
+
+        self._status = ExecutionStatus.STOPPED
 
     # ==================== Control Methods ====================
 
     async def start(self):
         """Start/resume factory execution"""
-        super().start()
+        if self._status == ExecutionStatus.RUNNING:
+            return
+
+        self._status = ExecutionStatus.RUNNING
+        # Simple execution loop for testing
+        asyncio.create_task(self._run_mock())
+
+    async def _run_mock(self):
+        """Simple mock execution loop"""
+        while self._status == ExecutionStatus.RUNNING:
+            await asyncio.sleep(0.5)
+            self._current_step += 1
+            if self._current_step >= self._total_steps:
+                await self.stop()
+                break
 
     async def pause(self):
         """Pause factory execution"""
-        super().pause()
+        if self._status == ExecutionStatus.RUNNING:
+            self._status = ExecutionStatus.PAUSED
 
     async def reset(self):
         """Reset factory to initial state"""
-        super().reset()
+        if self._status == ExecutionStatus.RUNNING:
+            await self.stop()
+
+        self._current_step = 0
+        self._status = ExecutionStatus.IDLE
 
     async def stop(self):
         """Stop factory execution completely"""
-        super().stop()
+        self._status = ExecutionStatus.STOPPED
 
     # ==================== Streaming Methods ====================
 
@@ -181,3 +264,47 @@ class StaticFactoryProxy:
     def is_idle(self) -> bool:
         """Check if factory is idle"""
         return self._status == ExecutionStatus.IDLE
+
+
+if __name__ == "__main__":
+    # Simple test for StaticFactoryProxy
+    print("=== StaticFactoryProxy Test ===")
+
+    async def test():
+        # Create proxy
+        proxy = StaticFactoryProxy()
+        print(f"Created StaticFactoryProxy, status: {proxy.status}")
+
+        # Initialize
+        await proxy.initialize()
+        print(f"Initialized, status: {proxy.status}, step: {proxy.current_step}")
+
+        # Get state snapshot
+        state = await proxy.get_state_snapshot()
+        print(f"State snapshot keys: {list(state.keys())}")
+        print(f"Timestamp: {state.get('timestamp')}")
+
+        # Get metrics snapshot
+        metrics = await proxy.get_metrics_snapshot()
+        print(f"Metrics: {metrics}")
+
+        # Start and run briefly
+        await proxy.start()
+        print(f"Started, status: {proxy.status}")
+        await asyncio.sleep(1.5)  # Run for a bit
+        print(f"After 1.5s, step: {proxy.current_step}")
+
+        # Pause
+        await proxy.pause()
+        print(f"Paused, status: {proxy.status}")
+
+        # Reset
+        await proxy.reset()
+        print(f"Reset, status: {proxy.status}, step: {proxy.current_step}")
+
+        # Cleanup
+        await proxy.cleanup()
+        print(f"Cleaned up, status: {proxy.status}")
+        print("StaticFactoryProxy test passed!")
+
+    asyncio.run(test())

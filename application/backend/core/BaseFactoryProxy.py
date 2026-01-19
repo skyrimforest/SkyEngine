@@ -7,8 +7,7 @@
 """
 
 import asyncio
-from typing import Optional, Dict, Any, List
-from pydantic import BaseModel, Field
+from typing import Optional
 from enum import Enum
 
 
@@ -154,3 +153,17 @@ class BaseFactoryProxy:
     def is_idle(self) -> bool:
         """Check if factory is idle"""
         return self._status == ExecutionStatus.IDLE
+
+
+if __name__ == "__main__":
+    # Simple test for BaseFactoryProxy
+    print("=== BaseFactoryProxy Test ===")
+    print(f"ExecutionStatus values: {[s.value for s in ExecutionStatus]}")
+
+    # Create instance (abstract base class, just testing basic properties)
+    proxy = BaseFactoryProxy()
+    print(f"Initial status: {proxy.status}")
+    print(f"Is idle: {proxy.is_idle()}")
+    print(f"Is running: {proxy.is_running()}")
+    print(f"Is paused: {proxy.is_paused()}")
+    print("BaseFactoryProxy test passed!")
