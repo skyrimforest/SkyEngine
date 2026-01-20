@@ -11,8 +11,9 @@ from typing import Optional, Dict, Any
 from enum import Enum
 import random
 
-# Import base proxy class
+# Import base proxy class and ProxyFactory
 from .BaseFactoryProxy import BaseFactoryProxy, ExecutionStatus
+from .ProxyFactory import ProxyFactory
 
 
 class FactorySimulator:
@@ -25,12 +26,14 @@ class FactorySimulator:
         for i in range(4):
             x = (step + i * 3) % 8
             y = (step + i * 5) % 8
-            agvs.append({
-                "id": i,
-                "x": x,
-                "y": y,
-                "active": True,
-            })
+            agvs.append(
+                {
+                    "id": i,
+                    "x": x,
+                    "y": y,
+                    "active": True,
+                }
+            )
         return agvs
 
     @staticmethod
@@ -39,12 +42,14 @@ class FactorySimulator:
         machines = []
         for i in range(8):
             status = "WORKING" if (step + i) % 3 == 0 else "IDLE"
-            machines.append({
-                "id": i,
-                "location": [i % 4, i // 4],
-                "status": status,
-                "load": 80 if status == "WORKING" else 0,
-            })
+            machines.append(
+                {
+                    "id": i,
+                    "location": [i % 4, i // 4],
+                    "status": status,
+                    "load": 80 if status == "WORKING" else 0,
+                }
+            )
         return machines
 
     @staticmethod
@@ -52,11 +57,13 @@ class FactorySimulator:
         """Generate mock events"""
         events = []
         if step % 10 == 0:
-            events.append({
-                "type": "job_completed",
-                "job_id": step // 10,
-                "message": f"Job {step // 10} completed",
-            })
+            events.append(
+                {
+                    "type": "job_completed",
+                    "job_id": step // 10,
+                    "message": f"Job {step // 10} completed",
+                }
+            )
         return events
 
     @staticmethod
@@ -71,6 +78,8 @@ class FactorySimulator:
         }
 
 
+@ProxyFactory.register_proxy("static_factory")
+@ProxyFactory.register_proxy("northeast_center")
 class StaticFactoryProxy(BaseFactoryProxy):
     """
     Static factory proxy that uses mock simulation data.

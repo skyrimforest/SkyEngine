@@ -75,72 +75,104 @@
 </template>
 
 <script setup>
-import { ref, computed, defineAsyncComponent } from 'vue'
-import { ElMessage } from 'element-plus'
-import { useRouter } from 'vue-router'
-import FactoryPlayerSSE from '@/components/FactoryPlayerSSE.vue'
-import { useFactoryStore } from '@/stores/factory'
+import { ref, computed, defineAsyncComponent } from "vue";
+import { ElMessage } from "element-plus";
+import { useRouter } from "vue-router";
+import FactoryPlayerSSE from "@/components/FactoryPlayerSSE.vue";
+import { useFactoryStore } from "@/stores/factory";
+import { apiPost, API_ROUTES } from "@/utils/api";
 
-const factoryStore = useFactoryStore()
-const router = useRouter()
-const isInFactory = ref(false)
-const currentFactoryId = ref(null)
+const factoryStore = useFactoryStore();
+const router = useRouter();
+const isInFactory = ref(false);
+const currentFactoryId = ref(null);
 
-// 模拟数据
-const factories = computed(() => factoryStore.getFactories())
+// 工厂配置列表
+const factories = computed(() => factoryStore.getFactories());
 
 const currentFactory = computed(
   () => factories.value.find((f) => f.id === currentFactoryId.value) || {},
-)
+);
 
 // 进入工厂
-const enterFactory = (factoryId) => {
-  currentFactoryId.value = factoryId
-  factoryStore.setCurrentFactory(factoryId)
+const enterFactory = async (factoryId) => {
+  try {
+    // 先调用后端切换工厂接口，确保工厂代理已初始化
+    console.log("切换工厂到ID:", factoryId);
+    const response = await apiPost(API_ROUTES.FACTORY_CONTROL_SWITCH, {
+      factory_id: factoryId,
+    });
+    console.log("Factory switch response:", response);
+    if (response.status === "ok") {
+      currentFactoryId.value = factoryId;
+      factoryStore.setCurrentFactory(factoryId);
 
-  isInFactory.value = true
+      isInFactory.value = true;
 
-  // 快速切换，减少卡顿
-  const factory = factories.value.find((f) => f.id === factoryId)
-  if (factory) {
-    ElMessage.success({
-      message: `已连接: ${factory.name}`,
-      type: 'success',
-      duration: 1500,
-    })
+      // 快速切换，减少卡顿
+      const factory = factories.value.find((f) => f.id === factoryId);
+      if (factory) {
+        ElMessage.success({
+          message: `已连接: ${factory.name}`,
+          type: "success",
+          duration: 1500,
+        });
+      }
+    } else {
+      ElMessage.error({
+        message: `切换工厂失败: ${response.message || "未知错误"}`,
+        type: "error",
+        duration: 3000,
+      });
+    }
+  } catch (error) {
+    console.error("切换工厂时出错:", error);
+    ElMessage.error({
+      message: `切换工厂失败: ${error.message || "网络错误"}`,
+      type: "error",
+      duration: 3000,
+    });
   }
-}
+};
 
 // 返回选择列表
 const backToSelector = () => {
-  isInFactory.value = false
-  currentFactoryId.value = null
-}
+  isInFactory.value = false;
+  currentFactoryId.value = null;
+};
 
 // 返回主页 (Router)
 const backToHome = () => {
-  router.push('/')
-}
+  router.push("/");
+};
 
 const currentFactoryComponent = computed(() => {
-  if (!currentFactory.value) return null
-  const factoryId = currentFactory.value.id
+  if (!currentFactory.value) return null;
+  const factoryId = currentFactory.value.id;
 
   // 根据工厂类型加载不同的管理组件
   switch (factoryId) {
-    case 'grid_factory':
-      return defineAsyncComponent(() => import('@/views/factory/GridFactoryManage.vue'))
-    case 'packet_factory':
-      return defineAsyncComponent(() => import('@/views/factory/FactoryManage.vue'))
-    case 'huadong_center':
-    case 'southwest_logistics':
-      return defineAsyncComponent(() => import('@/views/factory/ComingSoonFactory.vue'))
+    case "grid_factory":
+      return defineAsyncComponent(
+        () => import("@/views/factory/GridFactoryManage.vue"),
+      );
+    case "packet_factory":
+      return defineAsyncComponent(
+        () => import("@/views/factory/FactoryManage.vue"),
+      );
+    case "huadong_center":
+    case "southwest_logistics":
+      return defineAsyncComponent(
+        () => import("@/views/factory/ComingSoonFactory.vue"),
+      );
     default:
-      return defineAsyncComponent(() => import('@/views/factory/FactoryManage.vue'))
+      return defineAsyncComponent(
+        () => import("@/views/factory/FactoryManage.vue"),
+      );
   }
-})
+});
 </script>
 
 <style scoped>
-@import './styles/FactoryView.scss';
+@import "./styles/FactoryView.scss";
 </style>

@@ -12,21 +12,35 @@
           <div class="toolbar-left">
             <span class="toolbar-title">🏭 仿真工作台</span>
             <span class="divider">|</span>
-            <span class="toolbar-label">状态: {{ isRunningTest ? '运行中...' : '就绪' }}</span>
+            <span class="toolbar-label"
+              >状态: {{ isRunningTest ? "运行中..." : "就绪" }}</span
+            >
             <span class="divider">|</span>
             <span
               class="toolbar-label connection-status"
-              :class="connectionStatus.scenario === '已连接' ? 'connected' : 'disconnected'"
+              :class="
+                connectionStatus.scenario === '已连接'
+                  ? 'connected'
+                  : 'disconnected'
+              "
             >
               现场场景: {{ connectionStatus.scenario }}
             </span>
           </div>
           <div class="toolbar-right">
-            <select v-model="selectedEnvironment" class="plan-select" :disabled="isRunningTest">
+            <select
+              v-model="selectedEnvironment"
+              class="plan-select"
+              :disabled="isRunningTest"
+            >
               <option value="simulation">仿真环境</option>
               <option value="real">真实现场环境</option>
             </select>
-            <select v-model="selectedAlgorithm" class="plan-select" :disabled="isRunningTest">
+            <select
+              v-model="selectedAlgorithm"
+              class="plan-select"
+              :disabled="isRunningTest"
+            >
               <option value="default">默认生产运输</option>
               <option value="greedy">贪心算法优化</option>
             </select>
@@ -53,130 +67,133 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
-import { ElMessage } from 'element-plus'
-import { useFactoryStore } from '@/stores/factory'
-import { useMonitorStore } from '@/stores/monitor'
-import { runFullSystemTest } from '@/scenarios/fullSystemTest'
-import { sseManager } from '@/utils/sse'
-import { createFactoryConnectionManager } from '@/utils/factoryConnection'
+import { ref, onMounted, onUnmounted } from "vue";
+import { ElMessage } from "element-plus";
+import { useFactoryStore } from "@/stores/factory";
+import { useMonitorStore } from "@/stores/monitor";
+import { runFullSystemTest } from "@/scenarios/fullSystemTest";
+import { sseManager } from "@/utils/sse";
+import { createFactoryConnectionManager } from "@/utils/factoryConnection";
 
-import FactoryPlayerSSE from '@/components/FactoryPlayerSSE.vue'
-import ControlPanel from '@/components/ControlPanel.vue'
-import RightSidePanel from '@/components/RightSidePanel.vue'
+import FactoryPlayerSSE from "@/components/FactoryPlayerSSE.vue";
+import ControlPanel from "@/components/ControlPanel.vue";
+import RightSidePanel from "@/components/RightSidePanel.vue";
 
-const store = useFactoryStore()
-const monitorStore = useMonitorStore()
+const store = useFactoryStore();
+const monitorStore = useMonitorStore();
 
-const isRunningTest = ref(false)
-const selectedEnvironment = ref('simulation')
-const selectedAlgorithm = ref('default')
+const isRunningTest = ref(false);
+const selectedEnvironment = ref("simulation");
+const selectedAlgorithm = ref("default");
 const connectionStatus = ref({
-  control: '未连接',
-  state: '未连接',
-  metrics: '未连接',
-  scenario: '未连接',
-})
+  control: "未连接",
+  state: "未连接",
+  metrics: "未连接",
+  scenario: "未连接",
+});
 
-let stopTest = null
-let eventSource = null
-let connectionManager = null
+let stopTest = null;
+let eventSource = null;
+let connectionManager = null;
 
 onMounted(() => {
-  console.log('✅ FactoryManage 已挂载')
-  store.initializeAGVs()
+  // 工厂初始化生命周期：
+  console.log("✅ FactoryManage 已挂载");
+  store.initializeAGVs();
 
   // 初始化多连接管理器
-  const factoryId = store.selectedFactoryId
-  connectionManager = createFactoryConnectionManager(factoryId)
+  const factoryId = store.selectedFactoryId;
+  connectionManager = createFactoryConnectionManager(factoryId);
 
   connectionManager.init({
     onStateUpdate: (data) => {
-      console.log('[Factory] 状态更新:', data)
+      console.log("[Factory] 状态更新:", data);
       // 可以在这里更新 store 的状态
       if (data.snapshot) {
-        store.pushSnapshot(data.snapshot)
+        store.pushSnapshot(data.snapshot);
       }
     },
     onMetricsUpdate: (data) => {
-      console.log('[Factory] 指标更新:', data)
+      console.log("[Factory] 指标更新:", data);
       // 更新监控数据
       if (data.metrics) {
-        monitorStore.pushMetrics(data.metrics)
+        monitorStore.pushMetrics(data.metrics);
       }
     },
     onControlError: (error) => {
-      console.error('[Factory] 控制错误:', error)
-      ElMessage.error('工厂控制连接异常')
+      console.error("[Factory] 控制错误:", error);
+      ElMessage.error("工厂控制连接异常");
     },
-  })
+  });
 
   // 更新连接状态显示
-  updateConnectionStatus()
-})
+  updateConnectionStatus();
+});
 
 const updateConnectionStatus = () => {
   if (connectionManager) {
-    connectionStatus.value = connectionManager.getStatus()
+    connectionStatus.value = connectionManager.getStatus();
   }
-}
-
-onMounted(() => {})
+};
 
 /**
  * 执行方案
  */
 const handleExecutePlan = async () => {
-  if (isRunningTest.value) return
+  if (isRunningTest.value) return;
 
-  const environment = selectedEnvironment.value
-  const algorithm = selectedAlgorithm.value
+  const environment = selectedEnvironment.value;
+  const algorithm = selectedAlgorithm.value;
 
-  console.log(`执行方案: 环境=${environment}, 算法=${algorithm}`)
+  console.log(`执行方案: 环境=${environment}, 算法=${algorithm}`);
 
   // 如果选择真实环境，检查场景连接
-  if (environment === 'real') {
+  if (environment === "real") {
     if (!connectionManager.isScenarioConnected) {
-      ElMessage.error('❌ 未连接到真实场景，无法执行实时调度')
-      return
+      ElMessage.error("❌ 未连接到真实场景，无法执行实时调度");
+      return;
     }
 
     try {
-      isRunningTest.value = true
+      isRunningTest.value = true;
       // 执行控制命令
-      await connectionManager.executeControl('reset')
-      ElMessage.success('✅ 已发送重置命令到后端')
+      await connectionManager.executeControl("reset");
+      ElMessage.success("✅ 已发送重置命令到后端");
 
       // 根据算法类型执行对应的计划
-      await connectionManager.executeControl('play', { algorithm })
-      ElMessage.success(`✅ 已发送 ${algorithm === 'default' ? '默认' : '贪心'} 算法执行命令`)
+      await connectionManager.executeControl("play", { algorithm });
+      ElMessage.success(
+        `✅ 已发送 ${algorithm === "default" ? "默认" : "贪心"} 算法执行命令`,
+      );
     } catch (error) {
-      ElMessage.error(`❌ 执行计划失败: ${error.message}`)
+      ElMessage.error(`❌ 执行计划失败: ${error.message}`);
     } finally {
-      isRunningTest.value = false
+      isRunningTest.value = false;
     }
   } else {
     // 仿真环境：使用本地模拟
-    isRunningTest.value = true
+    isRunningTest.value = true;
     try {
       stopTest = runFullSystemTest(store, monitorStore, () => {
-        isRunningTest.value = false
-        stopTest = null
-        ElMessage.success('✅ 仿真执行完成')
-      })
+        isRunningTest.value = false;
+        stopTest = null;
+        ElMessage.success("✅ 仿真执行完成");
+      });
     } catch (error) {
-      isRunningTest.value = false
-      ElMessage.error(`仿真执行失败: ${error.message}`)
+      isRunningTest.value = false;
+      ElMessage.error(`仿真执行失败: ${error.message}`);
     }
   }
-}
+};
 
 onUnmounted(() => {
-  if (stopTest) stopTest()
-  if (eventSource) sseManager.disconnect(eventSource)
-  if (connectionManager) connectionManager.disconnect()
-})
+  // 清理连接和测试
+  console.log("🛑 FactoryManage 卸载，清理连接和测试");
+  if (stopTest) stopTest();
+  if (eventSource) sseManager.disconnect(eventSource);
+  if (connectionManager) connectionManager.disconnect();
+});
 </script>
 <style scoped>
-@import '../styles/FactoryManage.css';
+@import "../styles/FactoryManage.css";
 </style>

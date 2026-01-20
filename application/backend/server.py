@@ -2,15 +2,19 @@
 FastAPI SSE 服务器，提供环境状态和性能指标实时推送
 """
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Body
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 import asyncio
 import json
 
-# Import factory proxies
+# Import factory proxies (must import all to ensure registration)
+from application.backend.core.BaseFactoryProxy import BaseFactoryProxy
+from application.backend.core.ProxyFactory import ProxyFactory
 from application.backend.core.GridFactoryProxy import GridFactoryProxy
+from application.backend.core.PacketFactoryProxy import PacketFactoryProxy
 from application.backend.core.StaticFactoryProxy import StaticFactoryProxy
+
 
 app = FastAPI()
 
@@ -18,10 +22,10 @@ app = FastAPI()
 current_config = None
 
 # 存储当前的工厂代理实例
-current_factory_proxy: GridFactoryProxy | StaticFactoryProxy | None = None
+current_factory_proxy: BaseFactoryProxy = None
 
 # 存储当前的工厂类型
-current_factory_type: str = "static"  # "static" or "grid"
+current_factory_type: str = "base_factory"
 
 # 添加CORS中间件，支持前端跨域请求
 app.add_middleware(
@@ -197,26 +201,8 @@ async def upload_factory_config(filename: str = None, config: dict = None):
         # 保存配置到全局变量
         current_config = config
 
-        # 清理之前的工厂代理实例（动态切换）
-        if current_factory_proxy is not None:
-            print(f"🧹 清理之前的工厂代理实例...")
-            await current_factory_proxy.cleanup()
-            current_factory_proxy = None
-
-        # 创建新的工厂代理实例
-        print(f"✅ 创建新的工厂代理实例: {filename or '未命名'}")
-        print(f"配置内容: {json.dumps(config, ensure_ascii=False, indent=2)}")
-
-        # 根据配置类型创建对应的工厂代理
-        factory_type = config.get("factory_type", "static")
-        if factory_type == "grid":
-            current_factory_proxy = GridFactoryProxy()
-            current_factory_type = "grid"
-        else:
-            current_factory_proxy = StaticFactoryProxy()
-            current_factory_type = "static"
-
         # 初始化工厂
+        current_factory_proxy.set_config(config)
         await current_factory_proxy.initialize()
 
         return {
@@ -224,79 +210,10 @@ async def upload_factory_config(filename: str = None, config: dict = None):
             "message": "Factory configuration uploaded and initialized successfully",
             "config_id": config.get("id", "unknown"),
             "config_name": config.get("name", "unnamed"),
-            "factory_type": factory_type,
+            "factory_type": current_factory_type,
         }
     except Exception as e:
         print(f"❌ 配置上传失败: {str(e)}")
-        import traceback
-
-        traceback.print_exc()
-        return {"status": "error", "message": str(e)}
-
-
-@app.post("/factory/switch")
-async def switch_factory(factory_id: str = None):
-    """
-    切换工厂代理
-
-    Args:
-        factory_id: 工厂ID (packet_factory, grid_factory, huadong_center, southwest_logistics)
-    """
-    global current_factory_proxy, current_factory_type, current_config
-
-    try:
-        if not factory_id:
-            return {"status": "error", "message": "工厂ID不能为空"}
-
-        # 前端定义的工厂列表
-        factory_map = {
-            "packet_factory": "static",
-            "grid_factory": "grid",
-            "huadong_center": "static",
-            "southwest_logistics": "static",
-        }
-
-        # 获取工厂类型
-        factory_type = factory_map.get(factory_id, "static")
-
-        # 如果工厂类型相同，不需要切换
-        if current_factory_type == factory_type:
-            return {
-                "status": "ok",
-                "message": f"Factory already switched to {factory_id}",
-                "factory_type": factory_type,
-            }
-
-        # 清理之前的工厂代理实例
-        if current_factory_proxy is not None:
-            print(f"🧹 清理之前的工厂代理实例 (type: {current_factory_type})...")
-            await current_factory_proxy.cleanup()
-            current_factory_proxy = None
-
-        # 创建新的工厂代理实例
-        print(f"✅ 切换到工厂: {factory_id} (type: {factory_type})")
-
-        if factory_type == "grid":
-            current_factory_proxy = GridFactoryProxy()
-            # 使用默认配置或从current_config加载
-            if current_config:
-                current_factory_proxy.set_config(current_config)
-        else:
-            current_factory_proxy = StaticFactoryProxy()
-
-        current_factory_type = factory_type
-
-        # 初始化工厂
-        await current_factory_proxy.initialize()
-
-        return {
-            "status": "ok",
-            "message": f"Factory switched to {factory_id} successfully",
-            "factory_id": factory_id,
-            "factory_type": factory_type,
-        }
-    except Exception as e:
-        print(f"❌ 工厂切换失败: {str(e)}")
         import traceback
 
         traceback.print_exc()
@@ -320,10 +237,70 @@ async def reset_factory_control():
 
 
 @app.post("/factory/control/switch")
-async def switch_factory_proxy():
-    """切换场景端点"""
-    global current_factory_proxy
-    pass
+async def switch_factory_proxy(factory_id: str = Body(..., embed=True)):
+    """
+    切换工厂代理
+
+    Args:
+        factory_id: 工厂ID (packet_factory, grid_factory, huadong_center, southwest_logistics)
+    """
+    global current_factory_proxy, current_factory_type, current_config
+
+    print(f"Switching factory proxy to {factory_id}...")
+    try:
+        if not factory_id:
+            return {"status": "error", "message": "工厂ID不能为空"}
+        # 获取工厂类型
+        factory_type = factory_id
+
+        # 如果工厂类型相同，不需要切换
+        if current_factory_type == factory_type:
+            return {
+                "status": "ok",
+                "message": f"Factory already switched to {factory_id}",
+                "factory_type": factory_type,
+            }
+
+        # 清理之前的工厂代理实例
+        if current_factory_proxy is not None:
+            print(f"🧹 清理之前的工厂代理实例 (type: {current_factory_type})...")
+            await current_factory_proxy.cleanup()
+            current_factory_proxy = None
+
+        # 创建新的工厂代理实例
+        print(f"✅ 切换到工厂: {factory_id} (type: {factory_type})")
+
+        # Handle special case for southwest_logistics
+        if factory_type == "southwest_logistics":
+            return {
+                "status": "ok",
+                "message": "Factory coming soon...",
+                "factory_id": factory_id,
+                "factory_type": factory_type,
+            }
+
+        # Create factory proxy using ProxyFactory registry
+        try:
+            current_factory_proxy = ProxyFactory.create(factory_type)
+        except ValueError as e:
+            return {"status": "error", "message": str(e)}
+
+        current_factory_type = factory_type
+
+        # 注意: 不在这里初始化工厂，初始化应该在upload config时完成，这样可以确保配置已设置后再初始化
+
+        return {
+            "status": "ok",
+            "message": f"Factory switched to {factory_id} successfully",
+            "factory_id": factory_id,
+            "factory_type": factory_type,
+        }
+    except Exception as e:
+        print(f"❌ 工厂切换失败: {str(e)}")
+        import traceback
+
+        traceback.print_exc()
+        return {"status": "error", "message": str(e)}
 
 
 @app.get("/factory/control/play")

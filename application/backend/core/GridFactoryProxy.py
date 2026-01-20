@@ -11,8 +11,9 @@ import json
 from typing import Optional, List
 from pydantic import BaseModel
 
-# Import base proxy class
+# Import base proxy class and ProxyFactory
 from application.backend.core.BaseFactoryProxy import BaseFactoryProxy, ExecutionStatus
+from application.backend.core.ProxyFactory import ProxyFactory
 
 # Import factory components
 from sky_executor.grid_factory.factory.grid_factory_env import GridFactoryEnv
@@ -31,6 +32,7 @@ from sky_logs.logger import LOGGER
 
 class FactoryConfig(BaseModel):
     """Factory configuration loaded from config file"""
+
     # Grid Configuration
     num_agents: int = 4
     grid_size: int = 8
@@ -68,6 +70,7 @@ class FactoryConfig(BaseModel):
         extra = "allow"
 
 
+@ProxyFactory.register_proxy("grid_factory")
 class GridFactoryProxy(BaseFactoryProxy):
     """
     Proxy service layer for managing GridFactory instances.
