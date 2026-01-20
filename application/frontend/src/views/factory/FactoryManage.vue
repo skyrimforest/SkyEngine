@@ -99,7 +99,6 @@ let connectionManager = null;
 onMounted(() => {
   // 工厂初始化生命周期：
   console.log("✅ FactoryManage 已挂载");
-  store.initializeAGVs();
 
   // 初始化多连接管理器
   const factoryId = store.selectedFactoryId;

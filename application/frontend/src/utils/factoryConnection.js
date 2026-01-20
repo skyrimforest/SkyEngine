@@ -6,8 +6,6 @@
 import { sseManager } from "./sse";
 import { apiGet, apiPost, API_ROUTES, getApiUrl } from "./api";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
-
 export class FactoryConnectionManager {
   constructor(factoryId) {
     this.factoryId = factoryId;
@@ -21,14 +19,51 @@ export class FactoryConnectionManager {
       onMetricsUpdate: null,
       onControlError: null,
     };
+    this.eventConfig = {
+      state: ['message'], // 默认监听 message 事件
+      metrics: ['message'],
+      control: ['message'],
+    };
+    this.eventHandlers = {
+      state: {},   // 状态流的事件处理器映射
+      metrics: {}, // 指标流的事件处理器映射
+      control: {}, // 控制流的事件处理器映射
+    };
     this.isScenarioConnected = false;
+    console.log(`[Factory] 创建工厂连接管理器, 工厂ID: ${factoryId}`);
   }
 
   /**
    * 初始化所有连接
+   * @param {Object} handlers - 事件处理器
+   * @param {Function} handlers.onStateUpdate - 状态更新回调（通用）
+   * @param {Function} handlers.onMetricsUpdate - 指标更新回调（通用）
+   * @param {Function} handlers.onControlError - 控制错误回调
+   * @param {Object} eventTypes - 可选：自定义要监听的事件类型
+   * @param {Array} eventTypes.state - 状态流监听的事件类型
+   * @param {Array} eventTypes.metrics - 指标流监听的事件类型
+   * @param {Array} eventTypes.control - 控制流监听的事件类型
+   * @param {Object} eventHandlers - 可选：为特定事件类型指定专属处理器
+   * @param {Object} eventHandlers.state - 状态流事件处理器 { eventType: handler }
+   * @param {Object} eventHandlers.metrics - 指标流事件处理器 { eventType: handler }
+   * @param {Object} eventHandlers.control - 控制流事件处理器 { eventType: handler }
    */
-  async init(handlers = {}) {
+  async init(handlers = {}, eventTypes = null, eventHandlers = null) {
     this.handlers = { ...this.handlers, ...handlers };
+
+    // 如果提供了自定义事件类型，使用它们
+    if (eventTypes) {
+      if (eventTypes.state) this.eventConfig.state = eventTypes.state;
+      if (eventTypes.metrics) this.eventConfig.metrics = eventTypes.metrics;
+      if (eventTypes.control) this.eventConfig.control = eventTypes.control;
+    }
+
+    // 如果提供了自定义事件处理器，使用它们
+    if (eventHandlers) {
+      if (eventHandlers.state) this.eventHandlers.state = eventHandlers.state;
+      if (eventHandlers.metrics) this.eventHandlers.metrics = eventHandlers.metrics;
+      if (eventHandlers.control) this.eventHandlers.control = eventHandlers.control;
+    }
 
     try {
       // 检查是否连接到真实场景
@@ -79,12 +114,17 @@ export class FactoryConnectionManager {
       return;
     }
 
-    const endpoint = `${API_BASE_URL}/stream/control`;
+    const endpoint = getApiUrl(API_ROUTES.STREAM_CONTROL);
+    const eventTypes = this.eventConfig.control;
+    const eventHandlers = this.eventHandlers.control;
 
     this.connections.control = sseManager.connect(endpoint, {
-      onMessage: (data) => {
+      eventTypes,
+      eventHandlers, // 传入专属事件处理器
+      onMessage: (data, eventType) => {
         const message = typeof data === "string" ? JSON.parse(data) : data;
-        console.log("[Control-Stream]", message);
+        console.log(`[Control-Stream][${eventType}]`, message);
+        // 如果没有专属处理器，这里会被调用
       },
       onError: (error) => {
         console.error("[Control-Stream] 错误:", error);
@@ -93,7 +133,7 @@ export class FactoryConnectionManager {
         }
       },
     });
-    console.log(`[Factory] 控制连接已建立`);
+    console.log(`[Factory] 控制连接已建立 (事件: ${eventTypes.join(', ')})`);
   }
 
   /**
@@ -101,21 +141,26 @@ export class FactoryConnectionManager {
    * 用于: 传输实时状态数据（AGV位置、机器状态等）
    */
   connectState() {
-    const endpoint = `${API_BASE_URL}/stream/state`;
+    const endpoint = getApiUrl(API_ROUTES.STREAM_STATE);
+    const eventTypes = this.eventConfig.state;
+    const eventHandlers = this.eventHandlers.state;
 
     this.connections.state = sseManager.connect(endpoint, {
-      onMessage: (data) => {
+      eventTypes,
+      eventHandlers, // 传入专属事件处理器
+      onMessage: (data, eventType) => {
         const message = typeof data === "string" ? JSON.parse(data) : data;
-        console.log("[State-Stream]", message);
+        console.log(`[State-Stream][${eventType}]`, message);
+        // 如果有通用处理器且该事件没有专属处理器，调用通用处理器
         if (this.handlers.onStateUpdate) {
-          this.handlers.onStateUpdate(message);
+          this.handlers.onStateUpdate(message, eventType);
         }
       },
       onError: (error) => {
         console.error("[State-Stream] 错误:", error);
       },
     });
-    console.log(`[Factory] 状态连接已建立`);
+    console.log(`[Factory] 状态连接已建立 (事件: ${eventTypes.join(', ')})`);
   }
 
   /**
@@ -128,61 +173,26 @@ export class FactoryConnectionManager {
       return;
     }
 
-    const endpoint = `${API_BASE_URL}/stream/metrics`;
+    const endpoint = getApiUrl(API_ROUTES.STREAM_METRICS);
+    const eventTypes = this.eventConfig.metrics;
+    const eventHandlers = this.eventHandlers.metrics;
 
     this.connections.metrics = sseManager.connect(endpoint, {
-      onMessage: (data) => {
+      eventTypes,
+      eventHandlers, // 传入专属事件处理器
+      onMessage: (data, eventType) => {
         const message = typeof data === "string" ? JSON.parse(data) : data;
-        console.log("[Metrics-Stream]", message);
+        console.log(`[Metrics-Stream][${eventType}]`, message);
+        // 如果有通用处理器且该事件没有专属处理器，调用通用处理器
         if (this.handlers.onMetricsUpdate) {
-          this.handlers.onMetricsUpdate(message);
+          this.handlers.onMetricsUpdate(message, eventType);
         }
       },
       onError: (error) => {
         console.error("[Metrics-Stream] 错误:", error);
       },
     });
-    console.log(`[Factory] 指标连接已建立`);
-  }
-
-  /**
-   * 上传配置文件到后端
-   */
-  async uploadConfig(configData) {
-    if (!this.isScenarioConnected) {
-      throw new Error("未连接到真实场景，无法上传配置");
-    }
-
-    try {
-      const response = await apiPost(
-        API_ROUTES.FACTORY_CONFIG_UPLOAD,
-        configData,
-        {
-          params: { id: this.factoryId },
-        },
-      );
-      console.log("[Factory] 配置上传成功", response);
-      return response;
-    } catch (error) {
-      console.error("[Factory] 配置上传失败:", error);
-      throw error;
-    }
-  }
-
-  /**
-   * 从后端下载配置模板
-   */
-  async downloadConfigTemplate() {
-    try {
-      const url = getApiUrl(API_ROUTES.FACTORY_CONFIG_DOWNLOAD, {
-        id: this.factoryId,
-      });
-      console.log("[Factory] 下载配置模板地址:", url);
-      return url;
-    } catch (error) {
-      console.error("[Factory] 获取配置模板失败:", error);
-      throw error;
-    }
+    console.log(`[Factory] 指标连接已建立 (事件: ${eventTypes.join(', ')})`);
   }
 
   /**
@@ -268,6 +278,7 @@ export class FactoryConnectionManager {
 
 /**
  * 创建工厂连接管理器实例
+ * @param {string} factoryId - 工厂ID
  */
 export function createFactoryConnectionManager(factoryId) {
   return new FactoryConnectionManager(factoryId);

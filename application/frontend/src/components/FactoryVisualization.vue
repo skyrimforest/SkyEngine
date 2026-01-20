@@ -263,7 +263,7 @@ let waitTimeLeft = 0
 const STEP_WAIT_TIME = 800 // 节点停留时间
 let shouldForceDraw = true // 强制重绘标志
 let lastRedrawTime = 0
-const REDRAW_INTERVAL = 200 // 重绘频率：每 200ms 最多检查一次（降低 CPU 消耗）
+const REDRAW_INTERVAL = 10 // 重绘频率：每 200ms 最多检查一次（降低 CPU 消耗）
 
 function loop(timestamp) {
   if (!ctx || !canvasRef.value) return
@@ -280,7 +280,7 @@ function loop(timestamp) {
     // 如果检测到状态变化或强制重绘，则进行绘制
     if (needsRedraw || shouldForceDraw) {
       if (needsRedraw) {
-        console.log(`[Redraw] 检测到变化: ${reasons.join(', ')}`)
+        // console.log(`[Redraw] 检测到变化: ${reasons.join(', ')}`)
         updateComponentCache()
       }
       draw()

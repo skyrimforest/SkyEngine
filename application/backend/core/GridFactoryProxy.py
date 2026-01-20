@@ -113,12 +113,9 @@ class GridFactoryProxy(BaseFactoryProxy):
         Set factory configuration.
 
         Args:
-            config: FactoryConfig object, dict, or path to config file
+            config: FactoryConfig object or dict
         """
-        if isinstance(config, str):
-            # Load from file
-            self.config = self._load_config_from_file(config)
-        elif isinstance(config, dict):
+        if isinstance(config, dict):
             # Load from dict
             self.config = FactoryConfig(**config)
         elif isinstance(config, FactoryConfig):
@@ -128,45 +125,6 @@ class GridFactoryProxy(BaseFactoryProxy):
             raise ValueError(f"Invalid config type: {type(config)}")
 
         LOGGER.info(f"[GridFactoryProxy] Configuration set: {self.config}")
-
-    @staticmethod
-    def _load_config_from_file(config_path: str) -> FactoryConfig:
-        """
-        Load factory configuration from YAML/JSON file.
-
-        Args:
-            config_path: Path to configuration file
-
-        Returns:
-            FactoryConfig object
-        """
-        import os
-        from pathlib import Path
-
-        file_path = Path(config_path)
-        if not file_path.exists():
-            # Try relative to project root
-            project_root = Path(__file__).parent.parent.parent.parent
-            file_path = project_root / config_path
-
-        if not file_path.exists():
-            raise FileNotFoundError(f"Config file not found: {config_path}")
-
-        file_ext = file_path.suffix.lower()
-
-        if file_ext in [".yaml", ".yml"]:
-            import yaml
-
-            with open(file_path, "r", encoding="utf-8") as f:
-                config_dict = yaml.safe_load(f)
-        elif file_ext == ".json":
-            with open(file_path, "r", encoding="utf-8") as f:
-                config_dict = json.load(f)
-        else:
-            raise ValueError(f"Unsupported config file format: {file_ext}")
-
-        LOGGER.info(f"[GridFactoryProxy] Loaded config from {file_path}")
-        return FactoryConfig(**config_dict)
 
     # ==================== Lifecycle Methods ====================
 
@@ -484,9 +442,43 @@ class GridFactoryProxy(BaseFactoryProxy):
 
     # ==================== Streaming Methods ====================
 
+    async def get_state_events(self) -> list:
+        """
+        Get state events for SSE stream.
+        
+        Returns:
+            List of tuples: [(event_type, data), ...]
+            Returns 'grid_state' event with real-time factory state
+        """
+        snapshot = await self.get_state_snapshot()
+        return [("grid_state", snapshot)]
+
+    async def get_metrics_events(self) -> list:
+        """
+        Get metrics events for SSE stream.
+        
+        Returns:
+            List of tuples: [(event_type, data), ...]
+            Returns 'grid_metrics' event with real-time metrics
+        """
+        metrics = await self.get_metrics_snapshot()
+        return [("grid_metrics", metrics)]
+
+    async def get_control_events(self) -> list:
+        """
+        Get control events for SSE stream.
+        
+        Returns:
+            List of tuples: [(event_type, data), ...]
+            Returns 'command_response' event with control status
+        """
+        status = await self.get_control_status()
+        return [("command_response", status)]
+
     async def get_state_snapshot(self) -> dict:
         """
         Get current factory state for SSE stream.
+        优先从队列消费数据（保证不跳步），队列空时实时查询兜底
 
         Returns:
             Dictionary containing factory state
@@ -494,8 +486,18 @@ class GridFactoryProxy(BaseFactoryProxy):
         if self.env is None:
             return {"status": "no_factory"}
 
+        # 策略：优先从队列取（FIFO顺序，不跳步）
+        if self._state_queue and not self._state_queue.empty():
+            try:
+                # 从队列取出已推送的状态快照
+                cached_snapshot = self._state_queue.get_nowait()
+                return cached_snapshot
+            except asyncio.QueueEmpty:
+                pass  # 队列空，fallback到实时查询
+
+        # Fallback：队列空时实时查询最新状态
         try:
-            # Get AGV positions
+            # 实时查询环境状态
             positions_xy = self.env.get_agent_positions()
             is_active = self.env.pogema_env.grid.is_active.tolist()
 
@@ -610,16 +612,98 @@ class GridFactoryProxy(BaseFactoryProxy):
         """Push state snapshot to queue"""
         if self._state_queue:
             try:
-                state = await self.get_state_snapshot()
+                # 直接构建状态快照（避免递归调用 get_state_snapshot）
+                state = await self._build_state_snapshot_direct()
                 if not self._state_queue.full():
                     self._state_queue.put_nowait(state)
-            except asyncio.QueueFull:
-                # Drop oldest
-                try:
-                    self._state_queue.get_nowait()
-                    self._state_queue.put_nowait(state)
-                except asyncio.QueueEmpty:
-                    pass
+                else:
+                    # 队列满时，丢弃最旧的数据
+                    try:
+                        self._state_queue.get_nowait()
+                        self._state_queue.put_nowait(state)
+                    except asyncio.QueueEmpty:
+                        pass
+            except Exception as e:
+                LOGGER.error(f"[GridFactoryProxy] Failed to push state: {e}")
+
+    async def _build_state_snapshot_direct(self) -> dict:
+        """直接构建状态快照（不经过队列），供_push_state_snapshot使用"""
+        # 实时查询环境状态
+        positions_xy = self.env.get_agent_positions()
+        is_active = self.env.pogema_env.grid.is_active.tolist()
+
+        # Get machines
+        machines = []
+        for m in self.env.pogema_env.machines:
+            machines.append(
+                {
+                    "id": m.id,
+                    "location": m.location,
+                    "status": "WORKING" if m.current_op else "IDLE",
+                    "load": 100 if m.current_op else 0,
+                }
+            )
+
+        # Get active transfers
+        active_transfers = []
+        for task in self.env.pogema_env.active_transfers:
+            active_transfers.append(
+                {
+                    "job_id": task.job_id,
+                    "op_id": task.op_id,
+                    "source": task.source,
+                    "destination": task.destination,
+                }
+            )
+
+        # Get jobs
+        jobs = []
+        for job in self.env.pogema_env.jobs:
+            jobs.append(
+                {
+                    "job_id": job.job_id,
+                    "is_completed": job.is_completed,
+                    "ops": [
+                        {
+                            "op_id": op.op_id,
+                            "status": op.status,
+                            "assigned_machine": op.assigned_machine,
+                        }
+                        for op in job.ops
+                    ],
+                }
+            )
+
+        # Get AGVs
+        agents = []
+        for agv in self.env.pogema_env.get_agv_info():
+            agents.append(
+                {
+                    "id": agv.id,
+                    "pos": agv.pos,
+                    "current_task": (
+                        {
+                            "job_id": agv.current_task.job_id,
+                            "op_id": agv.current_task.op_id,
+                        }
+                        if agv.current_task
+                        else None
+                    ),
+                    "total_distance": agv.total_distance,
+                }
+            )
+
+        return {
+            "timestamp": f"T+{self._current_step}",
+            "grid_state": {
+                "positions_xy": positions_xy,
+                "is_active": is_active,
+            },
+            "machines": machines,
+            "active_transfers": active_transfers,
+            "jobs": jobs,
+            "agents": agents,
+        }
 
     async def _push_control_status(self):
         """Push control status to queue"""

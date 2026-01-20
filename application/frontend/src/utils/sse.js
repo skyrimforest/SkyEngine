@@ -16,13 +16,15 @@ export class SSEManager {
    * 连接到 SSE 端点
    * @param {string} endpoint - SSE 端点 URL
    * @param {Object} options - 配置选项
-   * @param {Function} options.onMessage - 消息回调
+   * @param {Array|string} options.eventTypes - 要监听的事件类型（可以是字符串或数组）
+   * @param {Object} options.eventHandlers - 事件处理器映射 { eventType: handler }
+   * @param {Function} options.onMessage - 默认消息回调（用于所有事件类型）
    * @param {Function} options.onError - 错误回调
    * @param {Function} options.onOpen - 连接打开回调
    * @returns {string} 连接 ID
    */
   connect(endpoint, options = {}) {
-    const { onMessage, onError, onOpen } = options
+    const { eventTypes = ['message'], eventHandlers = {}, onMessage, onError, onOpen } = options
     const connectionId = `${endpoint}_${Date.now()}_${Math.random()}`
 
     try {
@@ -33,13 +35,26 @@ export class SSEManager {
         onOpen && onOpen()
       })
 
-      eventSource.addEventListener('environment', (event) => {
-        try {
-          const data = JSON.parse(event.data)
-          onMessage && onMessage(data)
-        } catch (e) {
-          onMessage && onMessage(event.data)
-        }
+      // 支持多种事件类型监听
+      const typesToListen = Array.isArray(eventTypes) ? eventTypes : [eventTypes]
+      
+      typesToListen.forEach(eventType => {
+        eventSource.addEventListener(eventType, (event) => {
+          try {
+            const data = JSON.parse(event.data)
+            // 优先使用特定事件处理器，否则使用默认的 onMessage
+            const handler = eventHandlers[eventType] || onMessage
+            if (handler) {
+              handler(data, eventType)
+            }
+          } catch (e) {
+            // 如果解析失败，传递原始数据
+            const handler = eventHandlers[eventType] || onMessage
+            if (handler) {
+              handler(event.data, eventType)
+            }
+          }
+        })
       })
 
       eventSource.addEventListener('error', (error) => {

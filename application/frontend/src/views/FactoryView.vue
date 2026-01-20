@@ -158,9 +158,12 @@ const currentFactoryComponent = computed(() => {
       );
     case "packet_factory":
       return defineAsyncComponent(
-        () => import("@/views/factory/FactoryManage.vue"),
+        () => import("@/views/factory/PacketFactoryManage.vue"),
       );
-    case "huadong_center":
+    case "northeast_center":
+      return defineAsyncComponent(
+        () => import("@/views/factory/StaticFactoryManage.vue"),
+      );
     case "southwest_logistics":
       return defineAsyncComponent(
         () => import("@/views/factory/ComingSoonFactory.vue"),

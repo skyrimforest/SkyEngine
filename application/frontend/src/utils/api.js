@@ -19,10 +19,10 @@ export const API_ROUTES = {
   FACTORY_CONTROL_PLAY: "/factory/control/play",
   FACTORY_CONTROL_SWITCH: "/factory/control/switch",
 
-  // SSE 流相关 - 由工厂连接管理器直接使用 URL
-  FACTORY_STATE_STREAM: "/api/factory/:factoryId/state/stream",
-  FACTORY_METRICS_STREAM: "/api/factory/:factoryId/metrics/stream",
-  FACTORY_CONTROL_STREAM: "/api/factory/:factoryId/control/stream",
+  // SSE 流相关，其中事件不同，不同工厂自行处理
+  STREAM_STATE: "/stream/state",
+  STREAM_METRICS: "/stream/metrics",
+  STREAM_CONTROL: "/stream/control",
 
   // 监控相关
   MONITOR_STATUS: "/monitor/status",

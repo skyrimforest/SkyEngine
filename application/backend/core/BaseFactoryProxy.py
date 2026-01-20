@@ -103,6 +103,39 @@ class BaseFactoryProxy:
 
     # ==================== Streaming Methods ====================
 
+    async def get_state_events(self) -> list:
+        """
+        Get state events for SSE stream.
+        
+        Returns:
+            List of tuples: [(event_type, data), ...]
+            Default returns single event with type 'state'
+        """
+        snapshot = await self.get_state_snapshot()
+        return [("state", snapshot)]
+
+    async def get_metrics_events(self) -> list:
+        """
+        Get metrics events for SSE stream.
+        
+        Returns:
+            List of tuples: [(event_type, data), ...]
+            Default returns single event with type 'metrics'
+        """
+        metrics = await self.get_metrics_snapshot()
+        return [("metrics", metrics)]
+
+    async def get_control_events(self) -> list:
+        """
+        Get control events for SSE stream.
+        
+        Returns:
+            List of tuples: [(event_type, data), ...]
+            Default returns single event with type 'control'
+        """
+        status = await self.get_control_status()
+        return [("control", status)]
+
     async def get_state_snapshot(self) -> dict:
         """
         Get current factory state for SSE stream.

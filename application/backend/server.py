@@ -2,6 +2,8 @@
 FastAPI SSE 服务器，提供环境状态和性能指标实时推送
 """
 
+# 启动脚本 uv run uvicorn application.backend.server:app --reload --port 8000
+
 from fastapi import FastAPI, Body
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,11 +11,8 @@ import asyncio
 import json
 
 # Import factory proxies (must import all to ensure registration)
-from application.backend.core.BaseFactoryProxy import BaseFactoryProxy
+from application.backend.core.BaseFactoryProxy import BaseFactoryProxy, ExecutionStatus
 from application.backend.core.ProxyFactory import ProxyFactory
-from application.backend.core.GridFactoryProxy import GridFactoryProxy
-from application.backend.core.PacketFactoryProxy import PacketFactoryProxy
-from application.backend.core.StaticFactoryProxy import StaticFactoryProxy
 
 
 app = FastAPI()
@@ -44,40 +43,6 @@ def format_sse_message(event_name: str, data: dict) -> str:
 
 
 # ============ 路由函数 ============
-@app.get("/stream/environment")
-async def stream_environment():
-    """
-    SSE路由：推送环境状态（AGV位置 + 机器状态）
-    """
-
-    async def generate():
-        if current_factory_proxy is None:
-            yield format_sse_message("environment", {"status": "no_factory"})
-            return
-
-        while True:
-            try:
-                # 从工厂代理获取状态快照
-                state = await current_factory_proxy.get_state_snapshot()
-                yield format_sse_message("environment", state)
-                await asyncio.sleep(0.1)  # 快速轮询以获取实时更新
-            except Exception as e:
-                yield format_sse_message(
-                    "environment", {"status": "error", "message": str(e)}
-                )
-                break
-
-    return StreamingResponse(
-        generate(),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no",
-            "Connection": "keep-alive",
-        },
-    )
-
-
 # 工厂状态流（简化路由，不使用 factory_id）
 @app.get("/stream/state")
 async def stream_state():
@@ -92,10 +57,20 @@ async def stream_state():
 
         while True:
             try:
-                # 从工厂代理获取状态快照
-                state = await current_factory_proxy.get_state_snapshot()
-                yield format_sse_message("state", state)
-                await asyncio.sleep(0.1)
+                # 只在工厂运行时发送数据
+                if current_factory_proxy.is_running():
+                    # 从工厂代理获取事件列表（支持多事件类型）
+                    events = await current_factory_proxy.get_state_events()
+                    for event_type, data in events:
+                        yield format_sse_message(event_type, data)
+                else:
+                    # 工厂未运行时，发送空闲状态
+                    yield format_sse_message("state", {
+                        "status": "idle",
+                        "message": "Factory is not running"
+                    })
+                
+                await asyncio.sleep(1.5)
             except Exception as e:
                 yield format_sse_message(
                     "state", {"status": "error", "message": str(e)}
@@ -127,10 +102,20 @@ async def stream_metrics():
 
         while True:
             try:
-                # 从工厂代理获取指标快照
-                metrics = await current_factory_proxy.get_metrics_snapshot()
-                yield format_sse_message("metrics", metrics)
-                await asyncio.sleep(0.1)
+                # 只在工厂运行时发送数据
+                if current_factory_proxy.is_running():
+                    # 从工厂代理获取事件列表（支持多事件类型）
+                    events = await current_factory_proxy.get_metrics_events()
+                    for event_type, data in events:
+                        yield format_sse_message(event_type, data)
+                else:
+                    # 工厂未运行时，发送空闲状态
+                    yield format_sse_message("metrics", {
+                        "status": "idle",
+                        "message": "Factory is not running"
+                    })
+                
+                await asyncio.sleep(1.5)
             except Exception as e:
                 yield format_sse_message(
                     "metrics", {"status": "error", "message": str(e)}
@@ -162,10 +147,12 @@ async def stream_control():
 
         while True:
             try:
-                # 从工厂代理获取控制状态
-                status = await current_factory_proxy.get_control_status()
-                yield format_sse_message("control", status)
-                await asyncio.sleep(0.5)  # 控制状态更新频率较低
+                # 控制流始终发送状态（包括 idle/running/paused）
+                events = await current_factory_proxy.get_control_events()
+                for event_type, data in events:
+                    yield format_sse_message(event_type, data)
+                
+                await asyncio.sleep(2.0)  # 控制状态更新频率较低
             except Exception as e:
                 yield format_sse_message(
                     "control", {"status": "error", "message": str(e)}
@@ -203,7 +190,6 @@ async def upload_factory_config(filename: str = None, config: dict = None):
 
         # 初始化工厂
         current_factory_proxy.set_config(config)
-        await current_factory_proxy.initialize()
 
         return {
             "status": "ok",
@@ -220,7 +206,7 @@ async def upload_factory_config(filename: str = None, config: dict = None):
         return {"status": "error", "message": str(e)}
 
 
-@app.get("/factory/control/reset")
+@app.post("/factory/control/reset")
 async def reset_factory_control():
     """重置工厂控制端点"""
     global current_factory_proxy
@@ -229,10 +215,22 @@ async def reset_factory_control():
         return {"status": "error", "message": "No factory loaded"}
 
     try:
+        # 如果没有初始化，先初始化
+        if current_factory_proxy.status == ExecutionStatus.IDLE and current_factory_proxy.current_step == 0:
+            await current_factory_proxy.initialize()
+            print("[Reset] Factory initialized")
+        
         await current_factory_proxy.reset()
-        return {"message": "Factory control reset successfully"}
+        print(f"[Reset] Factory reset, status: {current_factory_proxy.status.value}")
+        return {
+            "status": "ok",
+            "message": "Factory control reset successfully",
+            "current_status": current_factory_proxy.status.value
+        }
     except Exception as e:
         print(f"❌ 重置失败: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return {"status": "error", "message": str(e)}
 
 
@@ -287,8 +285,6 @@ async def switch_factory_proxy(factory_id: str = Body(..., embed=True)):
 
         current_factory_type = factory_type
 
-        # 注意: 不在这里初始化工厂，初始化应该在upload config时完成，这样可以确保配置已设置后再初始化
-
         return {
             "status": "ok",
             "message": f"Factory switched to {factory_id} successfully",
@@ -303,7 +299,7 @@ async def switch_factory_proxy(factory_id: str = Body(..., embed=True)):
         return {"status": "error", "message": str(e)}
 
 
-@app.get("/factory/control/play")
+@app.post("/factory/control/play")
 async def play_factory_control():
     """播放/启动工厂控制端点"""
     global current_factory_proxy
@@ -312,14 +308,26 @@ async def play_factory_control():
         return {"status": "error", "message": "No factory loaded"}
 
     try:
+        # 如果还没初始化，先初始化
+        if current_factory_proxy._state_queue is None:
+            await current_factory_proxy.initialize()
+            print("[Play] Factory initialized before starting")
+        
         await current_factory_proxy.start()
-        return {"message": "Factory control started successfully"}
+        print(f"[Play] Factory started, status: {current_factory_proxy.status.value}")
+        return {
+            "status": "ok",
+            "message": "Factory control started successfully",
+            "current_status": current_factory_proxy.status.value
+        }
     except Exception as e:
         print(f"❌ 启动失败: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return {"status": "error", "message": str(e)}
 
 
-@app.get("/factory/control/pause")
+@app.post("/factory/control/pause")
 async def pause_factory_control():
     """暂停工厂控制端点"""
     global current_factory_proxy
@@ -359,20 +367,30 @@ async def health_check():
 
 @app.get("/scenario/status")
 async def scenario_status():
-    """场景状态端点"""
-    global current_factory_proxy
+    """场景状态端点，连接上真实场景才行"""
 
     if current_factory_proxy is None:
-        return {"scenario": "no_factory"}
+        return {
+            "connected": False,
+            "scenario": "not_connected",
+            "status": None,
+            "current_step": None,
+        }
 
     return {
-        "scenario": "ok",
+        "connected": True,  # StaticFactoryProxy 已加载，认为连接
+        "scenario": "static_factory",
         "status": current_factory_proxy.status.value,
         "current_step": current_factory_proxy.current_step,
     }
 
 
-if __name__ == "__main__":
-    import uvicorn
+@app.on_event("startup")
+async def startup_event():
+    # 启动时扫描路径注册所有工厂代理
+    import importlib
+    import pkgutil
+    import application.backend.core
 
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    for _, module_name, _ in pkgutil.iter_modules(application.backend.core.__path__):
+        importlib.import_module(f"{application.backend.core.__name__}.{module_name}")
