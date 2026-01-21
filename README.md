@@ -1,301 +1,192 @@
-# TianGong 天工 - 柔性制造仿真调度一体化解决方案
 
-[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://github.com/nju-dislab/SkyEngine)
-[![Python](https://img.shields.io/badge/python-3.8+-green.svg)](https://www.python.org/)
-[![License](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
+# TianGong（天工）
 
-## 概述
+## 柔性制造仿真—调度一体化系统
 
-天工系统（SkyEngine）是面向智能制造领域打造的数字化协同平台，深度融合虚拟仿真技术与实际生产调度能力，为柔性制造环境提供**全流程数字化解决方案**。系统通过高精度仿真验证与智能调度编排的闭环协同，帮助制造企业实现从工艺设计到生产执行的全链路优化。
-
-![](/docs/pics/tiangong_logo.png)
-
-## 📦 版本说明
-
-### v1.0.0 - 首个正式发布版
-
-**发布日期**: 2026-01-19
-
-**主要特性**:
-- ✅ 完整的Grid Factory仿真环境支持
-- ✅ Packet Factory代理架构实现
-- ✅ 多种智能调度算法集成（贪心、优先级、双塔模型）
-- ✅ 实时监控与可视化系统
-- ✅ AGV路径规划与冲突处理
-- ✅ JobShop调度问题求解器
-- ✅ 模块化组件架构，支持自定义扩展
-
-## 🚀 快速开始
-
-### 环境要求
-
-- Python 3.8+
-- Node.js 16+ (用于前端)
-- Windows/Linux/macOS
-
-### 安装步骤
-
-1. **克隆仓库**
-```bash
-git clone https://github.com/nju-dislab/SkyEngine.git
-cd SkyEngine
-```
-
-2. **安装Python依赖**
-```bash
-pip install -r requirements.txt
-```
-
-3. **安装前端依赖**
-```bash
-cd frontend
-npm install
-cd ..
-```
-
-### 启动服务
-
-```bash
-# 启动完整服务（前端+后端）
-python start.py --server_type grid --backend_port 9000 --frontend_port 3000 --dev_mode 0
-
-# 参数说明：
-# --server_type: 后端服务类型 [grid, packet]
-# --backend_port: 后端端口号，默认 8000
-# --frontend_port: 前端端口号，默认 5173
-# --dev_mode: 开发模式，1=开发模式，0=生产模式
-```
-
-服务启动后，访问 `http://localhost:3000` 即可使用系统。
-
-## 📁 项目结构
-
-```
-SkyEngine/
-├── application/backend/      # 后端核心模块
-│   └── core/                # 核心代理类
-│       ├── BaseFactoryProxy.py
-│       ├── GridFactoryProxy.py
-│       ├── StaticFactoryProxy.py
-│       └── PacketFactoryProxy.py
-├── sky_executor/            # 执行引擎
-│   ├── grid_factory/        # Grid工厂实现
-│   │   ├── factory/         # 工厂核心逻辑
-│   │   │   ├── Agent/       # 智能体（SKY_GPT, STAR等）
-│   │   │   ├── Component/   # 组件（分配器、监控器等）
-│   │   │   └── Metrics/     # 指标监控
-│   │   └── factory_template/# 工厂模板
-│   ├── packet_factory/      # Packet工厂实现
-│   ├── utils/               # 工具类
-│   │   ├── event/           # 事件系统
-│   │   ├── call_back/       # 回调机制
-│   │   └── registry/        # 注册机制
-│   └── factory_template/    # 工厂模板
-├── dataset/                 # 数据集
-│   ├── JSPLIB-master/       # JobShop标准测试集
-│   └── map_dataset/         # 地图数据集
-├── docs/                    # 文档
-│   ├── packet_factory_design/  # Packet工厂设计文档
-│   ├── private_docs/           # 内部文档
-│   └── implement/             # 实现指南
-├── test/                    # 测试代码
-│   ├── job_solver_test/      # JobShop求解器测试
-│   ├── packet_test/          # Packet工厂测试
-│   ├── pogema_test/          # POGEMA测试
-│   └── learn_test/           # 学习测试
-├── config/                  # 配置文件
-├── requirements.txt         # Python依赖
-└── start.py                # 启动脚本
-```
-
-## 🎯 核心组件
-
-### 1. 虚拟仿真平台
-
-#### 功能特性
-- **数字孪生**：1:1构建工厂物理空间的虚拟映射，支持设备/产线/物流的数字建模
-- **动态工艺仿真**：可视化验证复杂工艺路径，自动检测产线冲突与瓶颈
-- **多场景模拟**：支持产能评估、换线模拟、异常工况推演等20+仿真场景
-- **数据驱动优化**：基于历史数据与AI算法实现工艺参数自动调优
-
-#### 技术亮点
-☁️ 云端高性能计算引擎支持大规模并行仿真  
-📊 实时数据看板呈现设备OEE、产能利用率等关键指标  
-🔧 模块化组件库支持快速搭建新产线模型  
-
-### 2. 智能调度系统
-
-#### 核心能力
-- **多目标优化**：在交货期、设备负载、能耗等约束条件下实现最优排程
-- **动态响应机制**：实时感知设备状态变化，自动触发调度策略调整
-- **跨系统集成**：与MES/WMS/ERP等系统无缝对接，支持工单自动分解与资源分配
-- **人机协同**：提供可视化排程界面与AI建议的双向交互
-
-#### 算法体系
-🚀 混合调度引擎 = 深度学习模型 + 强化学习算法 + 规则引擎  
-📈 在线负反馈调度循环：持续吸收生产数据优化决策模型  
-
-### 3. Packet Factory 代理架构
-
-Packet Factory 是系统的核心代理架构，提供灵活的工厂模拟能力：
-
-- **事件驱动**：基于事件队列的异步处理机制
-- **组件化设计**：可插拔的Agent、Component、Callback系统
-- **状态持久化**：支持工厂状态的保存与恢复
-- **可视化支持**：内置可视化工具，实时展示仿真过程
-
-详细文档请参考：[Packet Factory 设计文档](docs/packet_factory_design/)
-
-## 📊 支持的数据集
-
-### JSPLIB 数据集
-系统内置了完整的JSPLIB标准测试集，包含：
-- **abz系列**: abz5-9 (中等规模)
-- **ft系列**: ft06, ft10, ft20 (经典测试)
-- **la系列**: la01-15, la22, la26, la35-38 (大规模)
-- **orb系列**: orb06-09 (开放车间)
-- **swv系列**: swv02-18 (超大规模)
-- **ta系列**: ta01-02 (测试用例)
-
-### 地图数据集
-- **MovingAI**: 经典路径规划测试地图
-- **Puzzles**: 迷宫类测试场景
-
-## 🔧 核心功能模块
-
-### 1. 分配器 (Assigner)
-- `LoadBalanceAssigner`: 负载均衡分配
-- `NearestAssigner`: 最近邻分配
-- `RandomAssigner`: 随机分配
-
-### 2. 监控器 (Metrics)
-- `CongestionHeatmapMonitor`: 拥堵热力图监控
-- `JobDueMonitor`: 工期监控
-- `MapHeatMonitor`: 地图热力监控
-- `BaseMetricsMonitor`: 基础指标监控
-
-### 3. 智能体 (Agent)
-- **SKY_GPT**: 基于GPT的智能调度模型
-- **STAR**: 双塔架构调度模型
-- **DSSM**: 深度语义匹配模型
-- **Starjob**: JobShop专用求解器
-
-### 4. 回调机制 (Callback)
-- `EnvVisualizer`: 环境可视化
-- `EventQueue`: 事件队列管理
-- `Timer`: 计时器
-- `EnvMapLoader`: 地图加载器
-
-## 📖 使用示例
-
-### 基础使用
-
-```python
-from sky_executor.grid_factory.factory.grid_factory import GridFactory
-
-# 创建工厂实例
-factory = GridFactory(
-    config_path="config/factory_config.yaml",
-    assigner_type="nearest",  # 使用最近邻分配器
-    agent_type="greedy"       # 使用贪心智能体
-)
-
-# 运行仿真
-result = factory.run()
-print(f"完成时间: {result.makespan}")
-```
-
-### 自定义组件
-
-```python
-from sky_executor.utils.registry import Registry
-
-# 注册自定义分配器
-@Registry.register_assigner("custom_assigner")
-class CustomAssigner:
-    def assign(self, jobs, machines):
-        # 自定义分配逻辑
-        pass
-```
-
-### 使用回调
-
-```python
-from sky_executor.utils.call_back.base_callback import EnvVisualizer
-
-# 添加可视化回调
-factory.add_callback(EnvVisualizer(output_dir="./visualizations"))
-```
-
-## 🧪 测试
-
-运行测试套件：
-
-```bash
-# 运行所有测试
-pytest test/
-
-# 运行特定测试
-pytest test/job_solver_test/test_solver.py
-
-# 运行Packet Factory测试
-pytest test/packet_test/test_packet_factory_refactor.py
-```
-
-## 📚 文档
-
-- [Packet Factory 设计文档](docs/packet_factory_design/)
-- [实现指南](docs/implement/)
-- [指标监控使用说明](docs/MONITOR_METRICS_USAGE.md)
-- [状态持久化分析](docs/STATE_PERSISTENCE_ANALYSIS.md)
-
-## 🤝 贡献指南
-
-欢迎贡献代码、报告问题或提出改进建议！
-
-1. Fork 本仓库
-2. 创建特性分支 (`git checkout -b feature/AmazingFeature`)
-3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
-4. 推送到分支 (`git push origin feature/AmazingFeature`)
-5. 开启 Pull Request
-
-## 📄 许可证
-
-本项目采用 MIT 许可证 - 详见 [LICENSE](LICENSE) 文件
-
-## 📞 联系我们
-
-**南京大学计算机学院 Dislab 团队**
-
-📧 邮箱: njuskyrim@qq.com  
-📞 电话: 025-89682869  
-🌐 官网: https://dislab.nju.edu.cn
+**SkyEngine v1.0.0**
 
 ---
 
-## 🌟 致谢
+## 一、系统定位与愿景
 
-感谢所有为本项目做出贡献的开发者和研究人员！
+**TianGong（天工）** 是一个面向柔性制造系统（FMS）的 **仿真—调度一体化平台**，核心目标是：
 
-## 📜 更新日志
+> **以高保真仿真为验证闭环，将调度算法从“离线求解器”提升为“可落地的生产决策系统”。**
 
-### [1.0.0] - 2026-01-19
-#### 新增
-- 首个正式版本发布
-- 完整的Grid Factory仿真环境
-- Packet Factory代理架构
-- 多种智能调度算法
-- 实时监控与可视化系统
-- AGV路径规划功能
-- JobShop调度求解器
-- 完整的测试套件
+系统面向 **智能制造、调度算法研究、数字孪生验证** 等场景，强调：
 
-#### 修复
-- 修复指标单位不匹配问题
-- 修复AGV约束处理bug
-- 优化状态持久化机制
+* 算法与工程解耦
+* 仿真与调度闭环
+* 复杂制造系统的可扩展建模能力
 
-#### 文档
-- 添加完整的设计文档
-- 添加使用示例
-- 添加API文档
+---
+
+## 二、设计动机（Why TianGong）
+
+在实际柔性制造场景中，传统调度系统普遍存在以下结构性问题：
+
+* **算法与业务强耦合**
+  调度算法嵌入业务逻辑，难以替换、对比与复现
+* **多目标与动态性不足**
+  难以同时处理工期、负载、路径、异常等多目标约束
+* **仿真与真实执行割裂**
+  调度结果无法在高一致性仿真中验证
+* **算法研究难以工程化**
+  学术算法缺乏运行环境与接口标准
+
+天工系统的核心思想是：
+
+> **通过“算法层 × 服务层”两层架构，将调度算法工程化、平台化。**
+
+---
+
+## 三、总体架构设计（核心）
+
+### 1. 两层解耦架构
+
+```
+┌──────────────────────────────┐
+│        服务层 (Service)       │
+│  · API / 状态管理 / 可视化     │
+│  · 工厂生命周期管理           │
+│  · 仿真状态流式输出 (SSE)     │
+└──────────────┬───────────────┘
+               │
+┌──────────────▼───────────────┐
+│        算法层 (Algorithm)     │
+│  · 调度 / 分配 / 路径规划     │
+│  · 工厂仿真环境               │
+│  · 事件驱动与指标采集         │
+└──────────────────────────────┘
+```
+
+**关键原则**：
+
+* 服务层 **不关心算法实现**
+* 算法层 **不依赖具体业务接口**
+* 两者通过稳定的 Factory / Proxy 接口交互
+
+---
+
+### 2. 服务层职责（Service Layer）
+
+服务层是系统的**工程入口**，负责：
+
+* 对外提供 **REST API**
+* 管理工厂实例生命周期（启动 / 暂停 / 重置）
+* 维护仿真运行状态
+* 向前端 **实时推送状态与指标（SSE）**
+
+核心抽象：
+
+* **FactoryProxy**：工厂代理，桥接算法层
+* **Server**：统一 API 与运行控制入口
+
+服务层本身**不包含任何调度决策逻辑**。
+
+---
+
+### 3. 算法层职责（Algorithm Layer）
+
+算法层是系统的**研究与决策核心**，包含三类能力：
+
+#### （1）工厂仿真环境（Factory）
+
+* 提供可运行的制造系统仿真
+* 支持多 AGV、多机器、多任务
+* 事件驱动、可回放、可指标化
+
+系统内置两类工厂范式：
+
+* **Grid Factory**：网格化制造场景，强调 AGV 路径规划
+* **Packet Factory**：事件/数据包驱动的通用工厂模型
+
+#### （2）调度与规划组件（Component）
+
+算法被拆分为 **可插拔组件**：
+
+* **Job Solver**：工序调度
+* **Assigner**：任务—资源分配
+* **Route Solver**：AGV 路径规划
+* **Coordinator**：多决策结果整合
+
+每一类组件均支持多算法实现，并通过统一接口接入。
+
+#### （3）指标与事件系统
+
+* 统一事件系统（Event-driven）
+* 指标监控与采集（Metrics）
+* 支持拥堵、工期、负载、路径等分析
+
+---
+
+## 四、核心设计理念（方法论）
+
+### 1. 算法即组件（Algorithm as Component）
+
+* 所有算法遵循统一接口
+* 可并行对比、快速替换
+* 支持从规则方法到学习模型
+
+### 2. 仿真即验证（Simulation as Ground Truth）
+
+* 所有调度策略必须在仿真中运行
+* 支持异常注入、动态扰动
+* 避免“纸面最优”的算法幻觉
+
+### 3. 调度即系统（Scheduling as a System）
+
+* 调度不是单一求解问题
+* 而是工序、运输、资源的联合决策
+* 通过 Coordinator 实现分层协同
+
+---
+
+## 五、系统能力概览
+
+* 支持 JobShop / FMS 场景
+* 支持多 AGV 路径规划（MAPF）
+* 支持多种调度策略与智能体
+* 支持实时仿真与可视化
+* 支持状态持久化与对比实验
+* 支持研究算法直接工程运行
+
+---
+
+## 六、适用人群
+
+* 调度与运筹优化研究者
+* 智能制造 / 数字孪生方向
+* 多智能体路径规划研究
+* 希望将算法“跑起来”的工程/科研人员
+
+---
+
+## 七、项目状态
+
+2026-01 · v1.0.0 正式版
+
+完成仿真—调度—服务—可视化的端到端闭环，架构接口稳定，系统进入可扩展、可复现的稳定阶段。
+
+2025-12 · v0.9.0
+
+完成算法层与服务层解耦，引入 Factory Proxy 与统一指标系统，平台化架构基本成型。
+
+2025-10 · v0.8.0
+
+确立 Factory 为核心抽象，引入 Coordinator，实现工序调度、任务分配与路径规划的分层协同。
+
+2025-08 · v0.7.0
+
+从调度原型演进为系统级仿真框架，引入事件驱动模型与基础可视化能力。
+
+2025-06 · v0.6.0
+
+完成最小可运行原型，验证柔性制造调度与多智能体仿真的整体建模可行性。
+
+---
+
+## 八、许可证与归属
+
+* License：MIT
+* 维护团队：南京大学计算机学院 DISLAB
