@@ -2,7 +2,7 @@ import numpy as np
 import cppimport.import_hook
 from tokenizer import cost2go
 from tokenizer.encoder import AgentsInfo, Encoder, InputParameters
-from tokenizer.parameters import InputParameters as PyInputParameters
+from .parameters import InputParameters as PyInputParameters
 
 
 class ObservationGenerator:

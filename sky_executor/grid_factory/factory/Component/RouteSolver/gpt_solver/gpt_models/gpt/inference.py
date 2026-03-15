@@ -8,9 +8,8 @@ from pogema_toolbox.algorithm_config import AlgoBase
 from pogema_toolbox.registry import ToolboxRegistry
 from pydantic import Extra
 
-from gpt.model import GPT, GPTConfig
-from tokenizer import cost2go
-from tokenizer.tokenizer import Encoder, InputParameters
+from .model import GPT, GPTConfig
+from ..tokenizer import cost2go, Encoder, InputParameters
 
 
 class MAPFGPTInferenceConfig(AlgoBase, extra=Extra.forbid):
