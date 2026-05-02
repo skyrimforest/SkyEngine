@@ -1,0 +1,265 @@
+"""
+@Project ：SkyEngine
+@File    ：use_io.py
+@IDE     ：PyCharm
+@Author  ：Skyrim
+@Date    ：2026/4/26
+
+SkyEngine 标准运行入口
+===========================
+标准流程:
+    1. 解析 CLI 参数 — 环境规模、调度器、数据集、Monitor 等
+    2. 构建环境 GridFactoryEnv — 基于 GridConfig + MachineConfig + JobConfig
+    3. 构建 Coordinator — 组装 JobSolver + RouteSolver + Assigner
+    4. 运行 Episode — reset -> step loop -> job_all_done / truncated 终止
+    5. 收集 & 保存结果 — JSON 输出到 sky_logs/results/
+
+    # 默认配置快速运行 (6 jobs, 5 machines, 4 AGVs)
+    python main.py
+
+    # 加载 FJSP benchmark 实例
+    python main.py --dataset brandimarte/mk01
+
+    # 指定调度组件
+    python main.py --job-solver best --route-solver astar --assigner nearest
+
+    # 自定义环境参数
+    python main.py --num-jobs 10 --num-machines 8 --num-agents 6 --max-steps 2000
+"""
+
+import json
+import os
+from pathlib import Path
+from typing import Dict, Any, List, Tuple
+import yaml
+
+from pogema import GridConfig
+
+from sky_executor.grid_factory.factory.Utils.structure import MachineConfig, JobConfig
+from sky_executor.grid_factory.factory.grid_factory_env import GridFactoryEnv
+from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import (
+    Coordinator,
+)
+from sky_executor.grid_factory.factory.Utils.pic_drawer import (
+    draw_svg_with_machines_and_targets,
+)
+
+
+def parse_fjsp_instance(path) -> tuple[list, int]:
+    """从 JSON 加载实例，返回 (jobs, num_machines).
+
+    jobs[job_id][task_id] = [(processing_time, machine_id), ...]
+    """
+    with open(path, "r") as f:
+        data = json.load(f)
+
+    num_machines = data["machines"]
+    jobs = []
+    for job in data["jobs"]:
+        job_tasks = []
+        for op in job:
+            alternatives = [(alt["processing"], alt["machine"]) for alt in op]
+            job_tasks.append(alternatives)
+        jobs.append(job_tasks)
+
+    return {"jobs": jobs, "machine_number": num_machines}
+
+
+def parse_mapf_instance(path, instance_name):
+    # 1.获得配置文件中的所有地图名称
+    with open(path, "r") as f:
+        maps = yaml.safe_load(f)
+    # 2. 查看所有地图
+    map_instance = maps[instance_name]
+    # 注意：Grid 类要求 agents_xy 和 targets_xy 同时存在才会使用配置的位置
+    # 否则会走到 else 分支随机生成位置，导致 initialLocation 被覆盖
+    # 在 LifeLong 模式下，初始目标可以和起始位置相同（后续会被实际任务目标覆盖）
+    return {"map": map_instance}
+
+
+def create_env_from_instance(
+    fjsp_instance: str | dict, mapf_instance: str | dict, random_target: bool = False
+) -> GridFactoryEnv:
+    """
+    从配置文件创建 GridFactoryEnv 环境
+
+    Args:
+        fjsp_instance: 配置文件路径
+        mapf_instance: 配置文件路径
+        random_target: 是否使用随机目标
+
+    Returns:
+        初始化后的 GridFactoryEnv 实例
+    """
+    # 1. 获得配置文件
+    data_dir = os.getenv("DATA_DIR", "./dataset")
+    # =========================
+    # FJSP：单文件即实例
+    # =========================
+    fjsp_dir = Path(data_dir) / "fjsp"
+
+    # 优先按用户传入的 fjsp_instance 解析
+    if fjsp_instance:
+        fjsp_path = fjsp_dir / fjsp_instance
+    else:
+        fjsp_path = None
+
+    # 如果没传，或者传了但解析失败，则尝试读取 fjsp 目录下唯一文件
+    if fjsp_path is None or not fjsp_path.exists():
+        fjsp_candidates = [
+            p for p in fjsp_dir.iterdir() if p.is_file() and not p.name.startswith(".")
+        ]
+
+        if len(fjsp_candidates) == 1:
+            fjsp_path = fjsp_candidates[0]
+        elif len(fjsp_candidates) == 0:
+            raise FileNotFoundError(
+                f"未指定 fjsp_instance，且 FJSP 目录下没有找到实例文件: {fjsp_dir}"
+            )
+        else:
+            raise ValueError(
+                f"未指定 fjsp_instance 或指定路径无效，但 FJSP 目录下存在多个候选文件，"
+                f"请显式指定 fjsp_instance。候选文件: {[p.name for p in fjsp_candidates]}"
+            )
+
+    fjsp_path = str(fjsp_path)
+
+    # =========================
+    # MAPF：单文件中包含多个实例
+    # 支持：
+    #   mapf_instance = "map_name@xxx.yaml"
+    #   mapf_instance = "xxx.yaml"
+    #   mapf_instance = None / ""
+    # =========================
+    mapf_dir = Path(data_dir) / "mapf"
+
+    if mapf_instance and "@" in mapf_instance:
+        mapf_instance_name, mapf_instance_file = mapf_instance.split("@", 1)
+    else:
+        # 没写 @ 的时候：
+        # - 如果传了 mapf_instance，就认为它是文件名
+        # - 文件内部实例名后面默认取第一个
+        mapf_instance_name = None
+        mapf_instance_file = mapf_instance
+
+    if mapf_instance_file:
+        mapf_path = mapf_dir / mapf_instance_file
+    else:
+        mapf_path = None
+
+    # 如果没传文件名，或者传了但解析失败，则尝试读取 mapf 目录下唯一文件
+    if mapf_path is None or not mapf_path.exists():
+        mapf_candidates = [
+            p for p in mapf_dir.iterdir() if p.is_file() and not p.name.startswith(".")
+        ]
+
+        if len(mapf_candidates) == 1:
+            mapf_path = mapf_candidates[0]
+        elif len(mapf_candidates) == 0:
+            raise FileNotFoundError(
+                f"未指定 mapf_instance，且 MAPF 目录下没有找到地图文件: {mapf_dir}"
+            )
+        else:
+            raise ValueError(
+                f"未指定 mapf_instance 或指定路径无效，但 MAPF 目录下存在多个候选文件，"
+                f"请显式指定 mapf_instance。候选文件: {[p.name for p in mapf_candidates]}"
+            )
+
+    mapf_path = str(mapf_path)
+
+    # 2. 解析配置
+    fjsp_cfg = parse_fjsp_instance(fjsp_path)
+    mapf_cfg = parse_mapf_instance(mapf_path, mapf_instance_name)
+
+    # 2.5 从fjsp和mapf配置解析出grid machine job等config
+    jobs = fjsp_cfg["jobs"]
+    machine_num = fjsp_cfg["machine_number"]
+    map = mapf_cfg["map"]
+
+    # 从 FJSP jobs 生成 job_cfg
+    # custom_jobs[job_id][op_id] = ([(machine_id, proc_time), ...], default_proc_time)
+    custom_jobs = []
+    for job in jobs:
+        job_ops = []
+        for alternatives in job:
+            machine_options_with_time = [(mid, pt) for pt, mid in alternatives]
+            job_ops.append((machine_options_with_time, 0))
+        custom_jobs.append(job_ops)
+
+    job_cfg = JobConfig(
+        num_jobs=len(jobs),
+        total_machines=machine_num,
+        seed=int(os.getenv("SEED", 42)),
+        strategy="custom_time",
+        custom_jobs=custom_jobs,
+    )
+
+    machine_cfg = MachineConfig(
+        num_machines=machine_num,
+        strategy="random",
+        seed=int(os.getenv("SEED", 42)),
+    )
+    grid_cfg = GridConfig(
+        map=map,
+        num_agents=int(os.getenv("NUM_AGV", 4)),
+        seed=int(os.getenv("SEED", 42)),
+        max_episode_steps=int(os.getenv("NUM_EPOCH", 256)),
+        obs_radius=int(os.getenv("NUM_RADIUS", 5)),
+        on_target="restart",
+        agents_xy=None,
+        targets_xy=None,
+    )
+    # 3. 设置机器位置由程序接管创建 ，这个是全局machine的位置
+
+    print(
+        f"已创建 GridFactoryEnv。\n"
+        # f"grid_config: {grid_cfg}\n"
+        # f"machine_config: {machine_cfg}\n"
+        # f"job_config: {job_cfg}"
+    )
+    # 4. 创建环境
+    env = GridFactoryEnv(
+        grid_config=grid_cfg,
+        machine_config=machine_cfg,
+        job_config=job_cfg,
+        random_target=random_target,
+    )
+
+    return env
+
+
+# ============================================================
+# 使用示例
+# ============================================================
+if __name__ == "__main__":
+    # 进入容器后,挂载某一路径/
+    # 数据：/dataset
+    # FJSP问题实例：/data/fjsp/instance_name
+    # MAPF问题实例：/data/mapf/instance_name
+    FJSP_INSTANCE = os.getenv("FJSP_INSTANCE", "J20P10M10.json")
+    MAPF_INSTANCE = os.getenv(
+        "MAPF_INSTANCE", "medium-mazes-seed-0000@10-medium-mazes-part1.yaml"
+    )
+
+    env = create_env_from_instance(FJSP_INSTANCE, MAPF_INSTANCE, random_target=False)
+    obs, info = env.reset()
+
+    coordinator = Coordinator(
+        job_solver=os.getenv("SOLVER_JOB", "greedy"),
+        route_solver=os.getenv("SOLVER_ROUTE", "astar"),
+        assigner=os.getenv("SOLVER_ASSIGN", "random"),
+    )
+    # 测试多次步进
+    for i in range(50):
+        actions = coordinator.decide(obs)
+
+        obs, rewards, terminations, truncations, infos = env.step(actions)
+
+        print(f"步进 {i + 1}: 状态 {terminations}")
+        if terminations["job_done"]:
+            break
+
+        res = draw_svg_with_machines_and_targets(env.pogema_env, env.env_timeline)
+        os.makedirs("temp", exist_ok=True)
+        with open(f"temp/{env.env_timeline}.svg", "w") as f:
+            f.write(res)

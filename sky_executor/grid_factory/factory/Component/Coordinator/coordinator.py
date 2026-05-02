@@ -31,10 +31,33 @@ class Coordinator:
             job_solver: JobSolver|str = None,
             route_solver: RouteSolver|str = None,
             assigner: Assigner|str = None,
+            job_solver_kwargs: dict = None,
+            route_solver_kwargs: dict = None,
+            assigner_kwargs: dict = None,
     ):
-        self.job_solver = job_solver if job_solver is not None else JobSolverFactory.create("greedy")
-        self.route_solver = route_solver if route_solver is not None else RouteSolverFactory.create("astar")
-        self.assigner = assigner if assigner is not None else AssignerFactory.create("random")
+        # RouteSolver 初始化
+        if isinstance(route_solver, str):
+            self.route_solver = RouteSolverFactory.create(route_solver, **(route_solver_kwargs or {}))
+        elif route_solver is not None:
+            self.route_solver = route_solver
+        else:
+            self.route_solver = RouteSolverFactory.create("astar")
+
+        # JobSolver 初始化
+        if isinstance(job_solver, str):
+            self.job_solver = JobSolverFactory.create(job_solver, **(job_solver_kwargs or {}))
+        elif job_solver is not None:
+            self.job_solver = job_solver
+        else:
+            self.job_solver = JobSolverFactory.create("greedy")
+
+        # Assigner 初始化
+        if isinstance(assigner, str):
+            self.assigner = AssignerFactory.create(assigner, **(assigner_kwargs or {}))
+        elif assigner is not None:
+            self.assigner = assigner
+        else:
+            self.assigner = AssignerFactory.create("random")
 
     def decide(self, obs):
         # 解包输入

@@ -20,8 +20,11 @@ class Operation:
     # ----------- 静态任务属性（初始化时确定） -----------
     job_id: int
     op_id: int
-    machine_options: List[int]  # 可选机器列表
-    proc_time: float  # 处理时间
+    machine_options: List[int] = None  # 可选机器列表
+    machine_options_with_time: List[Tuple[int, int]] = (
+        None  # (machine_id,proc_time)列表
+    )
+    proc_time: float = 0.0  # 处理时间
     release: float = 0.0  # 发布时间
     due: Optional[float] = None  # 交期
     # ----------- 调度决策相关属性 -----------
@@ -96,6 +99,11 @@ class JobConfig(BaseModel):
     machine_choices: int = 2  # 每个工序可选机器数
     total_machines: int = 5  # 机器总数，用于分配 machine_options
     seed: int = 42  # 随机种子
+    strategy: str = "random"
+    # 新增：自定义Job列表 (strategy="custom" 时使用)
+    # 格式: List[Job] -> Job = List[(machine_options, proc_time)]
+    # 例如: [[([0, 1], 5), ([2], 3)], [[0], 4)] 表示两个 Job
+    custom_jobs: Optional[List[List[list]]] = None
 
 
 @dataclass
@@ -117,6 +125,7 @@ class RoutingTask(BaseModel):
     无论是静态调度还是动态决策，都通过此结构描述。
     RoutingTask(job_id=1, op_id=2, source=(1, 3))
     """
+
     task_id: int = Field(..., description="任务 ID")  # 不一定有用,可以删了
     job_id: int = Field(..., description="所属 Job 的 ID")
     op_id: int = Field(..., description="操作 Operation 的 ID")

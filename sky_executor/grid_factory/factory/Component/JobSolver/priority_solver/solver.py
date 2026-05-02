@@ -26,6 +26,8 @@ from typing import List
 
 # 但是我们这里是离线静态调度 (Offline Scheduling) 所以还是需要维护缓存的。
 # 暂时不接收新的job
+# 当前使用的字段不对，operation的machine option字段已变更
+
 
 from sky_executor.grid_factory.factory.Component.JobSolver.job_solver_factory import (
     JobSolverFactory,

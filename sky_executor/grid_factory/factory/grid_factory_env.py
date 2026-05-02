@@ -79,6 +79,10 @@ class GridFactoryEnv(ParallelEnv):
         self.init_machines = self.initialize_machine_env()
         self.init_jobs = self.initialize_job_env()
         
+        # print(f"{self.job_config.strategy}")
+        # print(f"{self.machine_config.strategy}")
+        # print(f"{self.grid_config}")
+        
     def _create_default_grid_config(self) -> GridConfig:
         """创建默认的网格配置"""
         return GridConfig(
@@ -156,7 +160,7 @@ class GridFactoryEnv(ParallelEnv):
         """
         LOGGER.info("[GridFactoryEnv] 初始化 Job 层任务...")
 
-        self.job_config = self._create_default_job_config()
+        # self.job_config = self._create_default_job_config()
         jobs = generate_jobs(self.job_config)
 
         return jobs

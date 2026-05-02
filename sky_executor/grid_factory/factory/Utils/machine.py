@@ -151,7 +151,11 @@ class MachineGenerator:
             random.shuffle(remain)
             noisy += remain[: self.cfg.num_machines - len(noisy)]
         return noisy
-
+    def _generate_custom(self) -> List[Tuple[int, int]]:
+        """使用预定义的自定义位置"""
+        if not self.cfg.custom_positions:
+            raise ValueError("custom_positions is required when strategy='custom'")
+        return self.cfg.custom_positions[:self.cfg.num_machines]
     def _generate_zones(self) -> List[Tuple[int, int]]:
         """内部区域按分区选点"""
         cells = self._get_empty_cells()
@@ -196,6 +200,7 @@ class MachineGenerator:
             "grid": self._generate_grid,
             "grid+noise": self._generate_grid_noise,
             "zones": self._generate_zones,
+            "custom": self._generate_custom,  # 新增
         }.get(self.cfg.strategy)
 
         if strategy_fn is None:

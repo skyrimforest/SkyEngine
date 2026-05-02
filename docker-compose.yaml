@@ -1,0 +1,87 @@
+# ============================================================================
+# SkyEngine (天工) - 实验编排
+# 架构：engine 对外暴露 HTTP，内部以 REST 调用 mapf / fjsp 组件
+# ============================================================================
+
+x-gpu-deploy: &gpu-deploy
+  resources:
+    reservations:
+      devices:
+        - driver: nvidia
+          count: 1
+          capabilities: [gpu]
+
+x-common-env: &common-env
+  SKY_LOG_LEVEL: INFO
+  CUDA_VISIBLE_DEVICES: "0"
+
+services:
+
+  # --------------------------------------------------------------------------
+  # 核心引擎 — 唯一对外入口
+  # --------------------------------------------------------------------------
+  engine:
+    image: skyengine:latest
+    ports:
+      - "8080:8080"               # 唯一对外暴露的端口
+    volumes:
+      - shared-logs:/app/sky_logs
+    environment:
+      <<: *common-env
+      # 组件地址通过环境变量注入，engine 代码直接读取
+
+      # 如果
+      SOLVER_ROUTE_HTTP: "astar"
+      SOLVER_JOB_HTTP: "best"
+      # 指定HTTP算法时会调用
+      MAPF_SERVICE_URL: "http://mapf:8001"
+      FJSP_SERVICE_URL: "http://fjsp:8002"
+    networks:
+      - control-net
+
+  # --------------------------------------------------------------------------
+  # 组件 A — MAPF 路径规划（仅内网可达，不对外暴露）
+  # 默认使用 A* 算法，可替换为 skyengine-mapf-lacam / pibt / gpt
+  # --------------------------------------------------------------------------
+  mapf:
+    image: skyengine-mapf-astar:latest
+    expose:
+      - "8001"
+    volumes:
+      - mapf-output:/app/output
+      - shared-logs:/app/sky_logs
+    environment:
+      <<: *common-env
+    networks:
+      - control-net
+
+  # --------------------------------------------------------------------------
+  # 组件 B — FJSP 作业调度（仅内网可达，不对外暴露）
+  # 默认使用 OR-Tools CP-SAT (best)，可替换为 de / pso
+  # --------------------------------------------------------------------------
+  fjsp:
+    image: skyengine-fjsp-best:latest
+    expose:
+      - "8002"
+    volumes:
+      - fjsp-output:/app/output
+      - shared-logs:/app/sky_logs
+    environment:
+      <<: *common-env
+    networks:
+      - control-net
+
+networks:
+  control-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+# ============================================================================
+# 卷声明
+# ============================================================================
+volumes:
+  mapf-output:
+  fjsp-output:
+  shared-logs:
