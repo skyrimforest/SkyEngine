@@ -19,7 +19,6 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         padding_init_request=True,
         debug_mode=False,
     ):
-        # [修复] 如果未传入配置，则在内部初始化
         if grid_config is None:
             grid_config = GridConfig(num_agents=2)
 
@@ -42,7 +41,6 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.transfers_to_assign: List[RoutingTask] = []
         self.active_transfers: List[RoutingTask] = []
         self.active_transfers: List[RoutingTask] = []
-        # [新增] 物理约束缓冲池
         # 存放那些 Solver 发过来了，但因为前置工序没做完，暂时不能执行的任务
         self.buffered_tasks: List[RoutingTask] = []
 
@@ -240,7 +238,14 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
     def job_step(self, actions=None):
         if actions is not None:
             new_transfers = actions.get("transfer_requests", [])
-            self.pending_transfers = new_transfers
+            # HTTP solver 返回的是 dict，需要转为 RoutingTask 对象
+            self.pending_transfers = [
+                t if isinstance(t, RoutingTask) else RoutingTask(**{
+                    k: (tuple(v) if k in ("source", "destination") and isinstance(v, list) else v)
+                    for k, v in t.items()
+                })
+                for t in new_transfers
+            ]
 
         rewards = {}
         terminations = {}
@@ -376,7 +381,6 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         terminated = [False] * self.grid_config.num_agents
         truncated = [False] * self.grid_config.num_agents
 
-        # [Metrics] 更新统计
         if not hasattr(self, "agv_stats"):
             self.agv_stats = {
                 i: {"dist": 0, "loaded": 0, "empty": 0, "idle": 0}
@@ -411,7 +415,6 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             "is_active": list(self.grid.is_active),
         }
 
-        # 序列化时需要包含 input_queue
         # 由于 Machine 对象是自定义类，pickle 会自动保存其属性包括 input_queue
         state_dict = {
             "env_timeline": self.env_timeline,

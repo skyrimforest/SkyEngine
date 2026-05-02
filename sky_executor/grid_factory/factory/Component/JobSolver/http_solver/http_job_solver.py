@@ -26,10 +26,10 @@ class HTTPJobSolver(JobSolver):
 
     def __init__(
         self,
-        service_url: str = os.getenv("FJSP_SERVICE_URL", "http://localhots:8001"),
+        service_url: str = os.getenv("FJSP_SERVICE_URL", "http://localhost:8001"),
         algorithm: str = "best",
         config: dict = None,
-        timeout: float = 120.0,
+        timeout: float = float(os.getenv("HTTP_TIMEOUT", 600)),
         **kwargs,
     ):
         """

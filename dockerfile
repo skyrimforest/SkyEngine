@@ -36,8 +36,8 @@ RUN uv sync --frozen --no-dev --no-install-project
 # ---------- 3) 复制项目源码 ----------
 COPY config/           ./config/
 COPY sky_executor/     ./sky_executor/
-COPY sky_logs/         ./sky_logs/
-COPY dataset/          ./dataset/
+COPY sky_logs/logger.py         ./sky_logs/logger.py
+# COPY dataset/          ./dataset/
 COPY experiment/       ./experiment/
 COPY test/             ./test/
 

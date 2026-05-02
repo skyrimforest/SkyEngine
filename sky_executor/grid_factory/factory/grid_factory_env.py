@@ -78,11 +78,11 @@ class GridFactoryEnv(ParallelEnv):
         self.initialize_pogema_env(random_target)
         self.init_machines = self.initialize_machine_env()
         self.init_jobs = self.initialize_job_env()
-        
+
         # print(f"{self.job_config.strategy}")
         # print(f"{self.machine_config.strategy}")
         # print(f"{self.grid_config}")
-        
+
     def _create_default_grid_config(self) -> GridConfig:
         """创建默认的网格配置"""
         return GridConfig(
@@ -174,11 +174,13 @@ class GridFactoryEnv(ParallelEnv):
 
         pretty_print_step(self.env_timeline, actions)
 
-    
-    def show_jobs(self,):
+    def show_jobs(
+        self,
+    ):
         from sky_executor.grid_factory.factory.Utils.pic_drawer import pretty_print_jobs
+
         pretty_print_jobs(self.pogema_env.jobs)
-    
+
     def step(self, actions=None):
         self.env_timeline += 1
 
@@ -315,4 +317,3 @@ class GridFactoryEnv(ParallelEnv):
         }
 
         return observations, rewards, terminations, truncations, infos
-

@@ -206,6 +206,7 @@ def create_env_from_instance(
         max_episode_steps=int(os.getenv("NUM_EPOCH", 256)),
         obs_radius=int(os.getenv("NUM_RADIUS", 5)),
         on_target="restart",
+        observation_type=os.getenv("OBS_TYPE", "default"),  # "default", "MAPF" or "POMAPF"
         agents_xy=None,
         targets_xy=None,
     )
@@ -243,14 +244,14 @@ if __name__ == "__main__":
 
     env = create_env_from_instance(FJSP_INSTANCE, MAPF_INSTANCE, random_target=False)
     obs, info = env.reset()
-
+    
     coordinator = Coordinator(
         job_solver=os.getenv("SOLVER_JOB", "greedy"),
         route_solver=os.getenv("SOLVER_ROUTE", "astar"),
         assigner=os.getenv("SOLVER_ASSIGN", "random"),
     )
     # 测试多次步进
-    for i in range(50):
+    for i in range(os.getenv("NUM_STEPS", 1000)):
         actions = coordinator.decide(obs)
 
         obs, rewards, terminations, truncations, infos = env.step(actions)

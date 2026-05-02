@@ -9,7 +9,7 @@ x-gpu-deploy: &gpu-deploy
       devices:
         - driver: nvidia
           count: 1
-          capabilities: [gpu]
+          capabilities: [ gpu ]
 
 x-common-env: &common-env
   SKY_LOG_LEVEL: INFO
@@ -21,23 +21,52 @@ services:
   # 核心引擎 — 唯一对外入口
   # --------------------------------------------------------------------------
   engine:
+    build:
+      context: .
+      dockerfile: dockerfile
     image: skyengine:latest
+    working_dir: /app
     ports:
-      - "8080:8080"               # 唯一对外暴露的端口
+      - "8080:8080" # 唯一对外暴露的端口
     volumes:
-      - shared-logs:/app/sky_logs
+      - ${DATA_DIR:-./dataset}:/dataset:ro # 数据集挂载 (fjsp/ + mapf/)
+      - ./run.py:/app/run.py:ro # 运行脚本挂载
     environment:
       <<: *common-env
-      # 组件地址通过环境变量注入，engine 代码直接读取
+      # --- 数据集 ---
+      DATA_DIR: "/dataset"
+      FJSP_INSTANCE: "J20P10M10.json"
+      MAPF_INSTANCE: "medium-mazes-seed-0000@10-medium-mazes-part1.yaml"
 
-      # 如果
-      SOLVER_ROUTE_HTTP: "astar"
-      SOLVER_JOB_HTTP: "best"
-      # 指定HTTP算法时会调用
+      # --- 场景参数 ---
+      NUM_MACHINES: 5
+      NUM_AGENTS: 4
+      NUM_SIZE: 16
+      NUM_DENSE: 0.1
+      NUM_RADIUS: 5
+      NUM_STEPS: 1000
+      SEED: 42
+      HTTP_TIMEOUT: 6
+      OBS_TYPE: "default" # default / MAPF / POMAPF
+
+
+      # --- 求解器选择 ---
+      SOLVER_JOB: "http" # greedy / best / http / drl
+      SOLVER_ROUTE: "http" # astar / greedy / http
+      SOLVER_ASSIGN: "random" # random
+      # --- http求解器默认位置 ---
+
       MAPF_SERVICE_URL: "http://mapf:8001"
       FJSP_SERVICE_URL: "http://fjsp:8002"
+
     networks:
       - control-net
+    command:
+      - uv
+      - run
+      - python
+      - -u
+      - run.py
 
   # --------------------------------------------------------------------------
   # 组件 A — MAPF 路径规划（仅内网可达，不对外暴露）
@@ -47,11 +76,10 @@ services:
     image: skyengine-mapf-astar:latest
     expose:
       - "8001"
-    volumes:
-      - mapf-output:/app/output
-      - shared-logs:/app/sky_logs
     environment:
       <<: *common-env
+      TIME_LIMIT: 30
+
     networks:
       - control-net
 
@@ -60,14 +88,12 @@ services:
   # 默认使用 OR-Tools CP-SAT (best)，可替换为 de / pso
   # --------------------------------------------------------------------------
   fjsp:
-    image: skyengine-fjsp-best:latest
+    image: skyengine-fjsp-pso:latest
     expose:
       - "8002"
-    volumes:
-      - fjsp-output:/app/output
-      - shared-logs:/app/sky_logs
     environment:
       <<: *common-env
+      TIME_LIMIT: 5
     networks:
       - control-net
 
@@ -77,11 +103,3 @@ networks:
     ipam:
       config:
         - subnet: 172.28.0.0/16
-
-# ============================================================================
-# 卷声明
-# ============================================================================
-volumes:
-  mapf-output:
-  fjsp-output:
-  shared-logs:

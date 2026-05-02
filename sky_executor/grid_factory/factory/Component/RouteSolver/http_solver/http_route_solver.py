@@ -24,7 +24,7 @@ class HTTPRouteSolver(RouteSolver):
     def __init__(
         self,
         service_url: str = os.getenv("MAPF_SERVICE_URL","http://localhots:8001"),
-        timeout: float = 30.0,
+        timeout: float = float(os.getenv("HTTP_TIMEOUT", 600)),
         **kwargs,
     ):
         """
