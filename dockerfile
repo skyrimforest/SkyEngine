@@ -33,16 +33,8 @@ COPY pyproject.toml uv.lock ./
 # --no-dev：不安装开发依赖
 RUN uv sync --frozen --no-dev --no-install-project
 
-# ---------- 3) 复制项目源码 ----------
-COPY config/           ./config/
-COPY sky_executor/     ./sky_executor/
-COPY sky_logs/logger.py         ./sky_logs/logger.py
-# COPY dataset/          ./dataset/
-COPY experiment/       ./experiment/
-COPY test/             ./test/
-
-# ---------- 4) 环境配置 ----------
+# ---------- 3) 环境配置 ----------
 COPY .env.example      .env
 
-# ---------- 5) 默认命令：交互式 Python ----------
+# ---------- 4) 默认命令：交互式 Python ----------
 CMD ["python"]

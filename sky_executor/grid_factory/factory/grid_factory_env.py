@@ -25,6 +25,7 @@ from sky_executor.grid_factory.factory.Utils.machine import (
     generate_machines,
 )
 from sky_executor.grid_factory.factory.Utils.job import generate_jobs
+from sky_executor.grid_factory.factory.Metrics.hub import MetricsHub
 from sky_logs.logger import LOGGER
 
 
@@ -50,6 +51,7 @@ class GridFactoryEnv(ParallelEnv):
         machine_config: Optional[MachineConfig] = None,
         job_config: Optional[JobConfig] = None,
         random_target=False,
+        metrics_mode: str = 'rl',
     ):
         """
         初始化网格工厂环境
@@ -74,14 +76,12 @@ class GridFactoryEnv(ParallelEnv):
         self.job_config = job_config or self._create_default_job_config()
 
         # 动画保存路径
-        self.svg_pic = None
         self.initialize_pogema_env(random_target)
         self.init_machines = self.initialize_machine_env()
         self.init_jobs = self.initialize_job_env()
 
-        # print(f"{self.job_config.strategy}")
-        # print(f"{self.machine_config.strategy}")
-        # print(f"{self.grid_config}")
+        # 统一指标收集器
+        self.metrics_hub = MetricsHub(self, mode=metrics_mode)
 
     def _create_default_grid_config(self) -> GridConfig:
         """创建默认的网格配置"""
@@ -207,12 +207,17 @@ class GridFactoryEnv(ParallelEnv):
             [a_obs, a_reward, a_terminated, a_truncated, a_info],
         )
 
+        # 统一指标收集 + reward 注入
+        observations, rewards, terminations, truncated, info = \
+            self.metrics_hub.on_step_end(observations, rewards, terminations, truncated, info)
+
         return observations, rewards, terminations, truncated, info
 
     def reset(self, seed=None):
         LOGGER.info("[GridFactoryEnv] 重置环境")
 
         self.set_env_timeline(0)
+        self.metrics_hub.on_episode_start()
         # --- 重置 Pogema 相关 ---
         a_observations, a_infos = self.pogema_env.reset(seed=seed)
 

@@ -4,16 +4,18 @@
 # ============================================================================
 
 x-gpu-deploy: &gpu-deploy
-  resources:
-    reservations:
-      devices:
-        - driver: nvidia
-          count: 1
-          capabilities: [ gpu ]
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: 1
+            capabilities: [ gpu ]
 
 x-common-env: &common-env
   SKY_LOG_LEVEL: INFO
   CUDA_VISIBLE_DEVICES: "0"
+  SEED: ${SEED:-42}
 
 services:
 
@@ -21,6 +23,7 @@ services:
   # 核心引擎 — 唯一对外入口
   # --------------------------------------------------------------------------
   engine:
+    <<: *gpu-deploy
     build:
       context: .
       dockerfile: dockerfile
@@ -31,24 +34,27 @@ services:
     volumes:
       - ${DATA_DIR:-./dataset}:/dataset:ro # 数据集挂载 (fjsp/ + mapf/)
       - ./run.py:/app/run.py:ro # 运行脚本挂载
+      - ./sky_logs:/app/sky_logs # 日志 & SVG 输出（绑定挂载到宿主机）
+      - ./config:/app/config:ro # 配置文件挂载
+      - ./sky_executor:/app/sky_executor:ro # 核心执行器挂载
+      - ./sky_logs/logger.py:/app/sky_logs/logger.py:ro # 日志模块挂载
     environment:
       <<: *common-env
+      SKY_LOG_DIR: "/app/sky_logs"
       # --- 数据集 ---
       DATA_DIR: "/dataset"
-      FJSP_INSTANCE: "J20P10M10.json"
+      FJSP_INSTANCE: "J10P5M6.json"
       MAPF_INSTANCE: "medium-mazes-seed-0000@10-medium-mazes-part1.yaml"
 
       # --- 场景参数 ---
       NUM_MACHINES: 5
-      NUM_AGENTS: 4
+      NUM_AGV: 8
       NUM_SIZE: 16
       NUM_DENSE: 0.1
       NUM_RADIUS: 5
-      NUM_STEPS: 1000
-      SEED: 42
+      NUM_STEPS: 500
       HTTP_TIMEOUT: 6
       OBS_TYPE: "default" # default / MAPF / POMAPF
-
 
       # --- 求解器选择 ---
       SOLVER_JOB: "http" # greedy / best / http / drl
@@ -58,6 +64,10 @@ services:
 
       MAPF_SERVICE_URL: "http://mapf:8001"
       FJSP_SERVICE_URL: "http://fjsp:8002"
+      MAPF_HTTP_OBS_TYPE: ${MAPF_HTTP_OBS_TYPE:-MAPF} # default / MAPF (GPT 需要 MAPF，astar 用 default)
+
+      # --- 显卡 ---
+      NVIDIA_VISIBLE_DEVICES: 2
 
     networks:
       - control-net
@@ -70,30 +80,31 @@ services:
 
   # --------------------------------------------------------------------------
   # 组件 A — MAPF 路径规划（仅内网可达，不对外暴露）
-  # 默认使用 A* 算法，可替换为 skyengine-mapf-lacam / pibt / gpt
   # --------------------------------------------------------------------------
   mapf:
-    image: skyengine-mapf-astar:latest
+    <<: *gpu-deploy
+    image: ${MAPF_IMAGE:-skyengine-mapf-gpt:latest}
     expose:
       - "8001"
     environment:
       <<: *common-env
       TIME_LIMIT: 30
-
+      NVIDIA_VISIBLE_DEVICES: 2
     networks:
       - control-net
 
   # --------------------------------------------------------------------------
-  # 组件 B — FJSP 作业调度（仅内网可达，不对外暴露）
-  # 默认使用 OR-Tools CP-SAT (best)，可替换为 de / pso
+  # 组件 B — FJSP 作业调度
   # --------------------------------------------------------------------------
   fjsp:
-    image: skyengine-fjsp-pso:latest
+    <<: *gpu-deploy
+    image: ${FJSP_IMAGE:-skyengine-fjsp-best:latest}
     expose:
       - "8002"
     environment:
       <<: *common-env
       TIME_LIMIT: 5
+      NVIDIA_VISIBLE_DEVICES: 1
     networks:
       - control-net
 

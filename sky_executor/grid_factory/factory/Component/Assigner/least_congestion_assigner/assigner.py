@@ -1,6 +1,6 @@
 """
 最少拥堵任务分配器
-基于路径拥堵情况，选择通过较少拥堵区域的任务进行分配
+综合考虑距离和目标区域附近的 AGV 密度，避免把多个 AGV 派往同一区域
 """
 
 from typing import Dict, Any, List
@@ -9,93 +9,63 @@ from sky_executor.grid_factory.factory.Component.Assigner.template_assigner.assi
 from sky_executor.grid_factory.factory.Utils.structure import RoutingTask, Machine, AGV
 
 
+def _manhattan(p1, p2):
+    if p1 is None or p2 is None:
+        return float('inf')
+    return abs(p1[0] - p2[0]) + abs(p1[1] - p2[1])
+
+
 @AssignerFactory.register_solver("least_congestion")
 class LeastCongestionAssigner(Assigner):
     """
-    基于路径拥堵的任务分配器
-    优先分配经过较少其他 AGV 的路径
+    拥堵感知任务分配器
+    score = AGV→dest距离 + congestion_weight × dest附近AGV数
     """
 
-    def __init__(self):
-        super().__init__()
-        self.agv_position_history = {}
+    def __init__(self, congestion_weight: float = 3.0, congestion_radius: int = 5):
+        self.congestion_weight = congestion_weight
+        self.congestion_radius = congestion_radius
 
     def plan(self, obs: Dict[str, Any]):
-        """
-        基于拥堵情况的任务分配
-        统计路径上的 AGV 数量，优先选择拥堵较少的路径
-        """
         agents: List[AGV] = obs.get("agents", [])
-        machines: List[Machine] = obs.get("machines", [])
         transfers_to_assign: List[RoutingTask] = obs.get("pending_transfers", [])
 
-        if not agents or not machines:
-            return {"assignments": {}, "pending_transfers": transfers_to_assign}
+        if not agents or not transfers_to_assign:
+            assignments = {agent.id: None for agent in agents}
+            return {"assignments": assignments, "pending_transfers": transfers_to_assign}
 
-        # 记录 AGV 当前位置（用于评估拥堵）
-        agent_positions = {agent.id: agent.pos for agent in agents}
+        # 预计算所有 AGV 位置 (包括正在执行任务的)
+        all_agv_positions = [(a.id, a.pos) for a in agents]
 
         available_tasks = transfers_to_assign.copy()
         assignments = {}
 
         for agent in agents:
-            agv_id = agent.id
-            
-            # AGV 已有任务，跳过
             if agent.current_task is not None:
-                assignments[agv_id] = None
+                assignments[agent.id] = None
                 continue
 
             if not available_tasks:
-                assignments[agv_id] = None
+                assignments[agent.id] = None
                 continue
 
             agent_pos = agent.pos
 
-            # 评估每个任务的路径拥堵程度
-            def calc_congestion_score(task: RoutingTask):
-                # 获取源和目标机器位置
-                source_machine_id = task.source[0] if isinstance(task.source, tuple) else task.source
-                
-                source_pos = None
-                dest_pos = task.destination
-                
-                for machine in machines:
-                    if machine.id == source_machine_id:
-                        source_pos = machine.location
-                        break
-                
-                if not source_pos or not dest_pos:
-                    return float('inf')
+            def calc_score(task: RoutingTask, _agv_id=agent.id, _agv_pos=agent_pos):
+                dest = task.destination
+                distance = _manhattan(_agv_pos, dest)
 
-                # 计算路径长度
-                path_length = (abs(source_pos[0] - dest_pos[0]) + 
-                             abs(source_pos[1] - dest_pos[1]))
-                
-                # 统计路径附近的其他 AGV 数量（简化：只看端点）
+                # 计算 destination 附近的其他 AGV 数量
                 congestion = 0
-                for other_id, other_pos in agent_positions.items():
-                    if other_id != agv_id:
-                        # 距离源或目标较近的 AGV 会增加拥堵评分
-                        if (abs(other_pos[0] - source_pos[0]) + abs(other_pos[1] - source_pos[1])) < 5:
-                            congestion += 1
-                        if (abs(other_pos[0] - dest_pos[0]) + abs(other_pos[1] - dest_pos[1])) < 5:
+                for other_id, other_pos in all_agv_positions:
+                    if other_id != _agv_id:
+                        if _manhattan(other_pos, dest) < self.congestion_radius:
                             congestion += 1
 
-                # 综合评分：距离 + 拥堵权重
-                distance = abs(agent_pos[0] - source_pos[0]) + abs(agent_pos[1] - source_pos[1])
-                score = distance + congestion * 2  # 拥堵权重为 2
+                return distance + self.congestion_weight * congestion
 
-                return score
-
-            # 选择拥堵评分最低的任务
-            least_congestion_task = min(available_tasks, key=calc_congestion_score)
-            available_tasks.remove(least_congestion_task)
-            
-            # 分配目标机器位置
-            if least_congestion_task.destination is None and machines:
-                least_congestion_task.destination = machines[0].location
-            
-            assignments[agv_id] = least_congestion_task
+            best_task = min(available_tasks, key=calc_score)
+            available_tasks.remove(best_task)
+            assignments[agent.id] = best_task
 
         return {"assignments": assignments, "pending_transfers": available_tasks}

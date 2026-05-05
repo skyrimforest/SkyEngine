@@ -235,15 +235,36 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 # 注意：这里不从 activated_machines 移除
                 # 下一次循环会检查 input_queue，如果有新任务则继续，没有则移除
 
+    def _resolve_transfer(self, t: dict) -> RoutingTask:
+        """将 HTTP solver 返回的 transfer dict 转为 RoutingTask，解析 machine_id → 实际坐标"""
+        fields = {}
+        for k, v in t.items():
+            if k in ("source", "destination") and isinstance(v, list):
+                fields[k] = tuple(v)
+            else:
+                fields[k] = v
+
+        # destination: [machine_id, 0] → 机器的实际 location
+        dest = fields.get("destination")
+        if dest and len(dest) == 2 and dest[1] == 0:
+            mid = dest[0]
+            if 0 <= mid < len(self.machines):
+                fields["destination"] = self.machines[mid].location
+
+        # source: [machine_id, 0] → 机器的实际 location; [-1, 0] = depot 保持不变
+        src = fields.get("source")
+        if src and len(src) == 2 and src[0] >= 0 and src[1] == 0:
+            mid = src[0]
+            if 0 <= mid < len(self.machines):
+                fields["source"] = self.machines[mid].location
+
+        return RoutingTask(**fields)
+
     def job_step(self, actions=None):
         if actions is not None:
             new_transfers = actions.get("transfer_requests", [])
-            # HTTP solver 返回的是 dict，需要转为 RoutingTask 对象
             self.pending_transfers = [
-                t if isinstance(t, RoutingTask) else RoutingTask(**{
-                    k: (tuple(v) if k in ("source", "destination") and isinstance(v, list) else v)
-                    for k, v in t.items()
-                })
+                t if isinstance(t, RoutingTask) else self._resolve_transfer(t)
                 for t in new_transfers
             ]
 
@@ -306,42 +327,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
             # --- Case A: AGV 到达目标 (卸货) ---
             if on_goal and active and current_transfer is not None:
-                pos = self.grid.finishes_xy[agent_idx]
-                target_machine = self.hash_machines.get(pos, None)
-
-                # [修复] 检查目标是否真的是机器
-                if target_machine is not None:
-                    # [Metrics] 记录完成
-                    current_transfer.finish_time = self.env_timeline
-                    hash_op = (current_transfer.job_id, current_transfer.op_id)
-                    real_op = self.hash_operations[hash_op]
-
-                    real_op.arrive_machine_at = self.env_timeline
-                    real_op.assigned_machine = target_machine.id
-
-                    # [修复] 核心逻辑：放入队列而不是覆盖 current_op
-                    # 确保 input_queue 存在 (在 machine_reset 中初始化，但防御性编程)
-                    if not hasattr(target_machine, "input_queue"):
-                        target_machine.input_queue = []
-
-                    target_machine.input_queue.append(real_op)
-
-                    # 如果机器当前不在活跃列表中（说明它是休眠的），激活它
-                    if target_machine.id not in [m.id for m in self.activated_machines]:
-                        self.activated_machines.append(target_machine)
-                        # 注意：不需要重置 machine_process_time，因为它是休眠状态，应该是0
-
-                    # 记录任务完成
-                    self.agv_finished_tasks[agent_idx].append(current_transfer)
-                    if current_transfer in self.active_transfers:
-                        self.active_transfers.remove(current_transfer)
-                    self.agv_current_task[agent_idx] = None
-                else:
-                    # 如果到达的不是机器位置（异常情况），可能需要LogError或者暂时忽略
-                    if self.debug_mode:
-                        print(
-                            f"[WARNING] Agent {agent_idx} arrived at {pos} but no machine found."
-                        )
+                self._deliver(agent_idx, current_transfer)
 
             # --- Case B: AGV 空闲分配新任务 ---
             if self.agv_current_task[agent_idx] is None:
@@ -360,12 +346,17 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                     self.active_transfers.append(new_transfer)
                     self.grid.finishes_xy[agent_idx] = new_transfer.destination
 
+                    # 同机器瞬时卸货: 分配后如果 AGV 已在目标位置，立即卸货
+                    if self.grid.on_goal(agent_idx):
+                        self._deliver(agent_idx, new_transfer)
+
             infos[agent_idx]["is_active"] = self.grid.is_active[agent_idx]
 
         obs = {
             "machines": self.machines,
             "pending_transfers": self.transfers_to_assign,
             "agents": self.get_agv_info(),
+            "env_timeline": self.env_timeline,
         }
         terminated = [False] * self.grid_config.num_agents
         truncated = [False] * self.grid_config.num_agents
@@ -496,3 +487,35 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             return False
 
         return False
+
+    def _deliver(self, agent_idx: int, transfer):
+        """AGV 卸货: 将物料放入目标机器的 input_queue"""
+        pos = self.grid.finishes_xy[agent_idx]
+        target_machine = self.hash_machines.get(pos, None)
+
+        if target_machine is None:
+            if self.debug_mode:
+                print(f"[WARNING] Agent {agent_idx} arrived at {pos} but no machine found.")
+            return
+
+        # Metrics 记录
+        transfer.finish_time = self.env_timeline
+        hash_op = (transfer.job_id, transfer.op_id)
+        real_op = self.hash_operations[hash_op]
+        real_op.arrive_machine_at = self.env_timeline
+        real_op.assigned_machine = target_machine.id
+
+        # 放入机器的 input_queue
+        if not hasattr(target_machine, "input_queue"):
+            target_machine.input_queue = []
+        target_machine.input_queue.append(real_op)
+
+        # 激活休眠机器
+        if target_machine.id not in [m.id for m in self.activated_machines]:
+            self.activated_machines.append(target_machine)
+
+        # 记录任务完成
+        self.agv_finished_tasks[agent_idx].append(transfer)
+        if transfer in self.active_transfers:
+            self.active_transfers.remove(transfer)
+        self.agv_current_task[agent_idx] = None

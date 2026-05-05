@@ -1,6 +1,6 @@
 """
 负载均衡任务分配器
-根据 AGV 已完成的任务数量，优先分配给任务较少的 AGV
+优先为任务完成数少的 AGV 分配任务，同时选距离最近的任务
 """
 
 from typing import Dict, Any, List
@@ -9,55 +9,51 @@ from sky_executor.grid_factory.factory.Component.Assigner.template_assigner.assi
 from sky_executor.grid_factory.factory.Utils.structure import RoutingTask, Machine, AGV
 
 
+def _manhattan(p1, p2):
+    if p1 is None or p2 is None:
+        return float('inf')
+    return abs(p1[0] - p2[0]) + abs(p1[1] - p2[1])
+
+
 @AssignerFactory.register_solver("load_balance")
 class LoadBalanceAssigner(Assigner):
     """
-    负载均衡任务分配器
-    优先为任务完成数量较少的 AGV 分配任务
+    负载均衡 + 最近距离分配器
+    按已完成任务数排序 AGV (少的优先)，每个 AGV 选距离最近的任务
     """
 
     def plan(self, obs: Dict[str, Any]):
-        """
-        基于 AGV 工作负载的任务分配
-        """
         agents: List[AGV] = obs.get("agents", [])
-        machines: List[Machine] = obs.get("machines", [])
         transfers_to_assign: List[RoutingTask] = obs.get("pending_transfers", [])
 
-        if not agents or not machines:
-            return {"assignments": {}, "pending_transfers": transfers_to_assign}
+        if not agents or not transfers_to_assign:
+            assignments = {agent.id: None for agent in agents}
+            return {"assignments": assignments, "pending_transfers": transfers_to_assign}
 
         available_tasks = transfers_to_assign.copy()
         assignments = {}
 
-        # 按已完成任务数排序 AGV（任务少的优先）
-        sorted_agents = sorted(
-            agents,
+        # 按已完成任务数排序 AGV (负载少的优先分配)
+        idle_agents = [a for a in agents if a.current_task is None]
+        idle_agents.sort(
             key=lambda a: len(a.finished_tasks) if hasattr(a, 'finished_tasks') else 0
         )
 
-        for agent in sorted_agents:
-            agv_id = agent.id
-            
-            # AGV 已有任务，跳过
-            if agent.current_task is not None:
-                assignments[agv_id] = None
-                continue
-
+        for agent in idle_agents:
             if not available_tasks:
-                assignments[agv_id] = None
+                assignments[agent.id] = None
                 continue
 
-            # 分配第一个可用任务（负载均衡倾向）
-            task = available_tasks.pop(0)
-            
-            # 分配目标机器位置
-            if task.destination is None and machines:
-                task.destination = machines[0].location
-            
-            assignments[agv_id] = task
+            # 选距离最近的任务
+            agent_pos = agent.pos
+            nearest_task = min(
+                available_tasks,
+                key=lambda t: _manhattan(agent_pos, t.destination)
+            )
+            available_tasks.remove(nearest_task)
+            assignments[agent.id] = nearest_task
 
-        # 处理其他 AGV（不在排序列表中的）
+        # 非 idle 的 AGV
         for agent in agents:
             if agent.id not in assignments:
                 assignments[agent.id] = None

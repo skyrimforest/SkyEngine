@@ -65,8 +65,6 @@ class RandomAssigner(Assigner):
             # 随机选取一个任务
             task = random.choice(available_tasks)
             available_tasks.remove(task)
-            # 随机选取一个机器位置
-            task.destination = random.choice(machines).location
             assignments[agv_id] = task
         actions = {"assignments": assignments, "pending_transfers": available_tasks}
         return actions

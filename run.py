@@ -1,6 +1,6 @@
 """
 @Project ：SkyEngine
-@File    ：use_io.py
+@File    : run.py
 @IDE     ：PyCharm
 @Author  ：Skyrim
 @Date    ：2026/4/26
@@ -8,29 +8,19 @@
 SkyEngine 标准运行入口
 ===========================
 标准流程:
-    1. 解析 CLI 参数 — 环境规模、调度器、数据集、Monitor 等
+    1. 解析 ENV 参数 — 环境规模、调度器、数据集、Monitor 等
     2. 构建环境 GridFactoryEnv — 基于 GridConfig + MachineConfig + JobConfig
     3. 构建 Coordinator — 组装 JobSolver + RouteSolver + Assigner
     4. 运行 Episode — reset -> step loop -> job_all_done / truncated 终止
     5. 收集 & 保存结果 — JSON 输出到 sky_logs/results/
 
-    # 默认配置快速运行 (6 jobs, 5 machines, 4 AGVs)
-    python main.py
-
-    # 加载 FJSP benchmark 实例
-    python main.py --dataset brandimarte/mk01
-
-    # 指定调度组件
-    python main.py --job-solver best --route-solver astar --assigner nearest
-
-    # 自定义环境参数
-    python main.py --num-jobs 10 --num-machines 8 --num-agents 6 --max-steps 2000
+    # 默认配置快速运行
+    python run.py
 """
 
 import json
 import os
 from pathlib import Path
-from typing import Dict, Any, List, Tuple
 import yaml
 
 from pogema import GridConfig
@@ -177,7 +167,6 @@ def create_env_from_instance(
     map = mapf_cfg["map"]
 
     # 从 FJSP jobs 生成 job_cfg
-    # custom_jobs[job_id][op_id] = ([(machine_id, proc_time), ...], default_proc_time)
     custom_jobs = []
     for job in jobs:
         job_ops = []
@@ -244,23 +233,62 @@ if __name__ == "__main__":
 
     env = create_env_from_instance(FJSP_INSTANCE, MAPF_INSTANCE, random_target=False)
     obs, info = env.reset()
-    
+
+    # HTTP RouteSolver 需要 pogema_env 引用来构建 MAPF obs
+    route_solver_kwargs = None
+    if os.getenv("SOLVER_ROUTE", "astar") == "http":
+        route_solver_kwargs = {"pogema_env": env.pogema_env}
+
     coordinator = Coordinator(
         job_solver=os.getenv("SOLVER_JOB", "greedy"),
         route_solver=os.getenv("SOLVER_ROUTE", "astar"),
         assigner=os.getenv("SOLVER_ASSIGN", "random"),
+        route_solver_kwargs=route_solver_kwargs,
     )
     # 测试多次步进
-    for i in range(os.getenv("NUM_STEPS", 1000)):
+    num_steps = int(os.getenv("NUM_STEPS", 1000))
+    print_interval = int(os.getenv("PRINT_INTERVAL", 50))  # 每 N 步打印一次指标
+
+    for i in range(num_steps):
         actions = coordinator.decide(obs)
 
         obs, rewards, terminations, truncations, infos = env.step(actions)
 
-        print(f"步进 {i + 1}: 状态 {terminations}")
+        # --- 指标打印 ---
+        if (i + 1) % print_interval == 0 or terminations["job_done"]:
+            m = infos.get('metrics', {})
+            print(
+                f"[Step {i+1:>4d}]  "
+                f"machine_util={m.get('machine_utilization', 0):.3f}  "
+                f"op_queue_wait={m.get('operation_queue_waiting_time_mean', 0):.1f}  "
+                f"stationary={m.get('tasked_stationary_count', 0)}  "
+                f"swap_conflict={m.get('swap_conflict_count', 0)}  "
+                f"agv_loaded={m.get('agv_loaded_utilization', 0):.3f}  "
+                f"agv_busy={m.get('agv_busy_utilization', 0):.3f}  "
+                f"delay_ratio={m.get('transport_delay_ratio', 0):.3f}  "
+                f"inbound_wait={m.get('machine_waiting_for_inbound_transfer_ratio', 0):.3f}  "
+                f"reward={infos.get('metrics_reward', 0):.4f}"
+            )
+
         if terminations["job_done"]:
+            # 打印 episode 汇总
+            summary = env.metrics_hub.get_episode_summary()
+            print("\n===== Episode Summary =====")
+            for k, v in summary.items():
+                print(f"  {k}: {v}")
+            print("===========================\n")
             break
 
         res = draw_svg_with_machines_and_targets(env.pogema_env, env.env_timeline)
-        os.makedirs("temp", exist_ok=True)
-        with open(f"temp/{env.env_timeline}.svg", "w") as f:
+
+        # SVG 输出到 sky_logs/svg/
+        svg_dir = os.path.join(os.getenv("SKY_LOG_DIR", "./sky_logs"), "svg")
+        os.makedirs(svg_dir, exist_ok=True)
+        with open(f"{svg_dir}/{env.env_timeline}.svg", "w") as f:
             f.write(res)
+    else:
+        # 没有 break（达到 max_steps 但未完成）
+        summary = env.metrics_hub.get_episode_summary()
+        print(f"\n===== Episode ended at max_steps={num_steps} =====")
+        for k, v in summary.items():
+            print(f"  {k}: {v}")
