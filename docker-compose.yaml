@@ -98,7 +98,7 @@ services:
   # --------------------------------------------------------------------------
   fjsp:
     <<: *gpu-deploy
-    image: ${FJSP_IMAGE:-skyengine-fjsp-best:latest}
+    image: ${FJSP_IMAGE:-skyengine-fjsp-pso:latest}
     expose:
       - "8002"
     environment:

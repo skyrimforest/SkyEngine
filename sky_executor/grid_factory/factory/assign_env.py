@@ -269,7 +269,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             ]
 
         rewards = {}
-        terminations = {}
+        terminations = {"job_done": self.job_all_done()}
         truncations = {}
         infos = {}
         observations = {
