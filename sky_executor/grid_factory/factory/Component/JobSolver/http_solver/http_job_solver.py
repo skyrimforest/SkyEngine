@@ -8,9 +8,6 @@ HTTP JobSolver — 通过 HTTP 调用 FJSP 微服务
 
 import requests
 import os
-from sky_executor.grid_factory.factory.Component.JobSolver.template_solver.job_solver import (
-    JobSolver,
-)
 from sky_executor.grid_factory.factory.Component.JobSolver.job_solver_factory import (
     JobSolverFactory,
 )
@@ -21,7 +18,7 @@ from sky_executor.grid_factory.factory.Component.JobSolver.job_solver_factory im
 
 
 @JobSolverFactory.register_solver("http")
-class HTTPJobSolver(JobSolver):
+class HTTPJobSolver():
     """通过 HTTP 调用 FJSP 服务的作业调度求解器"""
 
     def __init__(

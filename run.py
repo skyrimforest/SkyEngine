@@ -33,6 +33,10 @@ from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import 
 from sky_executor.grid_factory.factory.Utils.pic_drawer import (
     draw_svg_with_machines_and_targets,
 )
+from sky_executor.grid_factory.factory.Utils.transfer_estimator import (
+    TransferTimeEstimator,
+)
+from sky_logs.logger import LOGGER
 
 
 def parse_fjsp_instance(path) -> tuple[list, int]:
@@ -239,11 +243,28 @@ if __name__ == "__main__":
     if os.getenv("SOLVER_ROUTE", "astar") == "http":
         route_solver_kwargs = {"pogema_env": env.pogema_env}
 
+    # 运输时间预估器: 基于 BFS 最短路 + 历史反馈
+    transfer_estimator = None
+    transport_aware = os.getenv("TRANSPORT_AWARE", "1") == "1"
+    if transport_aware and os.getenv("SOLVER_JOB", "greedy") == "greedy":
+        try:
+            import numpy as np
+            obstacles = env.pogema_env.grid.get_obstacles()
+            machines = env.pogema_env.machines
+            transfer_estimator = TransferTimeEstimator(machines, obstacles, use_feedback=True)
+            LOGGER.info(f"[Run] 运输感知已启用: {len(machines)} 台机器, BFS距离矩阵已预计算")
+            stats = transfer_estimator.get_stats()
+            LOGGER.info(f"[Run] Estimator stats: avg_base_dist={stats['avg_base_distance']:.1f}")
+        except Exception as e:
+            LOGGER.warning(f"[Run] 运输感知初始化失败，回退到无感知: {e}")
+            transfer_estimator = None
+
     coordinator = Coordinator(
         job_solver=os.getenv("SOLVER_JOB", "greedy"),
         route_solver=os.getenv("SOLVER_ROUTE", "astar"),
         assigner=os.getenv("SOLVER_ASSIGN", "random"),
         route_solver_kwargs=route_solver_kwargs,
+        transfer_time_estimator=transfer_estimator,
     )
     # 测试多次步进
     num_steps = int(os.getenv("NUM_STEPS", 1000))
@@ -253,6 +274,13 @@ if __name__ == "__main__":
         actions = coordinator.decide(obs)
 
         obs, rewards, terminations, truncations, infos = env.step(actions)
+
+        # --- 运输感知反馈更新 ---
+        if transfer_estimator is not None:
+            for agent in obs.get("task_observation", {}).get("agents", []):
+                if agent.finished_tasks:
+                    for task in agent.finished_tasks:
+                        transfer_estimator.update_from_task(task)
 
         # --- 指标打印 ---
         if (i + 1) % print_interval == 0 or terminations["job_done"]:

@@ -24,6 +24,9 @@ from sky_executor.grid_factory.factory.Component.Assigner.assigner_factory impor
 class Coordinator:
     """
     每次step时都进行调用。
+
+    支持运输感知: 通过 transfer_time_estimator 参数传入真实运输时间预估，
+    FJSP 调度器会在机器选择时考虑运输代价。
     """
 
     def __init__(
@@ -34,22 +37,32 @@ class Coordinator:
             job_solver_kwargs: dict = None,
             route_solver_kwargs: dict = None,
             assigner_kwargs: dict = None,
+            transfer_time_estimator=None,
     ):
+        self.transfer_time_estimator = transfer_time_estimator
+
         # RouteSolver 初始化
         if isinstance(route_solver, str):
             self.route_solver = RouteSolverFactory.create(route_solver, **(route_solver_kwargs or {}))
         elif route_solver is not None:
             self.route_solver = route_solver
         else:
+            # todo 删了
             self.route_solver = RouteSolverFactory.create("astar")
 
-        # JobSolver 初始化
+        # JobSolver 初始化 — 注入 transfer_time_estimator
+        if job_solver_kwargs is None:
+            job_solver_kwargs = {}
+        if transfer_time_estimator is not None and "transfer_time_estimator" not in job_solver_kwargs:
+            job_solver_kwargs["transfer_time_estimator"] = transfer_time_estimator
+
         if isinstance(job_solver, str):
             self.job_solver = JobSolverFactory.create(job_solver, **(job_solver_kwargs or {}))
         elif job_solver is not None:
             self.job_solver = job_solver
         else:
-            self.job_solver = JobSolverFactory.create("greedy")
+            # todo 删了
+            self.job_solver = JobSolverFactory.create("greedy", **(job_solver_kwargs or {}))
 
         # Assigner 初始化
         if isinstance(assigner, str):
