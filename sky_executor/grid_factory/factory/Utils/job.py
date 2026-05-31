@@ -69,10 +69,12 @@ def generate_jobs(job_config: JobConfig) -> List[Job]:
         for j, job_info in enumerate(job_config.custom_jobs):
             ops: List[Operation] = []
             for op_id, op_info in enumerate(job_info):
+                options_with_time = op_info[0]  # [(machine_id, proc_time), ...]
                 op = Operation(
                     job_id=j,
                     op_id=op_id,
-                    machine_options_with_time=op_info[0],
+                    machine_options=[mid for mid, _pt in options_with_time],
+                    machine_options_with_time=options_with_time,
                     proc_time=op_info[1],
                 )
                 ops.append(op)

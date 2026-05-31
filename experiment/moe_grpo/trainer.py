@@ -30,7 +30,7 @@ try:
 except ImportError:
     HAS_TORCH = False
 
-from .feature_extractor import FeatureExtractor
+from sky_executor.grid_factory.factory.Utils.feature_extractor import FeatureExtractor
 from .expert import create_expert_pool, experts_parameters
 from .gating_network import GatingNetwork
 from .moe_assigner import MoEAssigner
@@ -92,7 +92,7 @@ class MoEGRPOTrainer:
 
         # 创建门控网络
         self.gating = GatingNetwork(
-            stats_dim=5,
+            stats_dim=7,
             hidden_dim=hidden_dim_gating,
             n_experts=n_experts,
         ).to(device)
@@ -178,7 +178,7 @@ class MoEGRPOTrainer:
             extracted = self.feature_extractor.extract(task_obs)
             pair_features = torch.FloatTensor(extracted["pair_features"]).to(self.device)
             env_stats = torch.FloatTensor(extracted["env_stats"]).to(self.device)
-            idle_indices = extracted["idle_indices"]
+            extracted_idle_agents = extracted["idle_agents"]
 
             n_agv, n_task, _ = extracted["pair_features"].shape
             if n_agv == 0 or n_task == 0:
@@ -200,7 +200,7 @@ class MoEGRPOTrainer:
             for ki in range(self.k_samples):
                 score_matrix = k_scores_np[ki]
                 assign_result = self.moe_assigner.score_to_assignment(
-                    score_matrix, idle_indices, agents, transfers
+                    score_matrix, extracted_idle_agents, agents, transfers
                 )
 
                 # 构建完整 actions
@@ -255,7 +255,7 @@ class MoEGRPOTrainer:
             best_ki = int(np.argmax(k_rewards))
             best_score = k_scores_np[best_ki]
             assign_result = self.moe_assigner.score_to_assignment(
-                best_score, idle_indices, agents, transfers
+                best_score, extracted_idle_agents, agents, transfers
             )
             job_decision = coordinator_base.job_solver.plan(obs.get("job_observation", {}))
             route_decision = coordinator_base.route_solver.plan(obs.get("agent_observation", {}))

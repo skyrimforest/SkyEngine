@@ -170,16 +170,3 @@ class AGV(BaseModel):
     total_loaded_time: int = 0  # 负载行驶时间 (有 current_task)
     total_empty_time: int = 0  # 空载行驶时间 (无 task 但在移动)
     total_idle_time: int = 0  # 空闲时间 (无 task 且不移动)
-
-
-# =========================================================================
-# 2. 引入 PDR 调度器 (包含 MWKR, MOPNR, FDD等)
-# =========================================================================
-class DispatchRule(Enum):
-    SPT = "SPT"
-    LPT = "LPT"
-    EDD = "EDD"
-    FIFO = "FIFO"
-    MWKR = "MWKR"
-    MOPNR = "MOPNR"
-    FDD_MWKR = "FDD/MWKR"

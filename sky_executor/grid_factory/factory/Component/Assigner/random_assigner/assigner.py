@@ -30,12 +30,14 @@ class RandomAssigner(Assigner):
                 }
 
         输出:
-            assignments: dict # 当前已分配的job
-                    {
-                        "agv_id": int,
-                        "task": RoutingTask 或 None
-                    },
+            actions: 包含分配结果的字典，格式如下：{
+                assignments: list[dict] # 当前已分配的job
+                        [{
+                            "agv_id": int,
+                            "task": RoutingTask 或 None
+                        }],
             pending_transfers:list[RoutingTask]  # 剩余的job
+            }
         """
         agents = obs.get("agents", [])
         machines: List[Machine] = obs.get("machines", [])
@@ -47,7 +49,10 @@ class RandomAssigner(Assigner):
         # 安全检查：确保 machines 列表不为空（修复"Cannot choose from an empty sequence"错误）
         if not machines:
             assignments = {agent.id: None for agent in agents}
-            return {"assignments": assignments, "pending_transfers": transfers_to_assign}
+            return {
+                "assignments": assignments,
+                "pending_transfers": transfers_to_assign,
+            }
 
         # 为防止重复分配，同步维护一份待分配池
         available_tasks = transfers_to_assign.copy()

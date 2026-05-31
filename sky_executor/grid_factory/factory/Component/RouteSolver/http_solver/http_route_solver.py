@@ -14,10 +14,13 @@ import os
 from sky_executor.grid_factory.factory.Component.RouteSolver.route_solver_factory import (
     RouteSolverFactory,
 )
+from sky_executor.grid_factory.factory.Component.RouteSolver.template_solver.route_solver import (
+    RouteSolver,
+)
 
 
 @RouteSolverFactory.register_solver("http")
-class HTTPRouteSolver():
+class HTTPRouteSolver(RouteSolver):
     """通过 HTTP 调用 MAPF 服务的在线路由求解器"""
 
     def __init__(

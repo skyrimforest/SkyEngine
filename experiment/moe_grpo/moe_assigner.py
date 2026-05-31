@@ -2,7 +2,7 @@
 MoE-GRPO Assigner — Mixture of Experts 融合 + 匈牙利匹配
 
 推理流程:
-  1. FeatureExtractor: obs → pair_features [n_agv, n_task, 5] + env_stats [5]
+  1. FeatureExtractor: obs → pair_features [n_agv, n_task, 8] + env_stats [7]
   2. GatingNetwork: env_stats → w [N]
   3. N 个 Expert: pair_features → S_i [n_agv, n_task] each
   4. 融合: S = Σ w_i × S_i
@@ -21,7 +21,8 @@ try:
 except ImportError:
     HAS_TORCH = False
 
-from .feature_extractor import FeatureExtractor
+from sky_executor.grid_factory.factory.Utils.feature_extractor import FeatureExtractor
+from .expert import FEATURE_DIM
 
 
 def hungarian_match(score_matrix: np.ndarray) -> List[tuple]:
@@ -98,12 +99,16 @@ if HAS_TORCH:
             weights = self.gating(env_stats)  # [N]
 
             n_agv, n_task, _ = pair_features.shape
-            features_flat = pair_features.reshape(-1, 5)  # [n_agv*n_task, 5]
+            features_flat = pair_features.reshape(-1, FEATURE_DIM)  # [n_agv*n_task, 8]
 
             S_final = torch.zeros(n_agv * n_task, device=self.device)
 
             for i, expert in enumerate(self.experts):
-                S_i = expert(features_flat)  # [n_agv*n_task]
+                if getattr(expert, 'is_adaptive', False):
+                    env_expanded = env_stats.unsqueeze(0).expand(n_agv * n_task, -1)
+                    S_i = expert(features_flat, env_expanded)
+                else:
+                    S_i = expert(features_flat)  # [n_agv*n_task]
                 S_final += weights[i] * S_i
 
             return S_final.reshape(n_agv, n_task)
@@ -133,7 +138,11 @@ if HAS_TORCH:
             for ki in range(k):
                 S = torch.zeros(n_agv * n_task, device=self.device)
                 for i, expert in enumerate(self.experts):
-                    S_i = expert(features_flat)
+                    if getattr(expert, 'is_adaptive', False):
+                        env_expanded = env_stats.unsqueeze(0).expand(n_agv * n_task, -1)
+                        S_i = expert(features_flat, env_expanded)
+                    else:
+                        S_i = expert(features_flat)
                     S += k_weights[ki, i] * S_i
                 k_scores.append(S.reshape(n_agv, n_task))
 
@@ -150,15 +159,15 @@ if HAS_TORCH:
                 {"assignments": {agv_id: task | None}, "pending_transfers": [...]}
             """
             extracted = self.feature_extractor.extract(obs)
-            agents = extracted["agents"]
+            all_agents = obs.get("agents", [])
+            idle_agents = extracted["idle_agents"]
             transfers = extracted["transfers"]
-            idle_indices = extracted["idle_indices"]
             pair_features = extracted["pair_features"]
             env_stats = extracted["env_stats"]
 
-            if len(idle_indices) == 0 or len(transfers) == 0:
+            if len(idle_agents) == 0 or len(transfers) == 0:
                 return {
-                    "assignments": {a.id: None for a in agents},
+                    "assignments": {a.id: None for a in all_agents},
                     "pending_transfers": transfers,
                 }
 
@@ -167,19 +176,15 @@ if HAS_TORCH:
                 es_tensor = torch.FloatTensor(env_stats).to(self.device)
                 score_matrix = self.forward(pf_tensor, es_tensor).cpu().numpy()
 
-            # 只对空闲 AGV 做匹配
-            sub_matrix = score_matrix[np.ix_(idle_indices, range(len(transfers)))]
-            pairs = hungarian_match(sub_matrix)
+            # pair_features 已经是 [n_idle, n_task]，score_matrix 也是 [n_idle, n_task]
+            pairs = hungarian_match(score_matrix)
 
-            assignments = {a.id: None for a in agents}
+            assignments = {a.id: None for a in all_agents}
             assigned_indices = set()
 
             for local_i, local_j in pairs:
-                agv_idx = idle_indices[local_i]
-                task_idx = local_j
-                if agv_idx < len(agents) and task_idx < len(transfers):
-                    assignments[agents[agv_idx].id] = transfers[task_idx]
-                    assigned_indices.add(task_idx)
+                assignments[idle_agents[local_i].id] = transfers[local_j]
+                assigned_indices.add(local_j)
 
             remaining = [t for i, t in enumerate(transfers) if i not in assigned_indices]
             return {"assignments": assignments, "pending_transfers": remaining}
@@ -187,37 +192,33 @@ if HAS_TORCH:
         def score_to_assignment(
             self,
             score_matrix: np.ndarray,
-            idle_indices: List[int],
-            agents: list,
+            idle_agents: list,
+            all_agents: list,
             transfers: list,
         ) -> Dict[str, Any]:
             """
             将 score matrix 通过匈牙利匹配转化为分配方案。
 
             Args:
-                score_matrix: [n_agv, n_task]
-                idle_indices: 空闲 AGV 在 agents 列表中的索引
-                agents: AGV 列表
+                score_matrix: [n_idle, n_task] (只含空闲 AGV)
+                idle_agents: 空闲 AGV 列表
+                all_agents: 所有 AGV 列表 (用于构建完整的 assignments dict)
                 transfers: Task 列表
             """
-            if len(idle_indices) == 0 or len(transfers) == 0:
+            if len(idle_agents) == 0 or len(transfers) == 0:
                 return {
-                    "assignments": {a.id: None for a in agents},
+                    "assignments": {a.id: None for a in all_agents},
                     "pending_transfers": transfers,
                 }
 
-            sub_matrix = score_matrix[np.ix_(idle_indices, range(len(transfers)))]
-            pairs = hungarian_match(sub_matrix)
+            pairs = hungarian_match(score_matrix)
 
-            assignments = {a.id: None for a in agents}
+            assignments = {a.id: None for a in all_agents}
             assigned_indices = set()
 
             for local_i, local_j in pairs:
-                agv_idx = idle_indices[local_i]
-                task_idx = local_j
-                if agv_idx < len(agents) and task_idx < len(transfers):
-                    assignments[agents[agv_idx].id] = transfers[task_idx]
-                    assigned_indices.add(task_idx)
+                assignments[idle_agents[local_i].id] = transfers[local_j]
+                assigned_indices.add(local_j)
 
             remaining = [t for i, t in enumerate(transfers) if i not in assigned_indices]
             return {"assignments": assignments, "pending_transfers": remaining}

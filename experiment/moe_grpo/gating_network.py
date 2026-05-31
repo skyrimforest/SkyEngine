@@ -1,7 +1,7 @@
 """
 门控网络 — 根据全局环境状态动态计算各专家的权重
 
-输入: env_stats [5] 全局环境统计量
+输入: env_stats [7] 全局环境统计量
 输出: w [N] softmax 归一化的专家权重
 
 结构: env_stats → Encoder(z) → Linear → softmax → w
@@ -25,7 +25,7 @@ if HAS_TORCH:
         env_stats → MLP → softmax → w ∈ R^N
         """
 
-        def __init__(self, stats_dim: int = 5, hidden_dim: int = 64, n_experts: int = 6):
+        def __init__(self, stats_dim: int = 7, hidden_dim: int = 64, n_experts: int = 6):
             super().__init__()
             self.stats_dim = stats_dim
             self.n_experts = n_experts

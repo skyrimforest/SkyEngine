@@ -28,7 +28,13 @@ class Logger:
             self.logger.addHandler(console_handler)
         # 文件输出
         if file_output is True:
-            os.makedirs(os.path.dirname(log_file), exist_ok=True)  # 自动创建目录
+            log_dir = os.path.dirname(log_file)
+            if os.path.islink(log_dir) and not os.path.exists(log_dir):
+                # 符号链接指向的目标不存在，先创建目标目录
+                target = os.readlink(log_dir)
+                os.makedirs(os.path.dirname(target) if not os.path.isabs(target) else target, exist_ok=True)
+            elif not os.path.exists(log_dir):
+                os.makedirs(log_dir, exist_ok=True)
             file_handler = logging.FileHandler(log_file, mode='w', encoding='utf-8')
             file_handler.setFormatter(self.format)
             self.logger.addHandler(file_handler)

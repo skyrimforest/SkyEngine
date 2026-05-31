@@ -260,13 +260,34 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
         return RoutingTask(**fields)
 
+    def _resolve_routing_task(self, task: RoutingTask) -> RoutingTask:
+        """将本地 solver 生成的 RoutingTask 中的 (machine_id, 0) 解析为实际坐标"""
+        src = task.source
+        if src and isinstance(src, tuple) and len(src) == 2 and src[0] >= 0 and src[1] == 0:
+            mid = src[0]
+            if 0 <= mid < len(self.machines):
+                task.source = self.machines[mid].location
+
+        dst = task.destination
+        if dst and isinstance(dst, tuple) and len(dst) == 2 and dst[0] >= 0 and dst[1] == 0:
+            mid = dst[0]
+            if 0 <= mid < len(self.machines):
+                task.destination = self.machines[mid].location
+
+        return task
+
     def job_step(self, actions=None):
         if actions is not None:
             new_transfers = actions.get("transfer_requests", [])
-            self.pending_transfers = [
-                t if isinstance(t, RoutingTask) else self._resolve_transfer(t)
-                for t in new_transfers
-            ]
+            resolved = []
+            for t in new_transfers:
+                if isinstance(t, dict):
+                    resolved.append(self._resolve_transfer(t))
+                elif isinstance(t, RoutingTask):
+                    resolved.append(self._resolve_routing_task(t))
+                else:
+                    resolved.append(t)
+            self.pending_transfers = resolved
 
         rewards = {}
         terminations = {"job_done": self.job_all_done()}
@@ -321,12 +342,13 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         infos = [dict() for _ in range(self.grid_config.num_agents)]
 
         for agent_idx in range(self.grid_config.num_agents):
-            on_goal = self.grid.on_goal(agent_idx)
-            active = self.grid.is_active[agent_idx]
+            agv_pos = tuple(self.grid.positions_xy[agent_idx])
             current_transfer = self.agv_current_task[agent_idx]
 
             # --- Case A: AGV 到达目标 (卸货) ---
-            if on_goal and active and current_transfer is not None:
+            # 直接比较 AGV 位置与任务目标，不用 on_goal
+            # 因为 pogema on_target="restart" 会自动改 finishes_xy 为随机目标
+            if current_transfer is not None and agv_pos == current_transfer.destination:
                 self._deliver(agent_idx, current_transfer)
 
             # --- Case B: AGV 空闲分配新任务 ---
@@ -347,7 +369,8 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                     self.grid.finishes_xy[agent_idx] = new_transfer.destination
 
                     # 同机器瞬时卸货: 分配后如果 AGV 已在目标位置，立即卸货
-                    if self.grid.on_goal(agent_idx):
+                    agv_pos_now = tuple(self.grid.positions_xy[agent_idx])
+                    if agv_pos_now == new_transfer.destination:
                         self._deliver(agent_idx, new_transfer)
 
             infos[agent_idx]["is_active"] = self.grid.is_active[agent_idx]
@@ -403,7 +426,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         grid_state = {
             "positions_xy": list(self.grid.positions_xy),
             "finishes_xy": list(self.grid.finishes_xy),
-            "is_active": list(self.grid.is_active),
+            "is_active": dict(self.grid.is_active) if isinstance(self.grid.is_active, dict) else list(self.grid.is_active),
         }
 
         # 由于 Machine 对象是自定义类，pickle 会自动保存其属性包括 input_queue
@@ -455,7 +478,14 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         g_state = state_dict["grid_state"]
         self.grid.positions_xy[:] = g_state["positions_xy"]
         self.grid.finishes_xy[:] = g_state["finishes_xy"]
-        self.grid.is_active[:] = g_state["is_active"]
+        if isinstance(self.grid.is_active, dict):
+            if isinstance(g_state["is_active"], dict):
+                self.grid.is_active.update(g_state["is_active"])
+            else:
+                for i, v in enumerate(g_state["is_active"]):
+                    self.grid.is_active[i] = bool(v)
+        else:
+            self.grid.is_active[:] = g_state["is_active"]
 
         self.hash_machines = self.create_hash_machines()
         self.hash_operations = self.create_hash_operations()
@@ -490,8 +520,9 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
     def _deliver(self, agent_idx: int, transfer):
         """AGV 卸货: 将物料放入目标机器的 input_queue"""
-        pos = self.grid.finishes_xy[agent_idx]
-        target_machine = self.hash_machines.get(pos, None)
+        # 用 transfer.destination 查找机器，不用 finishes_xy
+        # 因为 pogema on_target="restart" 会自动将 finishes_xy 改为随机目标
+        target_machine = self.hash_machines.get(transfer.destination, None)
 
         if target_machine is None:
             if self.debug_mode:
@@ -504,6 +535,14 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         real_op = self.hash_operations[hash_op]
         real_op.arrive_machine_at = self.env_timeline
         real_op.assigned_machine = target_machine.id
+
+        # 解析 machine_options_with_time 获取机器实际加工时间
+        if real_op.machine_options_with_time:
+            for mid, pt in real_op.machine_options_with_time:
+                if mid == target_machine.id:
+                    real_op.proc_time = pt
+                    break
+        # 如果 machine_options_with_time 为空，保持原 proc_time 不变
 
         # 放入机器的 input_queue
         if not hasattr(target_machine, "input_queue"):

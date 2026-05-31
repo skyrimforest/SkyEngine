@@ -5,7 +5,8 @@
   - linear: 权重初始化为规则系数，忠实现初始策略
   - nonlinear: 初始输出≈0，训练中可偏离规则、发现新策略
 
-输入: x ∈ R^5 (distance, congestion, starvation, urgency, wait_time)
+输入: x ∈ R^8 (distance, congestion, starvation, urgency, wait_time,
+               competition, machine_ready_time, agv_workload)
 输出: scalar score (越大越优先匹配)
 """
 
@@ -16,17 +17,21 @@ try:
 except ImportError:
     HAS_TORCH = False
 
+# 与 FeatureExtractor.FEATURE_DIM 对齐
+FEATURE_DIM = 8
 
-# 规则初始化配置: [distance, congestion, starvation, urgency, wait_time]
+# 规则初始化配置: [distance, congestion, starvation, urgency, wait_time,
+#                  competition, machine_ready_time, agv_workload]
 # 正值 = 偏好 (score高→优先选), 负值 = 代价 (score低→不选)
+# 前 5 维保持原有语义，新增 3 维默认 0（让训练自己发现价值）
 EXPERT_RULE_INIT = {
-    "nearest":    [-1.0,  0.0,  0.0,  0.0,  0.0],   # 纯距离优先
-    "congestion": [ 0.0, -1.0,  0.0,  0.0,  0.0],   # 拥塞回避
-    "urgency":    [ 0.0,  0.0,  0.0,  1.0,  0.0],   # MWKR 优先
-    "wait":       [ 0.0,  0.0,  0.0,  0.0,  1.0],   # 等待优先
-    "starvation": [ 0.0,  0.0,  1.0,  0.0,  0.0],   # 机器饥饿优先
-    # CouplingHungarianAssigner: 距离代价取负, 拥塞代价取负, 饥饿奖励取正, 紧急度取正, 等待取正
-    "coupling":   [-1.0, -2.0,  3.0,  2.0,  1.5],   # 耦合融合 (默认权重)
+    "nearest":    [-1.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0],
+    "congestion": [ 0.0, -1.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0],
+    "urgency":    [ 0.0,  0.0,  0.0,  1.0,  0.0,  0.0,  0.0,  0.0],
+    "wait":       [ 0.0,  0.0,  0.0,  0.0,  1.0,  0.0,  0.0,  0.0],
+    "starvation": [ 0.0,  0.0,  1.0,  0.0,  0.0,  0.0,  0.0,  0.0],
+    "coupling":   [-1.0, -2.0,  3.0,  2.0,  1.5,  0.0,  0.0,  0.0],
+    "balanced":   [-0.4, -0.2,  0.2,  0.1,  0.1, -0.2, -0.3, -0.2],
 }
 
 
@@ -39,7 +44,7 @@ if HAS_TORCH:
         残差结构: output = linear(x) + nonlinear(x)
         """
 
-        def __init__(self, feature_dim: int = 5, hidden_dim: int = 16):
+        def __init__(self, feature_dim: int = FEATURE_DIM, hidden_dim: int = 32):
             super().__init__()
             self.feature_dim = feature_dim
             self.hidden_dim = hidden_dim
@@ -116,7 +121,7 @@ if HAS_TORCH:
             else:
                 raise ValueError(f"无效的专家配置: {config}")
 
-            expert = Expert(feature_dim=5, hidden_dim=hidden_dim)
+            expert = Expert(feature_dim=FEATURE_DIM, hidden_dim=hidden_dim)
 
             if rule_name == "random":
                 init_expert_random(expert)
@@ -133,3 +138,69 @@ if HAS_TORCH:
         for e in experts:
             params.extend(e.parameters())
         return params
+
+    def create_expert_pool_from_distilled(
+        distilled_dir: str = "experiment/distill_expert_to_nn/checkpoints",
+        expert_names: list = None,
+    ) -> list:
+        """
+        从蒸馏模型加载专家池。
+
+        如果蒸馏模型存在则加载，否则回退到手拍系数初始化。
+
+        Args:
+            distilled_dir: 蒸馏模型目录
+            expert_names: 要加载的专家名列表
+
+        Returns:
+            List[Expert 或 AdaptiveExpert]
+        """
+        import json as _json
+        from pathlib import Path as _Path
+
+        if expert_names is None:
+            expert_names = ["nearest", "urgency", "coupling_hungarian",
+                            "adaptive_coupling", "greedy", "least_congestion"]
+
+        # 延迟导入，避免循环依赖
+        from experiment.distill_expert_to_nn.target_network import (
+            StaticExpert, AdaptiveExpert,
+        )
+
+        experts = []
+        loaded_distilled = []
+        fallback = []
+
+        for name in expert_names:
+            model_path = _Path(distilled_dir) / f"{name}_best.pt"
+            meta_path = _Path(distilled_dir) / f"{name}_meta.json"
+
+            if model_path.exists() and meta_path.exists():
+                # 加载蒸馏模型
+                meta = _json.loads(meta_path.read_text())
+                is_adaptive = meta.get("is_adaptive", False)
+
+                if is_adaptive:
+                    expert = AdaptiveExpert()
+                else:
+                    expert = StaticExpert()
+
+                state = torch.load(str(model_path), map_location="cpu")
+                expert.load_state_dict(state)
+                expert.eval()
+                experts.append(expert)
+                loaded_distilled.append(name)
+            else:
+                # 回退: 手拍系数初始化
+                rule_name = name if name in EXPERT_RULE_INIT else "coupling"
+                expert = Expert(feature_dim=FEATURE_DIM, hidden_dim=16)
+                init_expert_from_rule(expert, rule_name)
+                experts.append(expert)
+                fallback.append(name)
+
+        if loaded_distilled:
+            print(f"[Distill] 已加载蒸馏专家: {loaded_distilled}")
+        if fallback:
+            print(f"[Distill] 回退到手拍初始化: {fallback}")
+
+        return experts

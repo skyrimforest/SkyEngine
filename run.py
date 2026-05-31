@@ -266,6 +266,34 @@ if __name__ == "__main__":
         route_solver_kwargs=route_solver_kwargs,
         transfer_time_estimator=transfer_estimator,
     )
+
+    # --- HTTP Solver 热身：等待微服务就绪 ---
+    import requests as _req
+    import time as _time
+
+    def _wait_for_service(name, url, max_wait=120):
+        """轮询直到服务返回 200，或超时报错"""
+        health_url = url.rstrip("/") + "/health"
+        deadline = _time.time() + max_wait
+        while _time.time() < deadline:
+            try:
+                resp = _req.get(health_url, timeout=5)
+                if resp.status_code == 200:
+                    print(f"[Warmup] {name} is ready ({url})")
+                    return True
+            except Exception:
+                pass
+            remaining = int(deadline - _time.time())
+            print(f"[Warmup] Waiting for {name} ({url})... {remaining}s remaining")
+            _time.sleep(2)
+        print(f"[Warmup] WARNING: {name} ({url}) did not become ready within {max_wait}s")
+        return False
+
+    if os.getenv("SOLVER_JOB", "greedy") == "http":
+        _wait_for_service("FJSP", os.getenv("FJSP_SERVICE_URL", "http://fjsp:8002"))
+    if os.getenv("SOLVER_ROUTE", "astar") == "http":
+        _wait_for_service("MAPF", os.getenv("MAPF_SERVICE_URL", "http://mapf:8001"))
+
     # 测试多次步进
     num_steps = int(os.getenv("NUM_STEPS", 1000))
     print_interval = int(os.getenv("PRINT_INTERVAL", 50))  # 每 N 步打印一次指标

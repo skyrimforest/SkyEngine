@@ -38,6 +38,8 @@ services:
       - ./config:/app/config:ro # 配置文件挂载
       - ./sky_executor:/app/sky_executor:ro # 核心执行器挂载
       - ./sky_logs/logger.py:/app/sky_logs/logger.py:ro # 日志模块挂载
+      - ./test:/app/test:ro # 测试脚本挂载
+      - ./experiment:/app/experiment:ro # 实验脚本挂载（feature_extractor）
     environment:
       <<: *common-env
       SKY_LOG_DIR: "/app/sky_logs"

@@ -11,6 +11,9 @@ import os
 from sky_executor.grid_factory.factory.Component.JobSolver.job_solver_factory import (
     JobSolverFactory,
 )
+from sky_executor.grid_factory.factory.Component.JobSolver.template_solver.job_solver import (
+    JobSolver,
+)
 
 # 通信字段：
 # jobs: jobs[job_id][op_id] = [(duration, machine), ...]
@@ -18,7 +21,7 @@ from sky_executor.grid_factory.factory.Component.JobSolver.job_solver_factory im
 
 
 @JobSolverFactory.register_solver("http")
-class HTTPJobSolver():
+class HTTPJobSolver(JobSolver):
     """通过 HTTP 调用 FJSP 服务的作业调度求解器"""
 
     def __init__(

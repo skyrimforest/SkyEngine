@@ -6,7 +6,7 @@
 @Date    ：2025/10/27 21:38
 """
 
-from typing import List, Callable
+from typing import List, Callable, Tuple
 import math
 import random
 from sky_executor.grid_factory.factory.Utils.structure import (
@@ -15,6 +15,28 @@ from sky_executor.grid_factory.factory.Utils.structure import (
     Operation,
     JobSolverResult,
 )
+
+
+def _get_candidates(op: Operation, machines: List[Machine]) -> List[Tuple[int, float]]:
+    """
+    获取 operation 的可选机器及其对应加工时间。
+    优先使用 machine_options_with_time [(machine_id, proc_time), ...]；
+    若为空则回退到 machine_options + op.proc_time。
+    """
+    if op.machine_options_with_time:
+        return list(op.machine_options_with_time)
+    elif op.machine_options:
+        return [(mid, op.proc_time) for mid in op.machine_options]
+    else:
+        return [(m.id, op.proc_time) for m in machines]
+
+
+def _min_proc_time(op: Operation, machines: List[Machine]) -> float:
+    """获取 operation 在所有候选机器上的最短加工时间（用于优先级排序）。"""
+    candidates = _get_candidates(op, machines)
+    if candidates:
+        return min(pt for _, pt in candidates)
+    return op.proc_time
 
 
 # greedy priority scheduler (job-centric)
@@ -29,95 +51,83 @@ def priority_greedy(
     op_meta = {}
     machine_schedule = {m.id: [] for m in machines}
     transfer_requests = []
-    # flatten ops with job precedence maintained: we will use a ready-list approach
-    # maintain next_op_index per job
-    # next_idx = {job.job_id: 0 for job in jobs}
-    # maintain a global time for releasing new ops, but we'll use an event-driven loop until all done
     remaining = sum(len(job.ops) for job in jobs)
-    # ready list contains (job_id, op) whose predecessors are done
     ready = []
-    # initially push first ops
     for job in jobs:
         if job.ops:
             ready.append(job.ops[0])
 
     def priority_key(op: Operation):
         if priority_rule == "SPT":
-            return op.proc_time
+            return _min_proc_time(op, machines)
         elif priority_rule == "EDD":
             return op.due if op.due is not None else float("inf")
         elif priority_rule == "FIFO":
             return op.release
         else:
-            return op.proc_time
+            return _min_proc_time(op, machines)
 
     while remaining > 0:
         if not ready:
-            # no ready ops (shouldn't normally happen unless releases), break to avoid infinite loop
             print(f"[ERROR] Ready queue is empty but {remaining} operations still remaining!")
             print(f"[ERROR] This means some operations were never scheduled!")
-            # 调试：打印所有未调度的Operation
             for j_id in range(len(jobs)):
                 for op_idx in range(len(jobs[j_id].ops)):
                     if (j_id, op_idx) not in op_meta:
                         op = jobs[j_id].ops[op_idx]
-                        print(f"[ERROR]   Unscheduled: Job {j_id} Op {op_idx}, machine_options={op.machine_options}")
+                        print(f"[ERROR]   Unscheduled: Job {j_id} Op {op_idx}, "
+                              f"machine_options={op.machine_options}, "
+                              f"machine_options_with_time={op.machine_options_with_time}")
             break
         # select next op by priority
         ready.sort(key=priority_key)
         op = ready.pop(0)
         j = op.job_id
-        
-        # === 防守检查：确保Operation有可用机器 ===
-        if not op.machine_options:
-            print(f"[ERROR] Job {j} Op {op.op_id} has EMPTY machine_options, SKIPPING!")
+
+        # === 获取候选机器 (machine_id, proc_time) ===
+        candidates = _get_candidates(op, machines)
+        if not candidates:
+            print(f"[ERROR] Job {j} Op {op.op_id} has NO candidate machines, SKIPPING!")
             remaining -= 1
             continue
-        
+
         # compute earliest ready due to predecessor completion if any
-        # prev_finish = 0.0
         if op.op_id > 0:
             prev_meta = op_meta[(j, op.op_id - 1)]
             prev_finish = prev_meta["est_end"]
             prev_machine = prev_meta["assigned_machine"]
         else:
             prev_finish = op.release
-            valid_machines = [m.id for m in machines if m.id in op.machine_options]
-            if not valid_machines:
-                print(f"[ERROR] Job {j} Op {op.op_id} machine_options={op.machine_options} "
-                      f"but no valid machines found in machines list!")
-                print(f"[ERROR]   Available machines: {[m.id for m in machines]}")
-                remaining -= 1
-                continue
-            prev_machine = random.choice(valid_machines)
+            valid_ids = [mid for mid, _pt in candidates]
+            prev_machine = random.choice(valid_ids)
 
-        # pick machine among options minimizing finish time (consider m_avail + transfer estimator if prev_machine != candidate)
+        # pick machine among candidates minimizing finish time
         best = None
         best_start = None
         best_finish = None
-        for m in op.machine_options:
+        best_proc_time = None
+        for m, pt in candidates:
             transfer = 0.0
             if prev_machine is not None and prev_machine != m:
                 transfer = transfer_time_estimator(prev_machine, m)
             cand_start = max(m_avail[m], prev_finish + transfer, op.release)
-            cand_finish = cand_start + op.proc_time
+            cand_finish = cand_start + pt
             if best_finish is None or cand_finish < best_finish:
                 best_finish = cand_finish
                 best_start = cand_start
                 best = m
+                best_proc_time = pt
 
         # assign
         machine_schedule[best].append((best_start, best_finish, j, op.op_id))
         m_avail[best] = best_finish
-        # op metadata
         op_meta[(j, op.op_id)] = {
             "assigned_machine": best,
             "est_start": best_start,
             "est_end": best_finish,
             "prev_machine": prev_machine,
-            # 'needs_transfer': (prev_machine is not None and prev_machine != best)
+            "proc_time": best_proc_time,
         }
-        # if op_meta[(j, op.op_id)]['needs_transfer']:
         transfer_requests.append(
             {
                 "job_id": j,
@@ -221,7 +231,7 @@ def rule_based_solver(
     # Pre-calculation for MWKR (Total remaining work per job)
     job_remaining_work = {}
     for job in jobs:
-        total_time = sum(op.proc_time for op in job.ops)
+        total_time = sum(_min_proc_time(op, machines) for op in job.ops)
         job_remaining_work[job.job_id] = total_time
 
     # Setup structures
@@ -243,7 +253,7 @@ def rule_based_solver(
     for job in jobs:
         if job.ops:
             ready.append(job.ops[0])
-        total_time = sum(op.proc_time for op in job.ops)
+        total_time = sum(_min_proc_time(op, machines) for op in job.ops)
         job_remaining_work[job.job_id] = total_time
         job_remaining_ops_count[job.job_id] = len(job.ops)
 
@@ -260,11 +270,11 @@ def rule_based_solver(
             prev_meta = op_meta[(jid, op.op_id - 1)]
             t_now = prev_meta['est_end']
 
-        if rule == "SPT": # 短任务优先 极佳的总体平均完工时间mean flowtime 严重拖延长任务
-            return op.proc_time 
-        elif rule == "LPT": # 长任务优先 牺牲了平均 flowtime（吞吐量低）
-            return -op.proc_time  # Negative for descending sort
-        elif rule == "EDD": # 最早交付期优先 最小化最大延迟（min lateness） 保证尽可能满足 due date
+        if rule == "SPT": # 短任务优先
+            return _min_proc_time(op, machines)
+        elif rule == "LPT": # 长任务优先
+            return -_min_proc_time(op, machines)
+        elif rule == "EDD": # 最早交付期优先
             return op.due if op.due is not None else float("inf")
         elif rule == "FIFO": # 先来先服务
             return t_now  # 谁最早到达谁先做
@@ -304,31 +314,29 @@ def rule_based_solver(
             prev_machine = None
 
         # --- Greedy Machine Selection (Routing) ---
-        best_m, best_start, best_finish = None, None, None
+        best_m, best_start, best_finish, best_pt = None, None, None, None
 
-        # Filter valid machines (if op.machine_options is empty, assume all, or handle error)
-        candidates = (
-            op.machine_options if op.machine_options else [m.id for m in machines]
-        )
+        candidates = _get_candidates(op, machines)
 
-        for mid in candidates:
+        for mid, pt in candidates:
             transfer = 0.0
             if prev_machine is not None and prev_machine != mid:
                 transfer = transfer_time_estimator(prev_machine, mid)
 
             # Earliest start on this machine is max(Machine Free Time, Job Ready Time + Transfer)
             cand_start = max(m_avail[mid], prev_finish + transfer, op.release)
-            cand_finish = cand_start + op.proc_time
+            cand_finish = cand_start + pt
 
             if best_finish is None or cand_finish < best_finish:
                 best_finish = cand_finish
                 best_start = cand_start
                 best_m = mid
+                best_pt = pt
 
         # --- Update State ---
         # 1. Update MWKR stat if needed
         if rule == "MWKR":
-            job_remaining_work[j] -= op.proc_time
+            job_remaining_work[j] -= best_pt if best_pt else _min_proc_time(op, machines)
 
         # 2. Record Schedule
         machine_schedule[best_m].append((best_start, best_finish, j, op.op_id))
@@ -339,6 +347,7 @@ def rule_based_solver(
             "est_start": best_start,
             "est_end": best_finish,
             "prev_machine": prev_machine,
+            "proc_time": best_pt,
         }
 
         # 3. Record Transfer
@@ -359,7 +368,7 @@ def rule_based_solver(
             ready.append(next_op)
 
         # 扣除已安排工序的时间和数量
-        job_remaining_work[j] -= op.proc_time
+        job_remaining_work[j] -= best_pt if best_pt else _min_proc_time(op, machines)
         job_remaining_ops_count[j] -= 1
         remaining_ops_count -= 1
 
@@ -419,20 +428,16 @@ def simulated_annealing_solver(
             op_idx = job_op_idx[jid]
             op = jobs[jid].ops[op_idx]
 
-            # Simple greedy routing: choose best machine for this specific op instant
-            # (Note: For full SA on routing, we would need to encode machine selection too)
             best_m, best_end = None, float("inf")
             best_start = 0.0
 
-            candidates = (
-                op.machine_options if op.machine_options else [m.id for m in machines]
-            )
+            candidates = _get_candidates(op, machines)
 
             ready_time = max(job_next_avail_time[jid], op.release)
 
-            for mid in candidates:
+            for mid, pt in candidates:
                 start = max(m_avail_time[mid], ready_time)
-                end = start + op.proc_time
+                end = start + pt
                 if end < best_end:
                     best_end = end
                     best_start = start
@@ -519,21 +524,19 @@ def simulated_annealing_solver(
         prev_m, prev_end = job_prev_info[jid]
 
         # Re-select (deterministic greedy)
-        candidates = (
-            op.machine_options if op.machine_options else [m.id for m in machines]
-        )
-        best_m, best_end, best_start = None, float("inf"), 0.0
+        candidates = _get_candidates(op, machines)
+        best_m, best_end, best_start, best_pt = None, float("inf"), 0.0, 0.0
 
         ready_time = max(prev_end, op.release)
 
-        for mid in candidates:
-            # (Optional: Add transfer time logic here if needed)
+        for mid, pt in candidates:
             start = max(m_avail_time[mid], ready_time)
-            end = start + op.proc_time
+            end = start + pt
             if end < best_end:
                 best_end = end
                 best_start = start
                 best_m = mid
+                best_pt = pt
 
         final_schedule[best_m].append((best_start, best_end, jid, op_idx))
         m_avail_time[best_m] = best_end
@@ -543,6 +546,7 @@ def simulated_annealing_solver(
             "est_start": best_start,
             "est_end": best_end,
             "prev_machine": prev_m,
+            "proc_time": best_pt,
         }
 
         if prev_m is not None and prev_m != best_m:
@@ -596,18 +600,15 @@ def genetic_algorithm_solver(
             op_idx = job_op_idx[jid]
             op = jobs[jid].ops[op_idx]
 
-            # Greedy routing
-            candidates = (
-                op.machine_options if op.machine_options else [m.id for m in machines]
-            )
+            candidates = _get_candidates(op, machines)
             best_end = float("inf")
-            best_m = candidates[0]
+            best_m = candidates[0][0]
 
             ready = max(job_end[jid], op.release)
 
-            for mid in candidates:
+            for mid, pt in candidates:
                 s = max(m_avail[mid], ready)
-                e = s + op.proc_time
+                e = s + pt
                 if e < best_end:
                     best_end = e
                     best_m = mid

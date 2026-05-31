@@ -28,13 +28,16 @@ class Assigner(ABC):
                 }
 
         输出：
-            assignments: list[dict]
-                [
-                    {
-                        "agv_id": int,
-                        "task": RoutingTask 或 None
-                    },
-                ]
-            pending_transfers:list[RoutingTask]
+            actions: 包含分配结果的字典，格式如下：
+                {
+                    "assignments": list[dict]
+                        [
+                            {
+                                "agv_id": int,
+                                "task": RoutingTask 或 None
+                            },
+                        ]
+                    "pending_transfers": list[RoutingTask]
+                }
         """
         pass

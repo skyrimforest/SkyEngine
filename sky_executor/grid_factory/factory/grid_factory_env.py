@@ -294,6 +294,9 @@ class GridFactoryEnv(ParallelEnv):
         t_obs, t_reward, t_term, t_trunc, t_info = unpack(task_info)
         a_obs, a_reward, a_term, a_trunc, a_info = unpack(agent_info)
 
+        # 提取 job_done 布尔值 — job_step 返回 {"job_done": bool}，需要解包
+        job_done = j_term.get("job_done", False) if isinstance(j_term, dict) else j_term
+
         # 合并为标准输出结构
         observations = {
             "job_observation": j_obs,
@@ -306,7 +309,7 @@ class GridFactoryEnv(ParallelEnv):
             "agent_reward": a_reward,
         }
         terminations = {
-            "job_done": j_term,
+            "job_done": job_done,
             "task_done": t_term,
             "agent_done": a_term,
         }

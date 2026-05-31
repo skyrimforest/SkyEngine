@@ -53,7 +53,7 @@ services:
       # 集成模式下由 DockerProxy 通过 /sim/create 参数传入
       MAPF_SERVICE_URL: "http://mapf:8001"
       FJSP_SERVICE_URL: "http://fjsp:8002"
-      HTTP_TIMEOUT: 6
+      HTTP_TIMEOUT: 30
     command:
       - uv
       - run
