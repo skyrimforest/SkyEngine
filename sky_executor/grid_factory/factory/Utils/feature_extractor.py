@@ -38,6 +38,8 @@ import numpy as np
 from collections import Counter
 from typing import Dict, Any, List, Optional, Tuple
 
+from .env_const import MAX_N_IDLE, MAX_N_TASK
+
 
 def _manhattan(p1, p2):
     if p1 is None or p2 is None:
@@ -792,6 +794,7 @@ class FeatureExtractor:
     def _prepare_nn_input(self, features: Dict[str, Any]) -> Dict[str, Any]:
         """
         将提取的节点特征转换为神经网络可用的 tensor 格式。
+        自动 padding 到 (MAX_N_IDLE, MAX_N_TASK) 并生成 bool mask。
 
         Args:
             features: extract_raw() 或手动组装的 dict，包含:
@@ -806,10 +809,13 @@ class FeatureExtractor:
 
         Returns:
             {
-                "agv_feat":   torch.Tensor [n_idle, 10],     空闲 AGV 子集
-                "task_feat":  torch.Tensor [n_task, 9],
-                "pair_feat":  torch.Tensor [n_idle, n_task, 8],
+                "agv_feat":   torch.Tensor [MAX_N_IDLE, 10],   零填充
+                "task_feat":  torch.Tensor [MAX_N_TASK, 9],    零填充
+                "pair_feat":  torch.Tensor [MAX_N_IDLE, MAX_N_TASK, 8], 零填充
                 "env_stats":  torch.Tensor [7],
+                "agv_mask":   torch.Tensor [MAX_N_IDLE],   bool, True=valid
+                "task_mask":  torch.Tensor [MAX_N_TASK],   bool, True=valid
+                "pair_mask":  torch.Tensor [MAX_N_IDLE, MAX_N_TASK], bool, True=valid
                 "idle_agents":    List[AGV],
                 "transfers":      List[RoutingTask],
                 "n_idle": int,
@@ -840,15 +846,52 @@ class FeatureExtractor:
         if pair_features.shape[0] != n_idle or pair_features.shape[1] != n_task:
             pair_features = np.zeros((n_idle, n_task, self.FEATURE_DIM), dtype=np.float32)
 
+        # ── 截断到 cap ──
+        cap_idle = min(n_idle, MAX_N_IDLE)
+        cap_task = min(n_task, MAX_N_TASK)
+
+        idle_agv_feat = idle_agv_feat[:cap_idle]
+        task_features_t = task_features[:cap_task] if task_features.shape[0] > 0 else task_features
+        pair_features = pair_features[:cap_idle, :cap_task]
+
+        n_idle_eff = cap_idle
+        n_task_eff = cap_task
+
+        # ── Padding + Mask ──
+        # AGV: [n_idle_eff, 10] → [MAX_N_IDLE, 10]
+        padded_agv = np.zeros((MAX_N_IDLE, self.AGV_DIM), dtype=np.float32)
+        padded_agv[:n_idle_eff] = idle_agv_feat
+        agv_mask = np.zeros(MAX_N_IDLE, dtype=bool)
+        agv_mask[:n_idle_eff] = True
+
+        # Task: [n_task_eff, 9] → [MAX_N_TASK, 9]
+        padded_task = np.zeros((MAX_N_TASK, self.TASK_DIM), dtype=np.float32)
+        padded_task[:n_task_eff] = task_features_t
+        task_mask = np.zeros(MAX_N_TASK, dtype=bool)
+        task_mask[:n_task_eff] = True
+
+        # Pair: [n_idle_eff, n_task_eff, 8] → [MAX_N_IDLE, MAX_N_TASK, 8]
+        padded_pair = np.zeros((MAX_N_IDLE, MAX_N_TASK, self.FEATURE_DIM), dtype=np.float32)
+        padded_pair[:n_idle_eff, :n_task_eff] = pair_features
+        pair_mask = np.zeros((MAX_N_IDLE, MAX_N_TASK), dtype=bool)
+        pair_mask[:n_idle_eff, :n_task_eff] = True
+
+        # 截断后的 idle_agents / transfers
+        idle_agents_capped = idle_agents[:cap_idle]
+        transfers_capped = transfers[:cap_task]
+
         return {
-            "agv_feat": torch.from_numpy(idle_agv_feat).float(),
-            "task_feat": torch.from_numpy(task_features.copy()).float(),
-            "pair_feat": torch.from_numpy(pair_features.copy()).float(),
-            "env_stats": torch.from_numpy(env_stats.copy()).float(),
-            "idle_agents": idle_agents,
-            "transfers": transfers,
-            "n_idle": n_idle,
-            "n_task": n_task,
+            "agv_feat":   torch.from_numpy(padded_agv).float(),
+            "task_feat":  torch.from_numpy(padded_task).float(),
+            "pair_feat":  torch.from_numpy(padded_pair).float(),
+            "env_stats":  torch.from_numpy(env_stats.copy()).float(),
+            "agv_mask":   torch.from_numpy(agv_mask),
+            "task_mask":  torch.from_numpy(task_mask),
+            "pair_mask":  torch.from_numpy(pair_mask),
+            "idle_agents":    idle_agents_capped,
+            "transfers":      transfers_capped,
+            "n_idle": n_idle_eff,
+            "n_task": n_task_eff,
         }
 
     def _translate_nn_output_to_assignments(
