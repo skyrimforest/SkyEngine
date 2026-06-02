@@ -102,8 +102,8 @@ class HTTPRouteSolver(RouteSolver):
 
     def plan(self, obs) -> list:
         # 如果需要 MAPF 格式，从 env 构建完整 MAPF obs
-        if self.obs_type == "MAPF":
-            obs = self._build_mapf_obs(obs)
+        # if self.obs_type == "MAPF":
+        #     obs = self._build_mapf_obs(obs)
 
         payload = {"obs": self._serialize_obs(obs)}
         resp = requests.post(

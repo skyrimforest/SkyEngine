@@ -66,19 +66,14 @@ services:
 
       MAPF_SERVICE_URL: "http://mapf:8001"
       FJSP_SERVICE_URL: "http://fjsp:8002"
-      MAPF_HTTP_OBS_TYPE: ${MAPF_HTTP_OBS_TYPE:-MAPF} # default / MAPF (GPT 需要 MAPF，astar 用 default)
+      MAPF_IMAGE: ${MAPF_IMAGE:-skyengine-mapf-gpt:latest} # 供 engine 自动推断 obs_type
 
       # --- 显卡 ---
       NVIDIA_VISIBLE_DEVICES: 2
 
     networks:
       - control-net
-    command:
-      - uv
-      - run
-      - python
-      - -u
-      - run.py
+    command: [ "sh", "-c", "${ENGINE_CMD:-uv run python -u run.py}" ]
 
   # --------------------------------------------------------------------------
   # 组件 A — MAPF 路径规划（仅内网可达，不对外暴露）

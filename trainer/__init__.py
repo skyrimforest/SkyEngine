@@ -6,7 +6,7 @@ trainer — 统一训练入口
 
     trainer = create_trainer(
         algorithm="grpo",
-        model_name="tower",      # "tower" 或 "plain"
+        model_name="tower",      # "tower", "plain", "expert"
         lr=3e-4,
     )
 
@@ -14,22 +14,30 @@ trainer — 统一训练入口
         stats = trainer.train_episode(env, coordinator)
 
 支持的算法: reinforce, ppo, grpo, dqn
-支持的模型: tower (TowerAssignerNet), plain (AssignerNet)
+支持的模型: tower (TowerAssignerNet), plain (AssignerNet), expert (ExpertAssignerModel)
+
+蒸馏:
+    from trainer import Distiller
+    distiller = Distiller(teacher_name="coupling_hungarian")
+    report = distiller.run("data/coupling_hungarian.npz")
 """
 
 from .reinforce_trainer import REINFORCETrainer
 from .ppo_trainer import PPOTrainer
 from .grpo_trainer import GRPOTrainer
 from .dqn_trainer import DQNTrainer
+from .distiller import Distiller
 
 from sky_executor.grid_factory.factory.Utils.model.tower_assinger_model import TowerAssignerNet
 from sky_executor.grid_factory.factory.Utils.model.plain_assigner_model import AssignerNet
+from sky_executor.grid_factory.factory.Utils.model.expert_assigner_model import ExpertAssignerModel
 
 # ── 注册表 ──
 
 MODEL_REGISTRY = {
     "tower": TowerAssignerNet,
     "plain": AssignerNet,
+    "expert": ExpertAssignerModel,
 }
 
 TRAINER_REGISTRY = {

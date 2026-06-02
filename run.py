@@ -199,7 +199,7 @@ def create_env_from_instance(
         max_episode_steps=int(os.getenv("NUM_EPOCH", 256)),
         obs_radius=int(os.getenv("NUM_RADIUS", 5)),
         on_target="restart",
-        observation_type=os.getenv("OBS_TYPE", "default"),  # "default", "MAPF" or "POMAPF"
+        observation_type=os.getenv("MAPF_HTTP_OBS_TYPE", "default"),  # "default", "MAPF" or "POMAPF" 系统当前只有前俩
         agents_xy=None,
         targets_xy=None,
     )
@@ -241,7 +241,10 @@ if __name__ == "__main__":
     # HTTP RouteSolver 需要 pogema_env 引用来构建 MAPF obs
     route_solver_kwargs = None
     if os.getenv("SOLVER_ROUTE", "astar") == "http":
-        route_solver_kwargs = {"pogema_env": env.pogema_env}
+        # 从 MAPF_IMAGE 自动推断 obs_type: gpt → "MAPF", 其余 → "default"
+        mapf_image = os.getenv("MAPF_IMAGE", "")
+        obs_type = "MAPF" if "gpt" in mapf_image.lower() else "default"
+        route_solver_kwargs = {"pogema_env": env.pogema_env, "obs_type": obs_type}
 
     # 运输时间预估器: 基于 BFS 最短路 + 历史反馈
     transfer_estimator = None
