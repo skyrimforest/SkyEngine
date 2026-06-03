@@ -42,26 +42,31 @@ FJSP_DIR = Path(os.getenv("FJSP_DIR", PROJECT_ROOT.parent / "FJSP"))
 # ---------------------------------------------------------------------------
 # 镜像定义 (构建顺序)
 # ---------------------------------------------------------------------------
+IMAGE_TAG = "test"
+
+def _img(name: str) -> str:
+    return f"{name}:{IMAGE_TAG}"
+
 # 每个 entry: (image_name, build_context, dockerfile_path, depends_on, needs_gpu)
 BUILD_PLAN = {
     "mapf": [
         {
-            "image": "skyengine-mapf-base:latest",
+            "image": _img("skyengine-mapf-base"),
             "context": str(MAPF_DIR),
             "dockerfile": "dockerfiles/mapf.dockerfile",
             "compose_service": "base",
             "needs_gpu": False,
         },
         {
-            "image": "skyengine-mapf-astar:latest",
+            "image": _img("skyengine-mapf-astar"),
             "context": str(MAPF_DIR),
             "dockerfile": "dockerfiles/astar.dockerfile",
             "compose_service": "astar",
-            "depends": "skyengine-mapf-base:latest",
+            "depends": _img("skyengine-mapf-base"),
             "needs_gpu": False,
         },
         {
-            "image": "skyengine-mapf-gpt:latest",
+            "image": _img("skyengine-mapf-gpt"),
             "context": str(MAPF_DIR),
             "dockerfile": "dockerfiles/gpt.dockerfile",
             "compose_service": "gpt",
@@ -69,56 +74,56 @@ BUILD_PLAN = {
             "needs_gpu": True,
         },
         {
-            "image": "skyengine-mapf-lacam:latest",
+            "image": _img("skyengine-mapf-lacam"),
             "context": str(MAPF_DIR),
             "dockerfile": "dockerfiles/lacam.dockerfile",
             "compose_service": "lacam",
-            "depends": "skyengine-mapf-base:latest",
+            "depends": _img("skyengine-mapf-base"),
             "needs_gpu": False,
         },
         {
-            "image": "skyengine-mapf-pibt:latest",
+            "image": _img("skyengine-mapf-pibt"),
             "context": str(MAPF_DIR),
             "dockerfile": "dockerfiles/pibt.dockerfile",
             "compose_service": "pibt",
-            "depends": "skyengine-mapf-base:latest",
+            "depends": _img("skyengine-mapf-base"),
             "needs_gpu": False,
         },
     ],
     "fjsp": [
         {
-            "image": "skyengine-fjsp-base:latest",
+            "image": _img("skyengine-fjsp-base"),
             "context": str(FJSP_DIR),
             "dockerfile": "dockerfiles/fjsp.dockerfile",
             "compose_service": "base",
             "needs_gpu": False,
         },
         {
-            "image": "skyengine-fjsp-pso:latest",
+            "image": _img("skyengine-fjsp-pso"),
             "context": str(FJSP_DIR),
             "dockerfile": "dockerfiles/pso.dockerfile",
             "compose_service": "pso",
-            "depends": "skyengine-fjsp-base:latest",
+            "depends": _img("skyengine-fjsp-base"),
             "needs_gpu": False,
         },
         {
-            "image": "skyengine-fjsp-best:latest",
+            "image": _img("skyengine-fjsp-best"),
             "context": str(FJSP_DIR),
             "dockerfile": "dockerfiles/best.dockerfile",
             "compose_service": "best",
-            "depends": "skyengine-fjsp-base:latest",
+            "depends": _img("skyengine-fjsp-base"),
             "needs_gpu": False,
         },
         {
-            "image": "skyengine-fjsp-de:latest",
+            "image": _img("skyengine-fjsp-de"),
             "context": str(FJSP_DIR),
             "dockerfile": "dockerfiles/de.dockerfile",
             "compose_service": "de",
-            "depends": "skyengine-fjsp-base:latest",
+            "depends": _img("skyengine-fjsp-base"),
             "needs_gpu": False,
         },
         {
-            "image": "skyengine-fjsp-drl:latest",
+            "image": _img("skyengine-fjsp-drl"),
             "context": str(FJSP_DIR),
             "dockerfile": "dockerfiles/drl.dockerfile",
             "compose_service": "drl",
@@ -128,7 +133,7 @@ BUILD_PLAN = {
     ],
     "engine": [
         {
-            "image": "skyengine:latest",
+            "image": _img("skyengine"),
             "context": str(SKYENGINE_DIR),
             "dockerfile": "dockerfile",
             "compose_service": "engine",
@@ -193,25 +198,25 @@ def docker_image_exists(image: str) -> bool:
     return result.returncode == 0
 
 
-def build_via_compose(ctx: str, service: str) -> subprocess.CompletedProcess:
+def build_via_compose(ctx: str, service: str, timeout: int = 600) -> subprocess.CompletedProcess:
     """通过 docker compose build 构建指定 service"""
     return subprocess.run(
         ["docker", "compose", "build", service],
         cwd=ctx,
         capture_output=True,
         text=True,
-        timeout=600,
+        timeout=timeout,
     )
 
 
-def build_via_docker(ctx: str, dockerfile: str, tag: str) -> subprocess.CompletedProcess:
+def build_via_docker(ctx: str, dockerfile: str, tag: str, timeout: int = 600) -> subprocess.CompletedProcess:
     """通过 docker build 构建"""
     return subprocess.run(
         ["docker", "build", "-t", tag, "-f", dockerfile, "."],
         cwd=ctx,
         capture_output=True,
         text=True,
-        timeout=600,
+        timeout=timeout,
     )
 
 
@@ -223,16 +228,16 @@ def check_docker_available(r: Reporter) -> bool:
     try:
         result = subprocess.run(["docker", "--version"], capture_output=True, text=True, timeout=5)
         if result.returncode == 0:
-            r.pass_("Docker 可用", result.stdout.strip())
+            r.record("Docker 可用", "PASS", result.stdout.strip())
             return True
         else:
-            r.fail("Docker 可用", "docker --version 返回非零")
+            r.record("Docker 可用", "FAIL", "docker --version 返回非零")
             return False
     except FileNotFoundError:
-        r.fail("Docker 可用", "docker 命令未找到")
+        r.record("Docker 可用", "FAIL", "docker 命令未找到")
         return False
     except Exception as e:
-        r.fail("Docker 可用", str(e))
+        r.record("Docker 可用", "FAIL", str(e))
         return False
 
 
@@ -246,14 +251,26 @@ def check_context_dirs(r: Reporter) -> bool:
     all_ok = True
     for name, path in dirs.items():
         if path.is_dir():
-            r.pass_(f"目录存在: {name}", str(path))
+            r.record(f"目录存在: {name}", "PASS", str(path))
         else:
-            r.fail(f"目录存在: {name}", f"{path} 不存在")
+            r.record(f"目录存在: {name}", "FAIL", f"{path} 不存在")
             all_ok = False
     return all_ok
 
 
-def build_image(r: Reporter, entry: dict, skip_gpu: bool):
+def _retag_image(target_tag: str) -> bool:
+    """compose build 产出 :latest 标签，retag 为目标标签。返回是否成功。"""
+    latest = target_tag.rsplit(":", 1)[0] + ":latest"
+    if latest == target_tag:
+        return docker_image_exists(target_tag)
+    if docker_image_exists(latest):
+        result = subprocess.run(["docker", "tag", latest, target_tag],
+                                capture_output=True)
+        return result.returncode == 0
+    return False
+
+
+def build_image(r: Reporter, entry: dict, skip_gpu: bool, build_timeout: int = 600):
     """构建单个镜像"""
     image = entry["image"]
     ctx = entry["context"]
@@ -282,9 +299,9 @@ def build_image(r: Reporter, entry: dict, skip_gpu: bool):
         # 优先用 docker compose build (利用 compose 中的 build 配置)
         compose_file = Path(ctx) / "docker-compose.yaml"
         if compose_file.exists():
-            result = build_via_compose(ctx, service)
+            result = build_via_compose(ctx, service, build_timeout)
         else:
-            result = build_via_docker(ctx, df, image)
+            result = build_via_docker(ctx, df, image, build_timeout)
 
         elapsed = round(time.time() - t0, 1)
 
@@ -295,7 +312,11 @@ def build_image(r: Reporter, entry: dict, skip_gpu: bool):
         elif docker_image_exists(image):
             r.record(image, "PASS", f"built via {'compose' if compose_file.exists() else 'docker'}", elapsed)
         else:
-            r.record(image, "FAIL", "构建成功但镜像未注册", elapsed)
+            # compose build 产出 :latest，需要 retag
+            if _retag_image(image) and docker_image_exists(image):
+                r.record(image, "PASS", f"built via compose + retagged", elapsed)
+            else:
+                r.record(image, "FAIL", "构建成功但镜像未注册", elapsed)
 
     except subprocess.TimeoutExpired:
         elapsed = round(time.time() - t0, 1)
@@ -327,9 +348,12 @@ def main():
                         help="跳过需要 GPU 的镜像 (gpt, drl)")
     parser.add_argument("--verify", action="store_true",
                         help="只验证镜像是否存在，不构建")
+    parser.add_argument("--timeout", type=int, default=1200,
+                        help="单次构建超时 (秒, 默认 1200)")
     args = parser.parse_args()
 
     groups = args.only or ["mapf", "fjsp", "engine"]
+    build_timeout = args.timeout
 
     print("=" * 72)
     print("  SkyTest 03 — Docker 镜像构建测试")
@@ -337,6 +361,7 @@ def main():
     print(f"  Groups:    {groups}")
     print(f"  Skip GPU:  {args.skip_gpu}")
     print(f"  Verify:    {args.verify}")
+    print(f"  Timeout:   {build_timeout}s / build")
     print(f"  SkyEngine: {SKYENGINE_DIR}")
     print(f"  MAPF:      {MAPF_DIR}")
     print(f"  FJSP:      {FJSP_DIR}")
@@ -368,7 +393,7 @@ def main():
                 continue
             print(f"\n>>> 构建 {group.upper()} 镜像")
             for entry in BUILD_PLAN[group]:
-                build_image(r, entry, args.skip_gpu)
+                build_image(r, entry, args.skip_gpu, build_timeout)
 
         # Final: 验证
         verify_images(r, plan)

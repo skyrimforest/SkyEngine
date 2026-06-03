@@ -31,16 +31,18 @@ import time
 # ---------------------------------------------------------------------------
 # 实验矩阵
 # ---------------------------------------------------------------------------
+IMAGE_TAG = "test"
+
 FJSP_IMAGES = [
-    "skyengine-fjsp-pso:latest",
-    "skyengine-fjsp-best:latest",
-    "skyengine-fjsp-de:latest",
-    "skyengine-fjsp-drl:latest",
+    f"skyengine-fjsp-pso:{IMAGE_TAG}",
+    f"skyengine-fjsp-best:{IMAGE_TAG}",
+    f"skyengine-fjsp-de:{IMAGE_TAG}",
+    f"skyengine-fjsp-drl:{IMAGE_TAG}",
 ]
 
 MAPF_IMAGES = [
-    "skyengine-mapf-astar:latest",
-    "skyengine-mapf-gpt:latest",
+    f"skyengine-mapf-astar:{IMAGE_TAG}",
+    f"skyengine-mapf-gpt:{IMAGE_TAG}",
 ]
 
 ASSIGNERS = [
@@ -67,7 +69,7 @@ BASE_ENV = {
     "NUM_RADIUS": "5",
     "NUM_STEPS": "200",
     "OBS_TYPE": "default",
-    "HTTP_TIMEOUT": "6",
+    "HTTP_TIMEOUT": "30",
     "MAPF_SERVICE_URL": "http://mapf:8001",
     "FJSP_SERVICE_URL": "http://fjsp:8002",
     "SEED": "42",
@@ -76,7 +78,6 @@ BASE_ENV = {
 }
 
 COMPOSE_FILE = "docker-compose.yaml"
-TIMEOUT_PER_RUN = 300
 
 
 # ---------------------------------------------------------------------------
@@ -153,7 +154,7 @@ def parse_run_log(log: str) -> dict:
 # 单次运行
 # ---------------------------------------------------------------------------
 def run_once(fjsp_image: str, mapf_image: str, assigner: str,
-             reporter: Reporter, dry_run: bool = False) -> dict:
+             reporter: Reporter, dry_run: bool = False, timeout: int = 300) -> dict:
     run_id = f"fjsp-{_short(fjsp_image)}_mapf-{_short(mapf_image)}_assign-{assigner}"
 
     if dry_run:
@@ -175,13 +176,22 @@ def run_once(fjsp_image: str, mapf_image: str, assigner: str,
     t0 = time.time()
     try:
         result = subprocess.run(
-            cmd, env=compose_env, capture_output=True, text=True, timeout=TIMEOUT_PER_RUN,
+            cmd, env=compose_env, capture_output=True, text=True, timeout=timeout,
         )
         log = result.stdout + result.stderr
         elapsed = round(time.time() - t0, 1)
         info = parse_run_log(log)
 
         if result.returncode != 0 and not info.get("full_makespan"):
+            # 打印关键日志用于排查
+            print(f"\n  --- LOG [{run_id}] stdout (last 40 lines) ---")
+            for line in result.stdout.strip().splitlines()[-40:]:
+                print(f"  | {line}")
+            if result.stderr.strip():
+                print(f"  --- LOG [{run_id}] stderr (last 20 lines) ---")
+                for line in result.stderr.strip().splitlines()[-20:]:
+                    print(f"  | {line}")
+            print(f"  --- END LOG ---")
             reporter.record(run_id, "FAIL",
                             f"exit={result.returncode}, reason={info.get('terminated_reason', '?')}", elapsed)
         else:
@@ -191,7 +201,7 @@ def run_once(fjsp_image: str, mapf_image: str, assigner: str,
 
     except subprocess.TimeoutExpired:
         elapsed = round(time.time() - t0, 1)
-        reporter.record(run_id, "TIMEOUT", f"hard timeout {TIMEOUT_PER_RUN}s", elapsed)
+        reporter.record(run_id, "TIMEOUT", f"hard timeout {timeout}s", elapsed)
         return {"status": "timeout"}
     except Exception as e:
         elapsed = round(time.time() - t0, 1)
@@ -210,7 +220,7 @@ def run_once(fjsp_image: str, mapf_image: str, assigner: str,
 def build_plan(mode: str, fjsp_list: list, mapf_list: list, assigner_list: list) -> list[dict]:
     """
     quick:    每个 FJSP × astar + pso × 每个 MAPF = ~6 runs
-    standard: quick + 每个 Assigner × pso × astar = ~17 runs
+    standard: quick + 每个 Assigner × pso × astar + 全部 FJSP × MAPF (固定 random) = ~17 runs
     full:     全部 FJSP × MAPF × Assigner 笛卡尔积
     """
     runs = []
@@ -231,9 +241,13 @@ def build_plan(mode: str, fjsp_list: list, mapf_list: list, assigner_list: list)
         _add(fjsp_list[0], mapf, assigner_list[0])
 
     if mode in ("standard", "full"):
-        # 每个 Assigner × pso × astar
+        # 每个 Assigner × pso × astar (assigner 覆盖)
         for a in assigner_list:
             _add(fjsp_list[0], mapf_list[0], a)
+
+        # 全部 FJSP × MAPF 笛卡尔积 (固定 random assigner)
+        for fjsp, mapf in itertools.product(fjsp_list, mapf_list):
+            _add(fjsp, mapf, assigner_list[0])
 
     if mode == "full":
         for fjsp, mapf, assigner in itertools.product(fjsp_list, mapf_list, assigner_list):
@@ -251,29 +265,40 @@ def main():
     parser.add_argument("--full", action="store_true", help="全量: FJSP x MAPF x Assigner 笛卡尔积 (~88 runs)")
     parser.add_argument("--dry-run", action="store_true", help="只打印计划")
     parser.add_argument("--skip-gpu", action="store_true", help="跳过 GPU 镜像 (drl, gpt)")
-    parser.add_argument("--timeout", type=int, default=TIMEOUT_PER_RUN, help="单次超时 (秒)")
+    parser.add_argument("--timeout", type=int, default=300, help="单次超时 (秒)")
     parser.add_argument("--out", default="test_system_multi_results.csv", help="CSV 输出路径")
+    parser.add_argument("--only-fjsp", nargs="+", help="只测试指定 FJSP (短名, 如 pso best de drl)")
+    parser.add_argument("--only-mapf", nargs="+", help="只测试指定 MAPF (短名, 如 astar gpt)")
+    parser.add_argument("--only-assign", nargs="+", help="只测试指定 Assigner (如 random fifo)")
     args = parser.parse_args()
 
-    global TIMEOUT_PER_RUN
-    TIMEOUT_PER_RUN = args.timeout
+    timeout_per_run = args.timeout
 
     # 镜像过滤
     fjsp_list = [f for f in FJSP_IMAGES if not (args.skip_gpu and "drl" in f)]
     mapf_list = [m for m in MAPF_IMAGES if not (args.skip_gpu and "gpt" in m)]
+    assigner_list = ASSIGNERS[:]
+
+    # 细粒度过滤
+    if args.only_fjsp:
+        fjsp_list = [f for f in fjsp_list if _short(f) in args.only_fjsp]
+    if args.only_mapf:
+        mapf_list = [m for m in mapf_list if _short(m) in args.only_mapf]
+    if args.only_assign:
+        assigner_list = [a for a in assigner_list if a in args.only_assign]
 
     mode = "quick" if args.quick else ("full" if args.full else "standard")
-    plan = build_plan(mode, fjsp_list, mapf_list, ASSIGNERS)
+    plan = build_plan(mode, fjsp_list, mapf_list, assigner_list)
 
     print("=" * 72)
     print("  SkyTest 02 — 系统组合测试")
     print("=" * 72)
     print(f"  Mode:    {mode}")
     print(f"  Runs:    {len(plan)}")
-    print(f"  Timeout: {TIMEOUT_PER_RUN}s / run")
+    print(f"  Timeout: {timeout_per_run}s / run")
     print(f"  FJSP:    {[_short(f) for f in fjsp_list]}")
     print(f"  MAPF:    {[_short(m) for m in mapf_list]}")
-    print(f"  Assign:  {ASSIGNERS}")
+    print(f"  Assign:  {assigner_list}")
     print()
 
     if args.dry_run:
@@ -283,9 +308,24 @@ def main():
         return
 
     r = Reporter()
-    for i, cfg in enumerate(plan, 1):
-        print(f"\n[{i}/{len(plan)}]", end="")
-        run_once(cfg["fjsp"], cfg["mapf"], cfg["assigner"], r, args.dry_run)
+    try:
+        for i, cfg in enumerate(plan, 1):
+            print(f"\n[{i}/{len(plan)}]", end="")
+            run_once(cfg["fjsp"], cfg["mapf"], cfg["assigner"], r, args.dry_run, timeout=timeout_per_run)
+    except KeyboardInterrupt:
+        print("\n\n  Ctrl+C 收到，正在清理 docker 容器...")
+        subprocess.run(
+            ["docker", "compose", "-f", COMPOSE_FILE, "down", "--remove-orphans"],
+            env={**os.environ, **BASE_ENV},
+            capture_output=True,
+        )
+        # 额外清理可能残留的容器
+        subprocess.run(
+            ["docker", "ps", "-q", "--filter", f"label=com.docker.compose.project"],
+            capture_output=True, text=True,
+        )
+        print("  清理完毕，退出。")
+        sys.exit(130)
 
     ok = r.summary()
     r.save_csv(args.out)

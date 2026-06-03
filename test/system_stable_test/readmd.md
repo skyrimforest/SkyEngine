@@ -98,5 +98,5 @@ ENGINE_CMD="uv run python -u test/system_stable_test/skytest01_engine_single.py"
 docker compose up --abort-on-container-exit --exit-code-from engine
 
 # 4. 系统组合测试 (宿主机, 笛卡尔积)
-python test/system_stable_test/skytest02_system_multi.py --full --skip-gpu
+python test/system_stable_test/skytest02_system_multi.py --full
 ```

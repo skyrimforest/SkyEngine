@@ -187,7 +187,6 @@ def reset_services():
 def test_imports(r: Reporter):
     print("\n>>> Phase 1: 模块导入检查")
     modules = [
-        ("run.create_env_from_instance", "run"),
         ("Coordinator", "sky_executor.grid_factory.factory.Component.Coordinator.coordinator"),
         ("GridFactoryEnv", "sky_executor.grid_factory.factory.grid_factory_env"),
         ("AssignerFactory", "sky_executor.grid_factory.factory.Component.Assigner.assigner_factory"),
@@ -280,7 +279,7 @@ def test_assigner_http(r: Reporter, assigner_name: str, fjsp: str, mapf: str, nu
         mapf_image = os.getenv("MAPF_IMAGE", "")
         obs_type = "MAPF" if "gpt" in mapf_image.lower() else "default"
 
-        env = create_env_from_instance(fjsp, mapf, random_target=False)
+        env = create_env_from_instance(fjsp, mapf, random_target=False, obs_type=obs_type)
         obs, _ = env.reset()
 
         coordinator = Coordinator(
@@ -290,8 +289,6 @@ def test_assigner_http(r: Reporter, assigner_name: str, fjsp: str, mapf: str, nu
             job_solver_kwargs={"service_url": fjsp_url},
             route_solver_kwargs={
                 "service_url": mapf_url,
-                "pogema_env": env.pogema_env,
-                "obs_type": obs_type,
             },
         )
 

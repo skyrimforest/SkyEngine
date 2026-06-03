@@ -54,8 +54,8 @@ services:
       NUM_SIZE: 16
       NUM_DENSE: 0.1
       NUM_RADIUS: 5
-      NUM_STEPS: 500
-      HTTP_TIMEOUT: 6
+      NUM_STEPS: ${NUM_STEPS:-500}
+      HTTP_TIMEOUT: ${HTTP_TIMEOUT:-6}
       OBS_TYPE: "default" # default / MAPF / POMAPF
 
       # --- 求解器选择 ---

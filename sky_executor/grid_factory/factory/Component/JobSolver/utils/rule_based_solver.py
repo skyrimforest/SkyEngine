@@ -6,13 +6,13 @@ Context: JSSP Static Scheduling Algorithms (Rule-based, SA, GA)
 
 import math
 import copy
+import random
 from typing import Callable, List
 from sky_executor.grid_factory.factory.Utils.structure import (
     Operation,
     Machine,
     Job,
     JobSolverResult,
-    DispatchRule,
 )
 
 

@@ -72,7 +72,8 @@ def parse_mapf_instance(path, instance_name):
 
 
 def create_env_from_instance(
-    fjsp_instance: str | dict, mapf_instance: str | dict, random_target: bool = False
+    fjsp_instance: str | dict, mapf_instance: str | dict, random_target: bool = False,
+    obs_type: str | None = None,
 ) -> GridFactoryEnv:
     """
     从配置文件创建 GridFactoryEnv 环境
@@ -81,6 +82,7 @@ def create_env_from_instance(
         fjsp_instance: 配置文件路径
         mapf_instance: 配置文件路径
         random_target: 是否使用随机目标
+        obs_type: 观测格式覆盖 ("default" / "MAPF")，None 则读 OBS_TYPE 环境变量
 
     Returns:
         初始化后的 GridFactoryEnv 实例
@@ -199,7 +201,7 @@ def create_env_from_instance(
         max_episode_steps=int(os.getenv("NUM_EPOCH", 256)),
         obs_radius=int(os.getenv("NUM_RADIUS", 5)),
         on_target="restart",
-        observation_type=os.getenv("MAPF_HTTP_OBS_TYPE", "default"),  # "default", "MAPF" or "POMAPF" 系统当前只有前俩
+        observation_type=obs_type or os.getenv("OBS_TYPE", "default"),  # "default", "MAPF" or "POMAPF"
         agents_xy=None,
         targets_xy=None,
     )
@@ -235,16 +237,15 @@ if __name__ == "__main__":
         "MAPF_INSTANCE", "medium-mazes-seed-0000@10-medium-mazes-part1.yaml"
     )
 
+    # 从 MAPF_IMAGE 自动推断 observation_type: gpt → "MAPF", 其余 → "default"
+    if os.getenv("SOLVER_ROUTE", "astar") == "http":
+        mapf_image = os.getenv("MAPF_IMAGE", "")
+        os.environ["OBS_TYPE"] = "MAPF" if "gpt" in mapf_image.lower() else "default"
+
     env = create_env_from_instance(FJSP_INSTANCE, MAPF_INSTANCE, random_target=False)
     obs, info = env.reset()
 
-    # HTTP RouteSolver 需要 pogema_env 引用来构建 MAPF obs
     route_solver_kwargs = None
-    if os.getenv("SOLVER_ROUTE", "astar") == "http":
-        # 从 MAPF_IMAGE 自动推断 obs_type: gpt → "MAPF", 其余 → "default"
-        mapf_image = os.getenv("MAPF_IMAGE", "")
-        obs_type = "MAPF" if "gpt" in mapf_image.lower() else "default"
-        route_solver_kwargs = {"pogema_env": env.pogema_env, "obs_type": obs_type}
 
     # 运输时间预估器: 基于 BFS 最短路 + 历史反馈
     transfer_estimator = None
