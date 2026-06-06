@@ -86,6 +86,7 @@ class MachineConfig(BaseModel):
     zones: int = 4
     grid_spacing: int = 5
     noise: float = 1.0
+    custom_positions: Optional[List[Tuple[int, int]]] = None
 
 
 class JobConfig(BaseModel):

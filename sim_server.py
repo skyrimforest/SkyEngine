@@ -3,24 +3,23 @@ SkyEngine 仿真控制服务 (sim_server.py)
 =========================================
 
 运行在引擎容器内部的 FastAPI 服务。
+对引擎本身的运行进行管理。
 提供在线仿真控制接口: create / play / pause / reset / stop / SSE stream。
 
 设计原则:
-  1. 不依赖 run.py（run.py 是实验脚本，环境变量驱动，跑完退出）
-  2. 直接 import sky_executor 底层组件，自己组装
-  3. 所有参数通过 HTTP POST JSON 传入，不读环境变量
+1. 不依赖 run.py（run.py 是实验脚本，环境变量驱动，跑完退出）
+2. 直接 import sky_executor 底层组件，自己组装
+3. 所有参数通过 HTTP POST JSON 传入，不读环境变量
+4. 配置解析逻辑和 use_io.py (joint_sim) 保持一致
 
 启动: uv run python -u sim_server.py
 端口: 8080
 """
 
 import json
-import os
 import threading
 import asyncio
-from pathlib import Path
 
-import yaml
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 from pogema import GridConfig
@@ -31,95 +30,76 @@ from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import 
 
 app = FastAPI()
 
-DATA_DIR = os.getenv("DATA_DIR", "/dataset")
 
+# ==================== 配置解析（和 use_io.py 同款） ====================
 
-# ==================== 实例解析 ====================
+def create_env_from_config(config: dict) -> GridFactoryEnv:
+    """
+    从 JSON 配置创建 GridFactoryEnv
+    解析逻辑和 joint_sim/io/use_io.py 完全一致
+    """
+    topology = config.get("topology", {})
+    agvs = config.get("agvs", [])
 
-def parse_fjsp_instance(path: str) -> dict:
-    with open(path, "r") as f:
-        data = json.load(f)
-    jobs = []
-    for job in data["jobs"]:
-        job_tasks = []
-        for op in job:
-            alternatives = [(alt["processing"], alt["machine"]) for alt in op]
-            job_tasks.append(alternatives)
-        jobs.append(job_tasks)
-    return {"jobs": jobs, "machine_number": data["machines"]}
+    # ---- GridConfig ----
+    grid_width = topology.get("gridWidth", 20)
+    grid_height = topology.get("gridHeight", 20)
+    grid_size = max(grid_width, grid_height)
+    num_agents = len(agvs)
+    agents_start_xy = [tuple(agv["initialLocation"]) for agv in agvs]
 
+    grid_cfg = GridConfig(
+        size=grid_size,
+        num_agents=num_agents,
+        density=0.0,
+        seed=42,
+        max_episode_steps=256,
+        obs_radius=5,
+        on_target="restart",
+        agents_xy=agents_start_xy if agents_start_xy else None,
+        targets_xy=agents_start_xy if agents_start_xy else None,
+    )
 
-def parse_mapf_instance(path: str, instance_name: str | None = None) -> dict:
-    with open(path, "r") as f:
-        maps = yaml.safe_load(f)
-    if instance_name and instance_name in maps:
-        return {"map": maps[instance_name]}
-    first_key = next(iter(maps))
-    return {"map": maps[first_key]}
+    # ---- MachineConfig ----
+    machines = topology.get("machines", {})
+    machine_positions = [tuple(m["location"]) for m in machines.values()]
 
+    machine_cfg = MachineConfig(
+        num_machines=len(machines),
+        strategy="custom",
+        custom_positions=machine_positions,
+        seed=42,
+    )
 
-def create_env(config: dict) -> GridFactoryEnv:
-    """从 HTTP 请求参数创建 GridFactoryEnv，所有参数显式传入"""
-    fjsp_dir = Path(DATA_DIR) / "fjsp"
-    mapf_dir = Path(DATA_DIR) / "mapf"
-
-    # FJSP
-    fjsp_file = config.get("fjsp_instance", "J10P5M6.json")
-    fjsp_path = fjsp_dir / fjsp_file
-    fjsp_cfg = parse_fjsp_instance(str(fjsp_path))
-
-    # MAPF
-    mapf_raw = config.get("mapf_instance", "")
-    if mapf_raw and "@" in mapf_raw:
-        mapf_name, mapf_file = mapf_raw.split("@", 1)
-    else:
-        mapf_name = None
-        mapf_file = mapf_raw or None
-
-    if mapf_file:
-        mapf_path = mapf_dir / mapf_file
-    else:
-        candidates = [p for p in mapf_dir.iterdir() if p.is_file() and not p.name.startswith(".")]
-        mapf_path = candidates[0]
-
-    mapf_cfg = parse_mapf_instance(str(mapf_path), mapf_name)
-
-    # 组装
-    jobs = fjsp_cfg["jobs"]
-    machine_num = fjsp_cfg["machine_number"]
-    grid_map = mapf_cfg["map"]
+    # ---- JobConfig ----
+    jobs = config.get("jobs", {})
+    job_list = jobs.get("job_list", [])
 
     custom_jobs = []
-    for job in jobs:
+    for job in job_list:
         job_ops = []
-        for alternatives in job:
-            machine_options = [(mid, pt) for pt, mid in alternatives]
-            job_ops.append((machine_options, 0))
+        for op in job.get("operations", []):
+            machine_id = op.get("machine_id", 0)
+            duration = op.get("duration", 1)
+            machine_options = [machine_id] if isinstance(machine_id, int) else machine_id
+            job_ops.append((machine_options, duration))
         custom_jobs.append(job_ops)
 
     job_cfg = JobConfig(
-        num_jobs=len(jobs),
-        total_machines=machine_num,
-        seed=config.get("seed", 42),
-        strategy="custom_time",
+        num_jobs=len(job_list),
+        min_ops_per_job=min((len(j) for j in custom_jobs), default=1),
+        max_ops_per_job=max((len(j) for j in custom_jobs), default=1),
+        min_proc_time=1,
+        max_proc_time=1,
+        machine_choices=1,
+        total_machines=len(machines),
+        seed=42,
+        strategy="custom",
         custom_jobs=custom_jobs,
     )
-    machine_cfg = MachineConfig(
-        num_machines=machine_num,
-        strategy="random",
-        seed=config.get("seed", 42),
-    )
-    grid_cfg = GridConfig(
-        map=grid_map,
-        num_agents=config.get("num_agv", 4),
-        seed=config.get("seed", 42),
-        max_episode_steps=config.get("max_steps", 256),
-        obs_radius=config.get("obs_radius", 5),
-        on_target="restart",
-        observation_type=config.get("obs_type", "default"),
-        agents_xy=None,
-        targets_xy=None,
-    )
+
+    # ---- 设置机器位置为 possible_targets ----
+    grid_cfg.possible_targets_xy = machine_positions
 
     return GridFactoryEnv(
         grid_config=grid_cfg,
@@ -152,31 +132,35 @@ class SimulationManager:
 
     def create(self, config: dict):
         print(f"[sim_server] 创建环境: {config}")
-        self.env = create_env(config)
+
+        factory_config = config.get("config", {})
+        fjsp_algo = config.get("fjsp_algorithm", "pso")
+        mapf_algo = config.get("mapf_algorithm", "astar")
+        assigner = config.get("solver_assign", "nearest")
+
+        # 用 use_io.py 同款逻辑解析配置 → 创建环境
+        self.env = create_env_from_config(factory_config)
         self.obs, info = self.env.reset()
 
-        route_solver_kwargs = None
-        if config.get("solver_route") == "http":
-            route_solver_kwargs = {"pogema_env": self.env.pogema_env}
-
+        # Coordinator: 固定用 HTTP 求解器，连接算法容器
+        # 算法容器在同一 Docker 网络，用容器名 DNS 通信
         self.coordinator = Coordinator(
-            job_solver=config.get("solver_job", "greedy"),
-            route_solver=config.get("solver_route", "astar"),
-            assigner=config.get("solver_assign", "random"),
-            route_solver_kwargs=route_solver_kwargs,
+            job_solver="http",
+            route_solver="http",
+            assigner=assigner,
+            job_solver_kwargs={
+                "service_url": "http://fjsp:8002",
+                "algorithm": fjsp_algo,
+            },
+            route_solver_kwargs={
+                "service_url": "http://mapf:8001",
+                "pogema_env": self.env.pogema_env,
+            },
         )
-        self.max_steps = config.get("max_steps", 1000)
+        self.max_steps = 1000
         self.step = 0
 
-        # 设置 HTTP 求解器地址 (如果算法容器已启动)
-        mapf_url = config.get("mapf_service_url", "")
-        fjsp_url = config.get("fjsp_service_url", "")
-        if mapf_url:
-            os.environ["MAPF_SERVICE_URL"] = mapf_url
-        if fjsp_url:
-            os.environ["FJSP_SERVICE_URL"] = fjsp_url
-
-        print(f"[sim_server] 环境创建完成")
+        print(f"[sim_server] 环境创建完成, fjsp={fjsp_algo}, mapf={mapf_algo}, assigner={assigner}")
 
     def play(self):
         if self.running and self.paused:

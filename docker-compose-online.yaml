@@ -9,7 +9,7 @@
 #
 # 镜像变量 (通过 --env-file 或环境变量覆盖):
 #   FJSP_IMAGE  — FJSP 算法镜像 (默认 skyengine-fjsp-pso:latest)
-#   MAPF_IMAGE  — MAPF 算法镜像 (默认 skyengine-mapf-gpt:latest)
+#   MAPF_IMAGE  — MAPF 算法镜像 (默认 skyengine-mapf-astar:latest)
 # ============================================================================
 
 x-gpu-deploy: &gpu-deploy
@@ -19,7 +19,7 @@ x-gpu-deploy: &gpu-deploy
         devices:
           - driver: nvidia
             count: 1
-            capabilities: [ gpu ]
+            capabilities: [gpu]
 
 x-common-env: &common-env
   SKY_LOG_LEVEL: INFO
@@ -27,7 +27,6 @@ x-common-env: &common-env
   SEED: ${SEED:-42}
 
 services:
-
   # --------------------------------------------------------------------------
   # 仿真引擎 — sim_server.py 提供在线控制 API
   # --------------------------------------------------------------------------
@@ -38,59 +37,52 @@ services:
       dockerfile: online.dockerfile
     image: ${SKYENGINE_IMAGE:-skyengine-online:latest}
     working_dir: /app
-    expose:
-      - "8080"
+    ports:
+      - "8080:8080"
     volumes:
       - ${DATA_DIR:-./dataset}:/dataset:ro
       - ./sim_server.py:/app/sim_server.py:ro
       - ./sky_executor:/app/sky_executor:ro
       - ./sky_logs:/app/sky_logs
+      - ./config:/app/config:ro
+      - ./test:/app/test:ro
     environment:
       <<: *common-env
       DATA_DIR: "/dataset"
       SKY_LOG_DIR: "/app/sky_logs"
-      # HTTP 求解器地址 — 默认值供单机测试
-      # 集成模式下由 DockerProxy 通过 /sim/create 参数传入
-      MAPF_SERVICE_URL: "http://mapf:8001"
-      FJSP_SERVICE_URL: "http://fjsp:8002"
+      PYTHONUNBUFFERED: "1"
       HTTP_TIMEOUT: 30
-    command:
-      - uv
-      - run
-      - python
-      - -u
-      - sim_server.py
+
+    command: ["sh", "-c", "${ENGINE_CMD:-uv run python -u sim_server.py}"]
+
     networks:
       - sim-net
 
   # --------------------------------------------------------------------------
-  # MAPF 路径规划服务
+  # MAPF 算法服务 (单机测试用, 集成模式下由 DockerProxy 按需启动)
   # --------------------------------------------------------------------------
   mapf:
+    image: ${MAPF_IMAGE:-skyengine-mapf-astar:latest}
     <<: *gpu-deploy
-    image: ${MAPF_IMAGE:-skyengine-mapf-gpt:latest}
-    expose:
-      - "8001"
     environment:
       <<: *common-env
-      TIME_LIMIT: 30
+      TIME_LIMIT: "30"
     networks:
       - sim-net
 
   # --------------------------------------------------------------------------
-  # FJSP 作业调度服务
+  # FJSP 算法服务 (单机测试用, 集成模式下由 DockerProxy 按需启动)
   # --------------------------------------------------------------------------
   fjsp:
-    <<: *gpu-deploy
     image: ${FJSP_IMAGE:-skyengine-fjsp-pso:latest}
-    expose:
-      - "8002"
+    <<: *gpu-deploy
     environment:
       <<: *common-env
-      TIME_LIMIT: 5
+      TIME_LIMIT: "5"
     networks:
       - sim-net
 
 networks:
   sim-net:
-    driver: bridge
+    external: true
+    name: skyengine-net

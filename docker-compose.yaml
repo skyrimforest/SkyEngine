@@ -14,7 +14,7 @@ x-gpu-deploy: &gpu-deploy
 
 x-common-env: &common-env
   SKY_LOG_LEVEL: INFO
-  CUDA_VISIBLE_DEVICES: "0"
+  CUDA_VISIBLE_DEVICES: ${CUDA_VISIBLE_DEVICES:-0}
   SEED: ${SEED:-42}
 
 services:
@@ -27,7 +27,7 @@ services:
     build:
       context: .
       dockerfile: dockerfile
-    image: skyengine:latest
+    image: ${SKYENGINE_IMAGE:-skyengine:latest}
     working_dir: /app
     ports:
       - "8080:8080" # 唯一对外暴露的端口
