@@ -153,7 +153,7 @@ class REINFORCETrainer:
 
             # ---- 特征提取 ----
             raw_result = self.feature_extractor.extract_raw(task_obs)
-            nn_input = self.feature_extractor._prepare_nn_input(raw_result)
+            nn_input = self.feature_extractor._translate_feature_to_nn_input(raw_result)
             n_idle = nn_input["n_idle"]
             n_task = nn_input["n_task"]
 

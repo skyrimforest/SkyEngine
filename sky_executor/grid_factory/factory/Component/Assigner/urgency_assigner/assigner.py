@@ -10,16 +10,9 @@
 """
 
 from typing import Dict, Any, List
-from collections import Counter
 from sky_executor.grid_factory.factory.Component.Assigner.assigner_factory import AssignerFactory
 from sky_executor.grid_factory.factory.Component.Assigner.template_assigner.assigner import Assigner
-from sky_executor.grid_factory.factory.Utils.structure import RoutingTask, Machine, AGV
-
-
-def _manhattan(p1, p2):
-    if p1 is None or p2 is None:
-        return float('inf')
-    return abs(p1[0] - p2[0]) + abs(p1[1] - p2[1])
+from sky_executor.grid_factory.factory.Utils.feature_extractor import FeatureExtractor
 
 
 @AssignerFactory.register_solver("urgency")
@@ -30,43 +23,28 @@ class UrgencyAssigner(Assigner):
     """
 
     def __init__(self, distance_weight: float = 0.3):
-        self.distance_weight = distance_weight
+        self._extractor = FeatureExtractor()
+        self.weights = {
+            "distance": distance_weight,
+            "urgency": -1.0,
+        }
 
     def plan(self, obs: Dict[str, Any]):
-        agents: List[AGV] = obs.get("agents", [])
-        transfers_to_assign: List[RoutingTask] = obs.get("pending_transfers", [])
+        agents: List = obs.get("agents", [])
 
-        if not agents or not transfers_to_assign:
+        features = self._extractor.extract(obs)
+        idle_agents = features["idle_agents"]
+        transfers = features["transfers"]
+
+        if not idle_agents or not transfers:
             assignments = {agent.id: None for agent in agents}
-            return {"assignments": assignments, "pending_transfers": transfers_to_assign}
+            return {"assignments": assignments, "pending_transfers": transfers}
 
-        # 统计每个 Job 的剩余运输任务数 (MWKR 估计)
-        job_pending_count = Counter(t.job_id for t in transfers_to_assign)
+        cost_matrix = FeatureExtractor.compute_cost_matrix(
+            features["raw_features"], self.weights
+        )
 
-        available_tasks = transfers_to_assign.copy()
-        assignments = {}
-
-        for agent in agents:
-            if agent.current_task is not None:
-                assignments[agent.id] = None
-                continue
-
-            if not available_tasks:
-                assignments[agent.id] = None
-                continue
-
-            agent_pos = agent.pos
-
-            # 评分：紧急度越高越好 (负号)，距离越近越好
-            # score = -urgency + distance_weight * distance
-            # 越小越好 → 选 score 最小的
-            def score_task(task: RoutingTask, _pos=agent_pos):
-                urgency = job_pending_count.get(task.job_id, 0)
-                distance = _manhattan(_pos, task.destination)
-                return -urgency + self.distance_weight * distance
-
-            best_task = min(available_tasks, key=score_task)
-            available_tasks.remove(best_task)
-            assignments[agent.id] = best_task
-
-        return {"assignments": assignments, "pending_transfers": available_tasks}
+        assignments, remaining = self.greedy_assign(
+            cost_matrix, agents, idle_agents, transfers
+        )
+        return {"assignments": assignments, "pending_transfers": remaining}

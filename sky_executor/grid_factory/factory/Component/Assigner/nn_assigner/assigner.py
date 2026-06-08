@@ -4,7 +4,6 @@
 此处进行特征提取,并调用NN进行预测,根据NN的输出结果转译为系统可读的分配结果。
 """
 
-from random import random
 from typing import Dict, Any, List
 from sky_executor.grid_factory.factory.Component.Assigner.assigner_factory import (
     AssignerFactory,
@@ -12,14 +11,8 @@ from sky_executor.grid_factory.factory.Component.Assigner.assigner_factory impor
 from sky_executor.grid_factory.factory.Component.Assigner.template_assigner.assigner import (
     Assigner,
 )
-from sky_executor.grid_factory.factory.Utils.structure import RoutingTask, Machine, AGV
+from sky_executor.grid_factory.factory.Utils.structure import RoutingTask, AGV
 from sky_executor.grid_factory.factory.Utils.feature_extractor import FeatureExtractor
-
-
-def _manhattan(p1, p2):
-    if p1 is None or p2 is None:
-        return float("inf")
-    return abs(p1[0] - p2[0]) + abs(p1[1] - p2[1])
 
 
 @AssignerFactory.register_solver("nn")
@@ -65,7 +58,7 @@ class NeuralNetworkAssigner(Assigner):
 
         features_extractor = FeatureExtractor()
         raw_result = features_extractor.extract_raw(obs)
-        nn_input = features_extractor._prepare_nn_input(raw_result)
+        nn_input = features_extractor._translate_feature_to_nn_input(raw_result)
 
         def nn(nn_input):
             import os

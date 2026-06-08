@@ -8,15 +8,10 @@ FIFO 先到先服务分配器
 """
 
 from typing import Dict, Any, List
+import numpy as np
 from sky_executor.grid_factory.factory.Component.Assigner.assigner_factory import AssignerFactory
 from sky_executor.grid_factory.factory.Component.Assigner.template_assigner.assigner import Assigner
-from sky_executor.grid_factory.factory.Utils.structure import RoutingTask, Machine, AGV
-
-
-def _manhattan(p1, p2):
-    if p1 is None or p2 is None:
-        return float('inf')
-    return abs(p1[0] - p2[0]) + abs(p1[1] - p2[1])
+from sky_executor.grid_factory.factory.Utils.feature_extractor import FeatureExtractor
 
 
 @AssignerFactory.register_solver("fifo")
@@ -26,37 +21,42 @@ class FIFOAssigner(Assigner):
     任务按 create_time 排序，每个任务分配给最近的空闲 AGV
     """
 
-    def plan(self, obs: Dict[str, Any]):
-        agents: List[AGV] = obs.get("agents", [])
-        transfers_to_assign: List[RoutingTask] = obs.get("pending_transfers", [])
+    def __init__(self):
+        self._extractor = FeatureExtractor()
 
-        if not agents or not transfers_to_assign:
+    def plan(self, obs: Dict[str, Any]):
+        agents: List = obs.get("agents", [])
+
+        features = self._extractor.extract(obs)
+        idle_agents = features["idle_agents"]
+        transfers = features["transfers"]
+        raw = features["raw_features"]  # [n_idle, n_task, 8]
+
+        if not idle_agents or not transfers:
             assignments = {agent.id: None for agent in agents}
-            return {"assignments": assignments, "pending_transfers": transfers_to_assign}
+            return {"assignments": assignments, "pending_transfers": transfers}
 
         # 按 create_time 排序 (最早的优先)
-        sorted_tasks = sorted(
-            transfers_to_assign,
-            key=lambda t: t.create_time if t.create_time >= 0 else t.ready_time
+        sorted_indices = sorted(
+            range(len(transfers)),
+            key=lambda i: transfers[i].create_time if transfers[i].create_time >= 0 else transfers[i].ready_time
         )
 
-        # 收集空闲 AGV，按距离可动态选择
-        idle_agents = [a for a in agents if a.current_task is None]
-
+        idle_available = list(range(len(idle_agents)))
         assignments = {a.id: None for a in agents}
-        remaining_tasks = []
+        assigned_task_indices = set()
 
-        for task in sorted_tasks:
-            if not idle_agents:
-                remaining_tasks.append(task)
-                continue
-
-            # 选距离最近的空闲 AGV
-            best_agent = min(
-                idle_agents,
-                key=lambda a: _manhattan(a.pos, task.destination)
+        for task_j in sorted_indices:
+            if not idle_available:
+                break
+            # 从 raw_features 取 distance，找最近 AGV
+            best_i = min(
+                idle_available,
+                key=lambda i: raw[i, task_j, 0] if np.isfinite(raw[i, task_j, 0]) else float('inf')
             )
-            assignments[best_agent.id] = task
-            idle_agents.remove(best_agent)
+            idle_available.remove(best_i)
+            assignments[idle_agents[best_i].id] = transfers[task_j]
+            assigned_task_indices.add(task_j)
 
-        return {"assignments": assignments, "pending_transfers": remaining_tasks}
+        remaining = [transfers[j] for j in range(len(transfers)) if j not in assigned_task_indices]
+        return {"assignments": assignments, "pending_transfers": remaining}

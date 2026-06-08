@@ -4,58 +4,53 @@
 """
 
 from typing import Dict, Any, List
+import numpy as np
 from sky_executor.grid_factory.factory.Component.Assigner.assigner_factory import AssignerFactory
 from sky_executor.grid_factory.factory.Component.Assigner.template_assigner.assigner import Assigner
-from sky_executor.grid_factory.factory.Utils.structure import RoutingTask, Machine, AGV
-
-
-def _manhattan(p1, p2):
-    if p1 is None or p2 is None:
-        return float('inf')
-    return abs(p1[0] - p2[0]) + abs(p1[1] - p2[1])
+from sky_executor.grid_factory.factory.Utils.feature_extractor import FeatureExtractor
 
 
 @AssignerFactory.register_solver("load_balance")
 class LoadBalanceAssigner(Assigner):
     """
     负载均衡 + 最近距离分配器
-    按已完成任务数排序 AGV (少的优先)，每个 AGV 选距离最近的任务
+    按已完成任务数排序 AGV (少的优先)，每个 AGV 从 raw_features 取 distance 选最近任务
     """
 
+    def __init__(self):
+        self._extractor = FeatureExtractor()
+
     def plan(self, obs: Dict[str, Any]):
-        agents: List[AGV] = obs.get("agents", [])
-        transfers_to_assign: List[RoutingTask] = obs.get("pending_transfers", [])
+        agents: List = obs.get("agents", [])
 
-        if not agents or not transfers_to_assign:
+        features = self._extractor.extract(obs)
+        idle_agents = features["idle_agents"]
+        transfers = features["transfers"]
+        raw = features["raw_features"]  # [n_idle, n_task, 8]
+
+        if not idle_agents or not transfers:
             assignments = {agent.id: None for agent in agents}
-            return {"assignments": assignments, "pending_transfers": transfers_to_assign}
+            return {"assignments": assignments, "pending_transfers": transfers}
 
-        available_tasks = transfers_to_assign.copy()
-        assignments = {}
-
-        # 按已完成任务数排序 AGV (负载少的优先分配)
-        idle_agents = [a for a in agents if a.current_task is None]
-        idle_agents.sort(
-            key=lambda a: len(a.finished_tasks) if hasattr(a, 'finished_tasks') else 0
+        # 按 finished_tasks 排序 AGV (负载少的优先分配)
+        indexed_idle = list(enumerate(idle_agents))
+        indexed_idle.sort(
+            key=lambda x: len(x[1].finished_tasks) if hasattr(x[1], 'finished_tasks') else 0
         )
 
-        for agent in idle_agents:
-            if not available_tasks:
-                assignments[agent.id] = None
-                continue
+        available = list(range(len(transfers)))
+        assignments = {a.id: None for a in agents}
 
-            # 选距离最近的任务
-            agent_pos = agent.pos
-            nearest_task = min(
-                available_tasks,
-                key=lambda t: _manhattan(agent_pos, t.destination)
+        for orig_i, agent in indexed_idle:
+            if not available:
+                break
+            # 从 raw_features[:,:,0] 取 distance
+            best_j = min(
+                available,
+                key=lambda j: raw[orig_i, j, 0] if np.isfinite(raw[orig_i, j, 0]) else float('inf')
             )
-            available_tasks.remove(nearest_task)
-            assignments[agent.id] = nearest_task
+            available.remove(best_j)
+            assignments[agent.id] = transfers[best_j]
 
-        # 非 idle 的 AGV
-        for agent in agents:
-            if agent.id not in assignments:
-                assignments[agent.id] = None
-
-        return {"assignments": assignments, "pending_transfers": available_tasks}
+        remaining = [transfers[j] for j in available]
+        return {"assignments": assignments, "pending_transfers": remaining}

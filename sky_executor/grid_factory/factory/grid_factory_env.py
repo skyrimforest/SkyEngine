@@ -303,6 +303,12 @@ class GridFactoryEnv(ParallelEnv):
             "task_observation": t_obs,
             "agent_observation": a_obs,
         }
+
+        # 将上一步 Metrics 注入 task_observation，供 FeatureExtractor 使用
+        prev_metrics = self.metrics_hub.get_latest()
+        if prev_metrics and isinstance(t_obs, dict):
+            t_obs["prev_metrics"] = prev_metrics
+
         rewards = {
             "job_reward": j_reward,
             "task_reward": t_reward,

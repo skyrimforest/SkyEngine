@@ -14,13 +14,6 @@ from sky_executor.grid_factory.factory.Component.Assigner.assigner_factory impor
 from sky_executor.grid_factory.factory.Component.Assigner.template_assigner.assigner import Assigner
 from sky_executor.grid_factory.factory.Utils.feature_extractor import FeatureExtractor
 
-try:
-    from scipy.optimize import linear_sum_assignment
-    import numpy as np
-    HAS_SCIPY = True
-except ImportError:
-    HAS_SCIPY = False
-
 
 @AssignerFactory.register_solver("adaptive_coupling")
 class AdaptiveCouplingAssigner(Assigner):
@@ -43,7 +36,6 @@ class AdaptiveCouplingAssigner(Assigner):
         base_w_starvation: float = 3.0,
         base_w_urgency: float = 2.0,
         base_w_wait: float = 1.5,
-        congestion_radius: int = 5,
     ):
         self.base_weights = {
             "distance": base_w_distance,
@@ -108,48 +100,9 @@ class AdaptiveCouplingAssigner(Assigner):
             features["raw_features"], adaptive_weights
         )
 
-        n_agv = len(idle_agents)
-        n_task = len(transfers)
-
-        # 4. 匈牙利匹配
-        if HAS_SCIPY and n_agv > 1 and n_task > 1:
-            cost = np.array(cost_matrix, dtype=np.float64)
-            row_ind, col_ind = linear_sum_assignment(cost)
-            matched_pairs = list(zip(row_ind, col_ind))
-        else:
-            matched_pairs = self._greedy_match(cost_matrix.tolist(), n_agv, n_task)
-
-        # 5. 构建结果
-        assignments = {a.id: None for a in agents}
-        assigned_task_indices = set()
-
-        for agv_idx, task_idx in matched_pairs:
-            if agv_idx < n_agv and task_idx < n_task:
-                assignments[idle_agents[agv_idx].id] = transfers[task_idx]
-                assigned_task_indices.add(task_idx)
-
-        remaining = [t for i, t in enumerate(transfers) if i not in assigned_task_indices]
+        # 4. 匈牙利匹配（使用基类方法）
+        assignments, remaining = self.hungarian_match(
+            cost_matrix, agents, idle_agents, transfers
+        )
 
         return {"assignments": assignments, "pending_transfers": remaining}
-
-    @staticmethod
-    def _greedy_match(cost_matrix, n_agv, n_task):
-        used_agvs = set()
-        used_tasks = set()
-        pairs = []
-
-        edges = []
-        for i in range(n_agv):
-            for j in range(n_task):
-                edges.append((cost_matrix[i][j], i, j))
-        edges.sort()
-
-        for cost, i, j in edges:
-            if i not in used_agvs and j not in used_tasks:
-                pairs.append((i, j))
-                used_agvs.add(i)
-                used_tasks.add(j)
-                if len(pairs) == min(n_agv, n_task):
-                    break
-
-        return pairs

@@ -182,7 +182,7 @@ class DQNTrainer:
     def _extract_state(self, task_obs) -> Dict:
         """从 task_obs 提取 NN 输入 state"""
         raw_result = self.feature_extractor.extract_raw(task_obs)
-        nn_input = self.feature_extractor._prepare_nn_input(raw_result)
+        nn_input = self.feature_extractor._translate_feature_to_nn_input(raw_result)
         return nn_input
 
     # ------------------------------------------------------------------
