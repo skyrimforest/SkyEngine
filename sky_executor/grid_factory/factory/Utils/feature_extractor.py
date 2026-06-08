@@ -117,10 +117,10 @@ class ComponentExtractor:
             raw[i, 8] = float(len(getattr(a, 'finished_tasks', [])))
             raw[i, 9] = 0.0 if a.current_task is None else 1.0
 
-        return self.normalize_nodes(raw, env_timeline)
+        return raw
 
     def encode_tasks(
-        self, transfers: List, machines: List, env_timeline: int
+        self, transfers: List, env_timeline: int
     ) -> np.ndarray:
         """编码 Task 节点特征 [n_task, 9]。"""
         n = len(transfers)
@@ -150,7 +150,7 @@ class ComponentExtractor:
             raw[i, 7] = float(create_time)
             raw[i, 8] = float(len(getattr(t, 'candidate_machines', [])))
 
-        return self.normalize_nodes(raw, env_timeline)
+        return raw
 
     def encode_machines(self, machines: List, env_timeline: int) -> np.ndarray:
         """编码 Machine 节点特征 [n_machine, 8]。"""
@@ -178,7 +178,7 @@ class ComponentExtractor:
                 else:
                     raw[i, 6] = proc_time
 
-        return self.normalize_nodes(raw, env_timeline)
+        return raw
 
     def encode_jobs(
         self, jobs: List, transfers: List, env_timeline: int
@@ -207,24 +207,42 @@ class ComponentExtractor:
             raw[i, 6] = float(getattr(job, 'due', -1) or -1)
             raw[i, 7] = 1.0 if getattr(job, 'is_completed', False) else 0.0
 
-        return self.normalize_nodes(raw, env_timeline)
+        return raw
 
-    def encode_map(self, obs: Dict[str, Any]) -> np.ndarray:
-        """编码地图全局特征 [5]。"""
+    def encode_map(self, obs: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        编码地图特征。
+
+        Returns:
+            {
+                "map_features":      np.ndarray [5],  原始数值（不归一化）
+                "obstacle_grid":     np.ndarray [H, W] | None,  原始地图矩阵（供后续 CNN）
+                "grid_height":       int,
+                "grid_width":        int,
+            }
+
+        map_features [5]:
+            0. grid_height        地图高度（原始值）
+            1. grid_width         地图宽度（原始值）
+            2. obstacle_density   障碍物占比 [0, 1]
+            3. n_connected_components  连通分量数（原始值）
+            4. n_zones_with_machines   有机器的区域数（原始值）
+        """
         obstacle_grid = obs.get("obstacle_grid", None)
         grid_h = float(obs.get("grid_height", 0))
         grid_w = float(obs.get("grid_width", 0))
+        grid_arr = None
 
         if obstacle_grid is not None:
-            grid = np.asarray(obstacle_grid)
+            grid_arr = np.asarray(obstacle_grid)
             if grid_h == 0:
-                grid_h = float(grid.shape[0])
+                grid_h = float(grid_arr.shape[0])
             if grid_w == 0:
-                grid_w = float(grid.shape[1])
-            total_cells = grid.size
-            obstacle_count = int(np.sum(grid > 0))
+                grid_w = float(grid_arr.shape[1])
+            total_cells = grid_arr.size
+            obstacle_count = int(np.sum(grid_arr > 0))
             obstacle_density = obstacle_count / max(total_cells, 1)
-            n_components = self._count_components(grid)
+            n_components = float(self._count_components(grid_arr))
         else:
             agents = obs.get("agents", [])
             machines = obs.get("machines", [])
@@ -256,43 +274,23 @@ class ComponentExtractor:
         else:
             n_zones = 0.0
 
-        grid_h_norm = min(grid_h / 50.0, 1.0)
-        grid_w_norm = min(grid_w / 50.0, 1.0)
-        n_comp_norm = min(n_components / 10.0, 1.0)
-        n_zones_norm = min(n_zones / 10.0, 1.0)
-
-        return np.array(
-            [grid_h_norm, grid_w_norm, obstacle_density, n_comp_norm, n_zones_norm],
+        map_features = np.array(
+            [grid_h, grid_w, obstacle_density, n_components, n_zones],
             dtype=np.float32,
         )
 
-    @staticmethod
-    def normalize_nodes(raw: np.ndarray, env_timeline: int) -> np.ndarray:
-        """对节点特征矩阵做逐列归一化。"""
-        if raw.shape[0] == 0:
-            return raw
-        result = raw.copy()
-        for col in range(raw.shape[1]):
-            vals = raw[:, col]
-            finite_mask = np.isfinite(vals)
-            if not finite_mask.any():
-                result[:, col] = 0.0
-                continue
-            finite_vals = vals[finite_mask]
-            vmin, vmax = float(finite_vals.min()), float(finite_vals.max())
-            if vmax > vmin:
-                result[:, col] = np.where(
-                    finite_mask,
-                    (vals - vmin) / (vmax - vmin),
-                    0.0,
-                )
-            else:
-                result[:, col] = 1.0 if vmin > 0 else 0.0
-        return result
+        return {
+            "map_features": map_features,
+            "obstacle_grid": grid_arr,
+            "grid_height": int(grid_h),
+            "grid_width": int(grid_w),
+        }
 
     @staticmethod
     def _count_components(grid: np.ndarray) -> int:
         """简单的连通分量计数 (BFS on free space)."""
+        from collections import deque
+
         visited = np.zeros_like(grid, dtype=bool)
         n_components = 0
         h, w = grid.shape
@@ -301,10 +299,10 @@ class ComponentExtractor:
             for x in range(w):
                 if grid[y, x] == 0 and not visited[y, x]:
                     n_components += 1
-                    queue = [(y, x)]
+                    queue = deque([(y, x)])
                     visited[y, x] = True
                     while queue:
-                        cy, cx = queue.pop(0)
+                        cy, cx = queue.popleft()
                         for dy, dx in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
                             ny, nx = cy + dy, cx + dx
                             if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and grid[ny, nx] == 0:
@@ -772,10 +770,11 @@ class FeatureExtractor:
 
         # ---- 节点特征 ----
         agv_features = self._component.encode_agvs(agents, env_timeline)
-        task_features = self._component.encode_tasks(transfers, machines, env_timeline)
+        task_features = self._component.encode_tasks(transfers, env_timeline)
         machine_features = self._component.encode_machines(machines, env_timeline)
         job_features = self._component.encode_jobs(jobs, transfers, env_timeline) if jobs else None
-        map_features = self._component.encode_map(obs)
+        map_result = self._component.encode_map(obs)
+        map_features = map_result["map_features"]
 
         # ---- 关系信息 ----
         machine_loc_to_idx = {}
@@ -813,6 +812,9 @@ class FeatureExtractor:
             "raw_features": pw["raw_features"],
             "env_stats": env_stats,
             "extra_features": extra,
+            "obstacle_grid": map_result.get("obstacle_grid"),
+            "grid_height": map_result.get("grid_height", 0),
+            "grid_width": map_result.get("grid_width", 0),
         }
 
     @staticmethod

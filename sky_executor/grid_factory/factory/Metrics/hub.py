@@ -17,6 +17,7 @@ MetricsHub — 统一指标收集器
 from sky_executor.grid_factory.factory.Metrics.collectors import (
     fjsp_collect,
     mapf_collect,
+    mapf_get_heatmaps,
     coupling_collect,
     coupling_episode_summary,
 )
@@ -120,7 +121,7 @@ class MetricsHub:
         return self._history
 
     def get_episode_summary(self) -> dict:
-        """Episode 结束后调用，返回汇总指标"""
+        """Episode 结束后调用，返回汇总指标（含热力图）"""
         if not self._history:
             return {}
         final = dict(self._history[-1])
@@ -129,10 +130,20 @@ class MetricsHub:
         ep_summary = coupling_episode_summary(penv)
         final.update(ep_summary)
 
+        # 补充热力图
+        heatmaps = mapf_get_heatmaps(penv)
+        final["agv_transit_heatmap"] = heatmaps["transit"].tolist()
+        final["agv_occupancy_heatmap"] = heatmaps["occupancy"].tolist()
+
         if self._persistence:
             self._persistence.save_episode(final)
 
         return final
+
+    def get_heatmaps(self) -> dict:
+        """获取当前累积的热力图（numpy 矩阵，可直接用于可视化）"""
+        penv = self.env.pogema_env
+        return mapf_get_heatmaps(penv)
 
     def set_ideal_makespan(self, value: float):
         """

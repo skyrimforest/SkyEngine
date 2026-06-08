@@ -127,11 +127,6 @@ class GridFactoryEnv(ParallelEnv):
     def current_targets(self):
         return self.pogema_env.grid.finishes_xy
 
-    def add_metrics_wrapper(self, wrappers):
-        for wrapper in wrappers:
-            self.pogema_env = wrapper(self.pogema_env)
-        LOGGER.info(f"[GridFactoryEnv] Pogema环境添加了{len(wrappers)}个包装指标收集器")
-
     def initialize_machine_env(self):
         grid: Grid = Grid(grid_config=self.grid_config)
         grid.get_obstacles()

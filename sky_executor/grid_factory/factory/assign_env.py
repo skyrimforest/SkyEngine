@@ -380,6 +380,9 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             "pending_transfers": self.transfers_to_assign,
             "agents": self.get_agv_info(),
             "env_timeline": self.env_timeline,
+            "obstacle_grid": self.grid.obstacles,
+            "grid_height": self.grid.obstacles.shape[0],
+            "grid_width": self.grid.obstacles.shape[1],
         }
         terminated = [False] * self.grid_config.num_agents
         truncated = [False] * self.grid_config.num_agents
