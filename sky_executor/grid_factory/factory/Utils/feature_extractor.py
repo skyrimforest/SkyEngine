@@ -21,8 +21,8 @@ Task    [9D]: src_x, src_y, dst_x, dst_y, has_dest, wait_time,
             urgency, create_time, n_candidate_machines
 Machine [8D]: loc_x, loc_y, is_idle, has_history, total_work_time,
             processed_ops_count, current_op_remaining, current_op_proc_time
-Job     [7D]: n_total_ops, n_finished_ops, n_pending_ops, completion_ratio,
-            release_time, due_time, is_completed
+Job     [8D]: n_total_ops, n_finished_ops, n_pending_ops, n_processing_ops,
+            completion_ratio, release_time, due_time, is_completed
 Map     [5D]: grid_height, grid_width, obstacle_density,
             n_connected_components, n_zones_with_machines
 
@@ -78,7 +78,7 @@ class FeatureExtractor:
     AGV_DIM = 10
     TASK_DIM = 9
     MACHINE_DIM = 8
-    JOB_DIM = 7
+    JOB_DIM = 8
     MAP_DIM = 5
 
     CONGESTION_RADIUS = 5
@@ -107,62 +107,50 @@ class FeatureExtractor:
             return self.bfs_distance_matrix.get(key, _manhattan(p1, p2))
         return _manhattan(p1, p2)
 
-    def extract(self, obs: Dict[str, Any], mode: str = "default") -> Dict[str, Any]:
+    def _compute_pairwise(self, obs: Dict[str, Any]) -> Dict[str, Any]:
         """
-        提取特征矩阵。
+        计算 pairwise 特征矩阵 [n_idle, n_task, 8]。
 
-        Args:
-            obs: task_observation dict, 包含 agents, machines, pending_transfers, env_timeline
-            mode:
-                "default"  — 返回全部字段（pairwise + raw + env_stats）
-                "moe"      — MoE-GRPO 模式（pairwise + env_stats，numpy）
-                "coupling" — 规则式 Assigner 模式（raw_features 为主）
+        独立于 extract() / extract_raw()，被两者共同调用。
 
         Returns:
             {
-                "pair_features":  np.ndarray [n_idle, n_task, 8],  归一化
                 "raw_features":   np.ndarray [n_idle, n_task, 8],  未归一化
-                "env_stats":      np.ndarray [7],
+                "pair_features":  np.ndarray [n_idle, n_task, 8],  归一化
                 "idle_agents":    List[AGV],
                 "transfers":      List[RoutingTask],
                 "machines":       List[Machine],
-                "idle_indices":   List[int],   空闲 AGV 在原 agents 中的索引
+                "idle_indices":   List[int],
             }
         """
         agents: List = obs.get("agents", [])
         machines: List = obs.get("machines", [])
         transfers: List = obs.get("pending_transfers", [])
         env_timeline = obs.get("env_timeline", 0)
-        recent_delay = obs.get("recent_transport_delay", 0.0)
 
-        # 只提取空闲 AGV 的特征（与 CouplingHungarianAssigner 行为一致）
         idle_agents = [a for a in agents if a.current_task is None]
         idle_indices = [i for i, a in enumerate(agents) if a.current_task is None]
 
         n_idle = len(idle_agents)
         n_task = len(transfers)
 
-        empty_result = {
-            "pair_features": np.zeros((0, 0, self.FEATURE_DIM), dtype=np.float32),
-            "raw_features": np.zeros((0, 0, self.FEATURE_DIM), dtype=np.float32),
-            "env_stats": self._compute_env_stats(
-                agents, machines, transfers, env_timeline, recent_delay
-            ),
-            "idle_agents": idle_agents,
-            "transfers": transfers,
-            "machines": machines,
-            "idle_indices": idle_indices,
-        }
+        empty_pair = np.zeros((0, 0, self.FEATURE_DIM), dtype=np.float32)
 
         if n_idle == 0 or n_task == 0:
-            return empty_result
+            return {
+                "raw_features": empty_pair.copy(),
+                "pair_features": empty_pair.copy(),
+                "idle_agents": idle_agents,
+                "transfers": transfers,
+                "machines": machines,
+                "idle_indices": idle_indices,
+            }
 
         # ---- 预计算 ----
         all_agv_positions = [(a.id, a.pos) for a in agents]
         machine_at = {m.location: m for m in machines}
         job_pending_count = Counter(t.job_id for t in transfers)
 
-        # 预计算每个 task 的竞争度（能到达的空闲 AGV 数）
         task_competition = {}
         for j, task in enumerate(transfers):
             if task.destination is None:
@@ -172,13 +160,12 @@ class FeatureExtractor:
             for ag in idle_agents:
                 if self._distance(ag.pos, task.destination) < self.COMPETITION_RADIUS:
                     count += 1
-            task_competition[j] = float(max(0, count - 1))  # 排除自身
+            task_competition[j] = float(max(0, count - 1))
 
-        # ---- 收集原始值 ----
+        # ---- 逐对计算 8D 特征 ----
         raw = np.zeros((n_idle, n_task, self.FEATURE_DIM), dtype=np.float32)
 
         for i, agent in enumerate(idle_agents):
-            # AGV 负载率（每行只算一次）
             total_loaded = float(getattr(agent, 'total_loaded_time', 0))
             total_all = (
                 total_loaded
@@ -231,7 +218,6 @@ class FeatureExtractor:
                 if task.destination is not None:
                     dest_machine = machine_at.get(task.destination)
                     if dest_machine is not None and dest_machine.current_op is not None:
-                        # 估计机器剩余加工时间
                         cur_op = dest_machine.current_op
                         proc_time = float(getattr(cur_op, 'proc_time', 0))
                         if proc_time > 0:
@@ -241,7 +227,6 @@ class FeatureExtractor:
                             else:
                                 elapsed = 0
                             remaining = max(0, proc_time - elapsed)
-                            # 过早配送惩罚 = 机器剩余时间 - 预计运输时间
                             travel_est = raw[i, j, 0]
                             machine_ready_penalty = max(0, remaining - travel_est)
                 raw[i, j, 6] = machine_ready_penalty
@@ -249,22 +234,59 @@ class FeatureExtractor:
                 # 7. agv_workload
                 raw[i, j, 7] = agv_workload
 
-        # 逐维度归一化到 [0, 1]
         pair_features = self._normalize(raw)
 
-        # 全局环境统计量
+        return {
+            "raw_features": raw,
+            "pair_features": pair_features,
+            "idle_agents": idle_agents,
+            "transfers": transfers,
+            "machines": machines,
+            "idle_indices": idle_indices,
+        }
+
+    def extract(self, obs: Dict[str, Any], mode: str = "default") -> Dict[str, Any]:
+        """
+        提取 pairwise 特征矩阵 + 环境统计量。
+
+        Args:
+            obs: task_observation dict, 包含 agents, machines, pending_transfers, env_timeline
+            mode:
+                "default"  — 返回全部字段（pairwise + raw + env_stats）
+                "moe"      — MoE-GRPO 模式（pairwise + env_stats，numpy）
+                "coupling" — 规则式 Assigner 模式（raw_features 为主）
+
+        Returns:
+            {
+                "pair_features":  np.ndarray [n_idle, n_task, 8],  归一化
+                "raw_features":   np.ndarray [n_idle, n_task, 8],  未归一化
+                "env_stats":      np.ndarray [7],
+                "idle_agents":    List[AGV],
+                "transfers":      List[RoutingTask],
+                "machines":       List[Machine],
+                "idle_indices":   List[int],
+            }
+        """
+        pw = self._compute_pairwise(obs)
+
+        agents: List = obs.get("agents", [])
+        machines: List = obs.get("machines", [])
+        transfers: List = obs.get("pending_transfers", [])
+        env_timeline = obs.get("env_timeline", 0)
+        recent_delay = obs.get("recent_transport_delay", 0.0)
+
         env_stats = self._compute_env_stats(
             agents, machines, transfers, env_timeline, recent_delay
         )
 
         return {
-            "pair_features": pair_features,
-            "raw_features": raw,
+            "pair_features": pw["pair_features"],
+            "raw_features": pw["raw_features"],
             "env_stats": env_stats,
-            "idle_agents": idle_agents,
-            "transfers": transfers,
-            "machines": machines,
-            "idle_indices": idle_indices,
+            "idle_agents": pw["idle_agents"],
+            "transfers": pw["transfers"],
+            "machines": pw["machines"],
+            "idle_indices": pw["idle_indices"],
         }
 
     @staticmethod
@@ -482,8 +504,11 @@ class FeatureExtractor:
             else:
                 task_dest_machines.append(None)
 
-        # ---- 同时提供 pairwise (方便混合使用) ----
-        pairwise_result = self.extract(obs)
+        # ---- pairwise + env_stats (独立计算，不嵌套调用 extract) ----
+        pw = self._compute_pairwise(obs)
+        env_stats = self._compute_env_stats(
+            agents, machines, transfers, env_timeline, recent_delay
+        )
 
         return {
             "agv_features": agv_features,
@@ -499,9 +524,9 @@ class FeatureExtractor:
             "idle_indices": idle_indices,
             "task_job_ids": task_job_ids,
             "task_dest_machines": task_dest_machines,
-            "pair_features": pairwise_result["pair_features"],
-            "raw_features": pairwise_result["raw_features"],
-            "env_stats": pairwise_result["env_stats"],
+            "pair_features": pw["pair_features"],
+            "raw_features": pw["raw_features"],
+            "env_stats": env_stats,
         }
 
     def _encode_agvs(self, agents: List, env_timeline: int) -> np.ndarray:
@@ -632,14 +657,15 @@ class FeatureExtractor:
         self, jobs: List, transfers: List, env_timeline: int
     ) -> np.ndarray:
         """
-        编码 Job 节点特征 [n_job, 7]:
+        编码 Job 节点特征 [n_job, 8]:
           0. n_total_ops       总工序数
           1. n_finished_ops    已完成工序数
           2. n_pending_ops     待处理工序数 (含 pending_transfers 中的)
-          3. completion_ratio  完成比例
-          4. release_time      发布时间
-          5. due_time          交期 (-1 if None)
-          6. is_completed      是否全部完成 (0/1)
+          3. n_processing_ops  正在加工的工序数
+          4. completion_ratio  完成比例
+          5. release_time      发布时间
+          6. due_time          交期 (-1 if None)
+          7. is_completed      是否全部完成 (0/1)
         """
         n = len(jobs)
         if n == 0:
@@ -653,15 +679,17 @@ class FeatureExtractor:
             ops = getattr(job, 'ops', [])
             n_total = len(ops)
             n_finished = sum(1 for op in ops if getattr(op, 'status', '') == 'FINISHED')
+            n_processing = sum(1 for op in ops if getattr(op, 'status', '') == 'PROCESSING')
             n_pending = transfer_job_count.get(getattr(job, 'job_id', i), 0)
 
             raw[i, 0] = float(n_total)
             raw[i, 1] = float(n_finished)
             raw[i, 2] = float(n_pending)
-            raw[i, 3] = n_finished / max(n_total, 1)
-            raw[i, 4] = float(getattr(job, 'release', 0))
-            raw[i, 5] = float(getattr(job, 'due', -1) or -1)
-            raw[i, 6] = 1.0 if getattr(job, 'is_completed', False) else 0.0
+            raw[i, 3] = float(n_processing)
+            raw[i, 4] = n_finished / max(n_total, 1)
+            raw[i, 5] = float(getattr(job, 'release', 0))
+            raw[i, 6] = float(getattr(job, 'due', -1) or -1)
+            raw[i, 7] = 1.0 if getattr(job, 'is_completed', False) else 0.0
 
         return self._normalize_nodes(raw, env_timeline)
 
