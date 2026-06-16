@@ -23,6 +23,7 @@ from torch.optim import Adam
 
 from sky_executor.grid_factory.factory.Utils.feature_extractor import FeatureExtractor
 from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import Coordinator
+from .training_logger import TrainingLogger
 
 
 class PPOValueHead(nn.Module):
@@ -42,9 +43,9 @@ class PPOValueHead(nn.Module):
             nn.Linear(hidden_dim, 1),
         )
 
-    def forward(self, agv_feat, task_feat, pair_feat, env_stats):
+    def forward(self, agv_feat, task_feat, pair_feat, env_stats, pair_mask=None):
         """返回 score_matrix 和 value"""
-        score_matrix = self.backbone(agv_feat, task_feat, pair_feat, env_stats)
+        score_matrix = self.backbone.score_matrix(agv_feat, task_feat, pair_feat, env_stats, pair_mask=pair_mask)
         # 全局平均 → [1] → value
         global_score = score_matrix.mean()
         value = self.value_net(global_score.unsqueeze(0)).squeeze(0)
@@ -82,6 +83,7 @@ class PPOTrainer:
         # 其他
         device: str = "cpu",
         save_dir: str = "./checkpoints/ppo",
+        logger: TrainingLogger = None,
     ):
         self.device = device
         self.gamma = gamma
@@ -100,10 +102,12 @@ class PPOTrainer:
         self.model = PPOValueHead(model).to(device)
         self.optimizer = Adam(self.model.parameters(), lr=lr)
         self.feature_extractor = FeatureExtractor()
+        self.logger = logger or TrainingLogger(save_dir)
 
         self.save_dir = Path(save_dir)
         self.save_dir.mkdir(parents=True, exist_ok=True)
         self.training_log: List[Dict] = []
+        self._global_step = 0
 
     def _sample_assignment(self, score_matrix: torch.Tensor, n_idle: int, n_task: int):
         """softmax 采样 → 分配"""
@@ -171,6 +175,7 @@ class PPOTrainer:
             "task_feats": [],
             "pair_feats": [],
             "env_stats_list": [],
+            "pair_masks": [],
             "assignments": [],
             "log_probs": [],
             "values": [],
@@ -212,8 +217,9 @@ class PPOTrainer:
             task_feat = nn_input["task_feat"].to(self.device)
             pair_feat = nn_input["pair_feat"].to(self.device)
             env_stats = nn_input["env_stats"].to(self.device)
+            pair_mask = nn_input["pair_mask"].to(self.device)
 
-            score_matrix, value = self.model(agv_feat, task_feat, pair_feat, env_stats)
+            score_matrix, value = self.model(agv_feat, task_feat, pair_feat, env_stats, pair_mask=pair_mask)
             sampled = self._sample_assignment(score_matrix, n_idle, n_task)
             log_prob, _ = self._compute_log_prob(score_matrix, sampled)
 
@@ -238,6 +244,7 @@ class PPOTrainer:
             buffer["task_feats"].append(task_feat.detach())
             buffer["pair_feats"].append(pair_feat.detach())
             buffer["env_stats_list"].append(env_stats.detach())
+            buffer["pair_masks"].append(pair_mask.detach())
             buffer["assignments"].append(sampled)
             buffer["log_probs"].append(log_prob.detach())
             buffer["values"].append(value.detach())
@@ -285,6 +292,10 @@ class PPOTrainer:
         total_loss = 0.0
         total_policy_loss = 0.0
         total_value_loss = 0.0
+        total_entropy = 0.0
+        total_kl = 0.0
+        total_clip_frac = 0.0
+        n_updates = 0
 
         for epoch in range(self.ppo_epochs):
             epoch_loss = 0.0
@@ -295,9 +306,10 @@ class PPOTrainer:
                 task_f = buffer["task_feats"][t]
                 pair_f = buffer["pair_feats"][t]
                 env_s = buffer["env_stats_list"][t]
+                pair_m = buffer["pair_masks"][t]
                 assignment = buffer["assignments"][t]
 
-                score_matrix, new_value = self.model(agv_f, task_f, pair_f, env_s)
+                score_matrix, new_value = self.model(agv_f, task_f, pair_f, env_s, pair_mask=pair_m)
                 new_log_prob, entropy = self._compute_log_prob(score_matrix, assignment)
 
                 # PPO clipped ratio
@@ -312,8 +324,33 @@ class PPOTrainer:
 
                 self.optimizer.zero_grad()
                 loss.backward()
-                nn.utils.clip_grad_norm_(self.model.parameters(), self.max_grad_norm)
+                grad_norm = nn.utils.clip_grad_norm_(self.model.parameters(), self.max_grad_norm)
                 self.optimizer.step()
+                self._global_step += 1
+
+                # 指标收集
+                with torch.no_grad():
+                    kl = (ratio.log() * ratio - ratio.log()).sum() if ratio.numel() > 1 else torch.tensor(0.0)
+                    clip_frac = ((ratio - 1.0).abs() > self.clip_eps).float().mean()
+
+                total_policy_loss += policy_loss.item()
+                total_value_loss += value_loss.item()
+                total_entropy += entropy.item()
+                total_kl += kl.item()
+                total_clip_frac += clip_frac.item()
+                n_updates += 1
+
+                self.logger.log_train(self._global_step, {
+                    "loss": loss.item(),
+                    "policy_loss": policy_loss.item(),
+                    "value_loss": value_loss.item(),
+                    "entropy": entropy.item(),
+                    "grad_norm": grad_norm.item() if hasattr(grad_norm, 'item') else float(grad_norm),
+                    "lr": self.optimizer.param_groups[0]["lr"],
+                    "kl_divergence": kl.item(),
+                    "clip_fraction": clip_frac.item(),
+                    "tau": self.tau,
+                })
 
                 epoch_loss += loss.item()
 
@@ -332,6 +369,18 @@ class PPOTrainer:
             "tau": self.tau,
         }
         self.training_log.append(stats)
+
+        # Episode 日志
+        ep_metrics = dict(stats)
+        if n_updates > 0:
+            ep_metrics.update({
+                "policy_loss": total_policy_loss / n_updates,
+                "value_loss": total_value_loss / n_updates,
+                "entropy": total_entropy / n_updates,
+                "kl_divergence": total_kl / n_updates,
+                "clip_fraction": total_clip_frac / n_updates,
+            })
+        self.logger.log_episode(len(self.training_log), ep_metrics)
         return stats
 
     # ------------------------------------------------------------------

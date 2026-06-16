@@ -29,8 +29,8 @@ Machine [8D]: loc_x, loc_y, is_idle, has_history, total_work_time,
             processed_ops_count, current_op_remaining, current_op_proc_time
 Job     [8D]: n_total_ops, n_finished_ops, n_pending_ops, n_processing_ops,
             completion_ratio, release_time, due_time, is_completed
-Map     [5D]: grid_height, grid_width, obstacle_density,
-            n_connected_components, n_zones_with_machines
+Map     [4D]: grid_height, grid_width, obstacle_density,
+            n_zones_with_machines
 
 === 全局环境统计量 (env_stats, 7D) ===
 0. avg_congestion         1. starvation_ratio      2. avg_wait
@@ -85,7 +85,7 @@ class ComponentExtractor:
     TASK_DIM = 9
     MACHINE_DIM = 8
     JOB_DIM = 8
-    MAP_DIM = 5
+    MAP_DIM = 4
 
     def __init__(self):
         pass
@@ -215,18 +215,17 @@ class ComponentExtractor:
 
         Returns:
             {
-                "map_features":      np.ndarray [5],  原始数值（不归一化）
+                "map_features":      np.ndarray [4],  原始数值（不归一化）
                 "obstacle_grid":     np.ndarray [H, W] | None,  原始地图矩阵（供后续 CNN）
                 "grid_height":       int,
                 "grid_width":        int,
             }
 
-        map_features [5]:
+        map_features [4]:
             0. grid_height        地图高度（原始值）
             1. grid_width         地图宽度（原始值）
             2. obstacle_density   障碍物占比 [0, 1]
-            3. n_connected_components  连通分量数（原始值）
-            4. n_zones_with_machines   有机器的区域数（原始值）
+            3. n_zones_with_machines   有机器的区域数（原始值）
         """
         obstacle_grid = obs.get("obstacle_grid", None)
         grid_h = float(obs.get("grid_height", 0))
@@ -242,7 +241,6 @@ class ComponentExtractor:
             total_cells = grid_arr.size
             obstacle_count = int(np.sum(grid_arr > 0))
             obstacle_density = obstacle_count / max(total_cells, 1)
-            n_components = float(self._count_components(grid_arr))
         else:
             agents = obs.get("agents", [])
             machines = obs.get("machines", [])
@@ -260,7 +258,6 @@ class ComponentExtractor:
                 grid_h = float(max(xs) + 2)
                 grid_w = float(max(ys) + 2)
             obstacle_density = 0.0
-            n_components = 1.0
 
         machines = obs.get("machines", [])
         if len(machines) > 0:
@@ -275,7 +272,7 @@ class ComponentExtractor:
             n_zones = 0.0
 
         map_features = np.array(
-            [grid_h, grid_w, obstacle_density, n_components, n_zones],
+            [grid_h, grid_w, obstacle_density, n_zones],
             dtype=np.float32,
         )
 
@@ -286,30 +283,6 @@ class ComponentExtractor:
             "grid_width": int(grid_w),
         }
 
-    @staticmethod
-    def _count_components(grid: np.ndarray) -> int:
-        """简单的连通分量计数 (BFS on free space)."""
-        from collections import deque
-
-        visited = np.zeros_like(grid, dtype=bool)
-        n_components = 0
-        h, w = grid.shape
-
-        for y in range(h):
-            for x in range(w):
-                if grid[y, x] == 0 and not visited[y, x]:
-                    n_components += 1
-                    queue = deque([(y, x)])
-                    visited[y, x] = True
-                    while queue:
-                        cy, cx = queue.popleft()
-                        for dy, dx in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
-                            ny, nx = cy + dy, cx + dx
-                            if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and grid[ny, nx] == 0:
-                                visited[ny, nx] = True
-                                queue.append((ny, nx))
-        return n_components
-
 
 # ======================================================================
 # 第二类：MetricsExtractor — 指标特征
@@ -318,7 +291,7 @@ class ComponentExtractor:
 class MetricsExtractor:
     """
     从 MetricsHub 上一步指标构造 env_stats [7]。
-    优先从 obs["prev_metrics"] 读取，无 prev_metrics 时 fallback 自行计算。
+    全部从 obs["prev_metrics"] 读取，无 prev_metrics 时返回零向量。
     """
 
     ENV_STATS_DIM = 7
@@ -328,140 +301,33 @@ class MetricsExtractor:
 
     def build_env_stats(self, obs: Dict[str, Any]) -> np.ndarray:
         """
-        计算全局环境统计量 [7]。
+        从 prev_metrics 构建 env_stats [7]。
 
-        Args:
-            obs: task_observation dict, 包含 agents, machines, pending_transfers,
-                 env_timeline, 以及可选的 prev_metrics。
-
-        Returns:
-            np.ndarray [7]: env_stats
+        env_stats 维度:
+            0. swap_conflict_ratio         swap 冲突数 / AGV 数 (mapf)
+            1. starvation_ratio            1 - machine_utilization (fjsp)
+            2. avg_wait_norm               operation_queue_waiting_time_mean / timeline (fjsp)
+            3. pending_ratio               n_tasks / n_agv / 4 (obs)
+            4. loaded_utilization          agv_loaded_utilization (mapf)
+            5. episode_progress            timeline / max_steps (obs)
+            6. transport_delay_ratio       transport_delay_ratio (coupling)
         """
-        prev_metrics = obs.get("prev_metrics", None)
-        if prev_metrics:
-            return self._from_metrics(prev_metrics, obs)
-        else:
-            return self._from_scratch(obs)
-
-    def _from_metrics(self, metrics: dict, obs: Dict[str, Any]) -> np.ndarray:
-        """从 MetricsHub 上一步指标构造 env_stats。"""
+        m = obs.get("prev_metrics") or {}
         agents = obs.get("agents", [])
         transfers = obs.get("pending_transfers", [])
         env_timeline = obs.get("env_timeline", 0)
-
-        n_agv = len(agents)
+        n_agv = max(len(agents), 1)
         n_tasks = len(transfers)
 
-        # 0. avg_congestion — Metrics 无此字段，需实时位置，自行计算
-        if n_agv > 1:
-            total_cong = 0.0
-            positions = [a.pos for a in agents if a.pos is not None]
-            for p in positions:
-                for q in positions:
-                    if p is not q:
-                        total_cong += _manhattan(p, q) < PosteriorExtractor.CONGESTION_RADIUS
-            avg_cong = total_cong / (n_agv * (n_agv - 1))
-        else:
-            avg_cong = 0.0
-
-        # 1. starvation_ratio = 1 - machine_utilization
-        machine_util = metrics.get("machine_utilization", 0.0)
-        starvation_ratio = 1.0 - machine_util
-
-        # 2. avg_wait — 使用 operation_queue_waiting_time_mean，归一化
-        avg_wait_raw = metrics.get("operation_queue_waiting_time_mean", 0.0)
-        avg_wait = min(avg_wait_raw / max(env_timeline, 1), 1.0)
-
-        # 3. pending_ratio — 自行计算（纯除法）
-        pending_ratio = n_tasks / max(n_agv, 1)
-        pending_ratio = min(pending_ratio / 4.0, 1.0)
-
-        # 4. loaded_utilization — 直接用 Metrics 的
-        loaded_util = metrics.get("agv_loaded_utilization", 0.0)
-
-        # 5. episode_progress — 自行计算（纯除法）
-        episode_progress = min(env_timeline / max(self.max_steps, 1), 1.0)
-
-        # 6. recent_transport_delay — 从 Metrics 读取（打通死字段）
-        transport_delay = metrics.get("transport_delay_ratio", 0.0)
-        recent_delay_norm = min(abs(float(transport_delay)), 1.0)
-
-        return np.array(
-            [avg_cong, starvation_ratio, avg_wait, pending_ratio,
-             loaded_util, episode_progress, recent_delay_norm],
-            dtype=np.float32,
-        )
-
-    def _from_scratch(self, obs: Dict[str, Any]) -> np.ndarray:
-        """Fallback: 自行计算 env_stats（第一步或测试场景）。"""
-        agents = obs.get("agents", [])
-        machines = obs.get("machines", [])
-        transfers = obs.get("pending_transfers", [])
-        env_timeline = obs.get("env_timeline", 0)
-        recent_delay = obs.get("recent_transport_delay", 0.0)
-
-        n_agv = len(agents)
-        n_machines = len(machines)
-        n_tasks = len(transfers)
-
-        # avg_congestion
-        if n_agv > 1:
-            total_cong = 0.0
-            positions = [a.pos for a in agents if a.pos is not None]
-            for p in positions:
-                for q in positions:
-                    if p is not q:
-                        total_cong += _manhattan(p, q) < PosteriorExtractor.CONGESTION_RADIUS
-            avg_cong = total_cong / (n_agv * (n_agv - 1))
-        else:
-            avg_cong = 0.0
-
-        # starvation_ratio
-        if n_machines > 0:
-            idle_machines = sum(1 for m in machines if m.current_op is None)
-            starvation_ratio = idle_machines / n_machines
-        else:
-            starvation_ratio = 0.0
-
-        # avg_wait
-        if n_tasks > 0:
-            total_wait = sum(
-                max(0, env_timeline - (t.create_time if t.create_time >= 0 else t.ready_time))
-                for t in transfers
-            )
-            avg_wait = total_wait / n_tasks
-            if avg_wait > 0:
-                avg_wait = min(avg_wait / max(env_timeline, 1), 1.0)
-        else:
-            avg_wait = 0.0
-
-        # pending_ratio
-        pending_ratio = n_tasks / max(n_agv, 1)
-        pending_ratio = min(pending_ratio / 4.0, 1.0)
-
-        # loaded_utilization
-        total_loaded = 0.0
-        total_all = 0.0
-        for a in agents:
-            total_loaded += getattr(a, 'total_loaded_time', 0)
-            total_all += (
-                getattr(a, 'total_loaded_time', 0)
-                + getattr(a, 'total_empty_time', 0)
-                + getattr(a, 'total_idle_time', 0)
-            )
-        loaded_util = total_loaded / max(total_all, 1)
-
-        # episode_progress
-        episode_progress = min(env_timeline / max(self.max_steps, 1), 1.0)
-
-        # recent_transport_delay
-        recent_delay_norm = min(float(recent_delay), 1.0)
-
-        return np.array(
-            [avg_cong, starvation_ratio, avg_wait, pending_ratio, loaded_util,
-             episode_progress, recent_delay_norm],
-            dtype=np.float32,
-        )
+        return np.array([
+            m.get("swap_conflict_count", 0.0) / n_agv,                       # 0
+            1.0 - m.get("machine_utilization", 0.0),                          # 1
+            m.get("operation_queue_waiting_time_mean", 0.0) / max(env_timeline, 1),  # 2
+            min(n_tasks / n_agv / 4.0, 1.0),                                  # 3
+            m.get("agv_loaded_utilization", 0.0),                              # 4
+            min(env_timeline / max(self.max_steps, 1), 1.0),                   # 5
+            min(abs(float(m.get("transport_delay_ratio", 0.0))), 1.0),         # 6
+        ], dtype=np.float32)
 
 
 # ======================================================================
@@ -539,16 +405,24 @@ class PosteriorExtractor:
         machine_at = {m.location: m for m in machines}
         job_pending_count = Counter(t.job_id for t in transfers)
 
+        # task 级预计算：congestion 和 competition 对同一 task 所有 AGV 相同（或仅差自身）
+        task_congestion = {}
         task_competition = {}
         for j, task in enumerate(transfers):
             if task.destination is None:
+                task_congestion[j] = 0
                 task_competition[j] = 0.0
                 continue
-            count = 0
+            cong_count = 0
+            comp_count = 0
+            for ag_id, ag_pos in all_agv_positions:
+                if self._distance(ag_pos, task.destination) < self.CONGESTION_RADIUS:
+                    cong_count += 1
             for ag in idle_agents:
                 if self._distance(ag.pos, task.destination) < self.COMPETITION_RADIUS:
-                    count += 1
-            task_competition[j] = float(max(0, count - 1))
+                    comp_count += 1
+            task_congestion[j] = cong_count
+            task_competition[j] = float(max(0, comp_count - 1))
 
         # ---- 逐对计算 8D 特征 ----
         raw = np.zeros((n_idle, n_task, self.FEATURE_DIM), dtype=np.float32)
@@ -569,13 +443,11 @@ class PosteriorExtractor:
                 else:
                     raw[i, j, 0] = float('inf')
 
-                # 1. congestion
-                congestion = 0
-                if task.destination is not None:
-                    for other_id, other_pos in all_agv_positions:
-                        if other_id != agent.id and _manhattan(other_pos, task.destination) < self.CONGESTION_RADIUS:
-                            congestion += 1
-                raw[i, j, 1] = float(congestion)
+                # 1. congestion: task 级总数 - 自身是否在范围内
+                cong = task_congestion.get(j, 0)
+                if task.destination is not None and self._distance(agent.pos, task.destination) < self.CONGESTION_RADIUS:
+                    cong = max(0, cong - 1)  # 排除自身
+                raw[i, j, 1] = float(cong)
 
                 # 2. starvation
                 starvation_score = 0.0
@@ -622,38 +494,14 @@ class PosteriorExtractor:
                 # 7. agv_workload
                 raw[i, j, 7] = agv_workload
 
-        pair_features = self.normalize(raw)
-
         return {
             "raw_features": raw,
-            "pair_features": pair_features,
+            "pair_features": raw,
             "idle_agents": idle_agents,
             "transfers": transfers,
             "machines": machines,
             "idle_indices": idle_indices,
         }
-
-    @staticmethod
-    def normalize(raw: np.ndarray) -> np.ndarray:
-        """逐维度 min-max 归一化到 [0, 1]。"""
-        result = raw.copy()
-        for d in range(raw.shape[2]):
-            col = raw[:, :, d]
-            finite_mask = np.isfinite(col)
-            if not finite_mask.any():
-                result[:, :, d] = 0.0
-                continue
-            finite_vals = col[finite_mask]
-            vmin, vmax = float(finite_vals.min()), float(finite_vals.max())
-            if vmax > vmin:
-                result[:, :, d] = np.where(
-                    finite_mask,
-                    (col - vmin) / (vmax - vmin),
-                    1.0,
-                )
-            else:
-                result[:, :, d] = 0.0
-        return result
 
     def extract_posterior(self, obs: Dict[str, Any]) -> Optional[Dict]:
         """提取后验特征。当前只透传 extra_features。"""
@@ -744,7 +592,7 @@ class FeatureExtractor:
                 "task_features":    np.ndarray [n_task, 9],
                 "machine_features": np.ndarray [n_machine, 8],
                 "job_features":     np.ndarray [n_job, 8] | None,
-                "map_features":     np.ndarray [5],
+                "map_features":     np.ndarray [4],
                 "agents":           List[AGV],
                 "transfers":        List[RoutingTask],
                 "machines":         List[Machine],
@@ -831,13 +679,19 @@ class FeatureExtractor:
         """
         n_idle, n_task, feat_dim = raw_features.shape
 
-        normed = PosteriorExtractor.normalize(raw_features)
-
         cost_matrix = np.zeros((n_idle, n_task), dtype=np.float32)
         for name, w in weights.items():
             idx = FEATURE_NAME_TO_IDX.get(name)
             if idx is not None and idx < feat_dim:
-                cost_matrix += w * normed[:, :, idx]
+                col = raw_features[:, :, idx]
+                # 处理 inf: 替换为有限值的最大值
+                finite_mask = np.isfinite(col)
+                if finite_mask.any():
+                    finite_max = float(col[finite_mask].max())
+                else:
+                    finite_max = 0.0
+                safe_col = np.where(finite_mask, col, finite_max)
+                cost_matrix += w * safe_col
 
         return cost_matrix
 

@@ -4,6 +4,7 @@
 此处进行特征提取,并调用NN进行预测,根据NN的输出结果转译为系统可读的分配结果。
 """
 
+import os
 from typing import Dict, Any, List
 from sky_executor.grid_factory.factory.Component.Assigner.assigner_factory import (
     AssignerFactory,
@@ -25,22 +26,33 @@ class NeuralNetworkAssigner(Assigner):
             {
                 "pending_transfers": list[RoutingTask],
                 "machines": list[Machine],
-                "agents": list[AGV],  # 每个AGV对象至少应有 id 或 agv_id 字段
-                "map": list[list[int]],  # 把地图信息上移,让任务分配时也能考虑到map的特征。
-
+                "agents": list[AGV],
             }
 
     输出:
         actions: 包含分配结果的字典，格式如下：
             {
-                "assignments": list[dict] # 当前已分配的job
-                        [{
-                            "agv_id": int,
-                            "task": RoutingTask 或 None
-                        }],
-                "pending_transfers": list[RoutingTask]  # 剩余的job
+                "assignments": dict  {agv_id: RoutingTask | None},
+                "pending_transfers": list[RoutingTask]
             }
     """
+
+    def __init__(self):
+        self._extractor = FeatureExtractor()
+        self._model = self._load_model()
+
+    @staticmethod
+    def _load_model():
+        import torch
+        from sky_executor.grid_factory.factory.Utils.model.plain_assigner_model import AssignerNet
+
+        model = AssignerNet()
+        model_path = os.getenv("NN_MODEL_PATH", "nn_model.pth")
+        if os.path.exists(model_path):
+            state_dict = torch.load(model_path, map_location="cpu", weights_only=True)
+            model.load_state_dict(state_dict)
+        model.eval()
+        return model
 
     def plan(self, obs: Dict[str, Any]):
         agents: List[AGV] = obs.get("agents", [])
@@ -56,36 +68,21 @@ class NeuralNetworkAssigner(Assigner):
         available_tasks = transfers_to_assign.copy()
         assignments = {}
 
-        features_extractor = FeatureExtractor()
-        raw_result = features_extractor.extract_raw(obs)
-        nn_input = features_extractor._translate_feature_to_nn_input(raw_result)
+        raw_result = self._extractor.extract_raw(obs)
+        nn_input = self._extractor._translate_feature_to_nn_input(raw_result)
 
-        def nn(nn_input):
-            import os
-            import torch
-            from sky_executor.grid_factory.factory.Utils.model.assigner_model import AssignerNet
-
-            model_path = os.getenv("NN_MODEL_PATH", "nn_model.pth")
-            model = AssignerNet()
-            if os.path.exists(model_path):
-                state_dict = torch.load(model_path, map_location="cpu", weights_only=True)
-                model.load_state_dict(state_dict)
-            model.eval()
-
-            with torch.no_grad():
-                # 使用 score_matrix 便捷方法，直接输出 [n_idle, n_task]
-                score_mat = model.score_matrix(
-                    nn_input["agv_feat"],
-                    nn_input["task_feat"],
-                    nn_input["pair_feat"],
-                    nn_input["env_stats"],
-                )
-            return score_mat
-
-        nn_output = nn(nn_input)
+        import torch
+        with torch.no_grad():
+            nn_output = self._model.score_matrix(
+                nn_input["agv_feat"],
+                nn_input["task_feat"],
+                nn_input["pair_feat"],
+                nn_input["env_stats"],
+                pair_mask=nn_input["pair_mask"],
+            )
 
         assignments, available_tasks = (
-            features_extractor._translate_nn_output_to_assignments(
+            self._extractor._translate_nn_output_to_assignments(
                 nn_output, agents, available_tasks, assignments
             )
         )

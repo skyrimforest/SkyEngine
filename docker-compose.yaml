@@ -36,10 +36,12 @@ services:
       - ./run.py:/app/run.py:ro # 运行脚本挂载
       - ./sky_logs:/app/sky_logs # 日志 & SVG 输出（绑定挂载到宿主机）
       - ./config:/app/config:ro # 配置文件挂载
-      - ./sky_executor:/app/sky_executor:ro # 核心执行器挂载
+      - ./sky_executor:/app/sky_executor # 核心执行器挂载
       - ./sky_logs/logger.py:/app/sky_logs/logger.py:ro # 日志模块挂载
       - ./test:/app/test:ro # 测试脚本挂载
       - ./experiment:/app/experiment:ro # 实验脚本挂载（feature_extractor）
+      - ./trainer:/app/trainer:ro # 训练模块挂载
+      - ./checkpoints:/app/checkpoints # 模型权重挂载
     environment:
       <<: *common-env
       SKY_LOG_DIR: "/app/sky_logs"

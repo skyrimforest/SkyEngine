@@ -22,6 +22,7 @@ from torch.optim import Adam
 
 from sky_executor.grid_factory.factory.Utils.feature_extractor import FeatureExtractor
 from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import Coordinator
+from .training_logger import TrainingLogger
 
 
 class REINFORCETrainer:
@@ -42,6 +43,7 @@ class REINFORCETrainer:
         # 其他
         device: str = "cpu",
         save_dir: str = "./checkpoints/reinforce",
+        logger: TrainingLogger = None,
     ):
         self.model = model.to(device)
         self.device = device
@@ -54,6 +56,7 @@ class REINFORCETrainer:
 
         self.optimizer = Adam(model.parameters(), lr=lr)
         self.feature_extractor = FeatureExtractor()
+        self.logger = logger or TrainingLogger(save_dir)
 
         # baseline: return 的 running mean
         self._baseline = 0.0
@@ -62,6 +65,7 @@ class REINFORCETrainer:
         self.save_dir = Path(save_dir)
         self.save_dir.mkdir(parents=True, exist_ok=True)
         self.training_log: List[Dict] = []
+        self._global_step = 0
 
         # reward 权重
         if reward_weights:
@@ -169,18 +173,23 @@ class REINFORCETrainer:
             task_feat = nn_input["task_feat"].to(self.device)
             pair_feat = nn_input["pair_feat"].to(self.device)
             env_stats = nn_input["env_stats"].to(self.device)
+            pair_mask = nn_input["pair_mask"].to(self.device)
 
-            score_matrix = self.model(agv_feat, task_feat, pair_feat, env_stats)
+            score_matrix = self.model.score_matrix(agv_feat, task_feat, pair_feat, env_stats, pair_mask=pair_mask)
 
             # ---- softmax 采样 → 分配 ----
             sampled_assignment = self._sample_assignment(score_matrix, n_idle, n_task)
 
-            # ---- 计算 log_prob ----
+            # ---- 计算 log_prob + entropy ----
             log_prob = torch.tensor(0.0, device=self.device)
+            entropy = torch.tensor(0.0, device=self.device)
             for i, j in enumerate(sampled_assignment):
                 if j >= 0:
                     row = score_matrix[i] / self.tau
-                    log_prob = log_prob + torch.log_softmax(row, dim=-1)[j]
+                    logps = torch.log_softmax(row, dim=-1)
+                    log_prob = log_prob + logps[j]
+                    probs = torch.exp(logps)
+                    entropy = entropy - (probs * logps).sum()
 
             # ---- 转为 env 可用的 actions ----
             assign_actions = self._assignment_to_actions(
@@ -227,8 +236,9 @@ class REINFORCETrainer:
 
         self.optimizer.zero_grad()
         loss.backward()
-        nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip)
+        grad_norm = nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip)
         self.optimizer.step()
+        self._global_step += 1
 
         # 温度衰减
         self.tau = max(self.tau * self.tau_decay, self.tau_min)
@@ -241,6 +251,16 @@ class REINFORCETrainer:
             "baseline": self._baseline,
         }
         self.training_log.append(stats)
+
+        # 日志
+        self.logger.log_train(self._global_step, {
+            "loss": loss.item(),
+            "grad_norm": grad_norm.item() if hasattr(grad_norm, 'item') else float(grad_norm),
+            "lr": self.optimizer.param_groups[0]["lr"],
+            "entropy": entropy.item(),
+            "tau": self.tau,
+        })
+        self.logger.log_episode(len(self.training_log), stats)
         return stats
 
     # ------------------------------------------------------------------

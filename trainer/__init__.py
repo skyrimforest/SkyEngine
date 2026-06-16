@@ -27,6 +27,7 @@ from .ppo_trainer import PPOTrainer
 from .grpo_trainer import GRPOTrainer
 from .dqn_trainer import DQNTrainer
 from .distiller import Distiller
+from .training_logger import TrainingLogger
 
 from sky_executor.grid_factory.factory.Utils.model.tower_assinger_model import TowerAssignerNet
 from sky_executor.grid_factory.factory.Utils.model.plain_assigner_model import AssignerNet

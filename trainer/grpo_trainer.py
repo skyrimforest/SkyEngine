@@ -24,6 +24,7 @@ from torch.optim import Adam
 
 from sky_executor.grid_factory.factory.Utils.feature_extractor import FeatureExtractor
 from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import Coordinator
+from .training_logger import TrainingLogger
 
 
 class GRPOTrainer:
@@ -48,6 +49,7 @@ class GRPOTrainer:
         # 其他
         device: str = "cpu",
         save_dir: str = "./checkpoints/grpo",
+        logger: TrainingLogger = None,
     ):
         self.model = model.to(device)
         self.device = device
@@ -57,9 +59,11 @@ class GRPOTrainer:
         self.tau_min = tau_min
         self.tau_decay = tau_decay
         self.grad_clip = grad_clip
+        self.lr = lr
 
         self.optimizer = Adam(model.parameters(), lr=lr)
         self.feature_extractor = FeatureExtractor()
+        self.logger = logger or TrainingLogger(save_dir)
 
         self.reward_weights = reward_weights or {
             "transport_delay_ratio": -1.0,
@@ -71,6 +75,7 @@ class GRPOTrainer:
         self.save_dir = Path(save_dir)
         self.save_dir.mkdir(parents=True, exist_ok=True)
         self.training_log: List[Dict] = []
+        self._global_step = 0
 
     def _compute_step_reward(self, metrics: Dict, prev_metrics: Dict = None) -> float:
         """自定义 reward 计算 (基于 delta)"""
@@ -180,7 +185,8 @@ class GRPOTrainer:
             env_stats = nn_input["env_stats"].to(self.device)
 
             # ---- 采样 K 组方案 ----
-            score_matrix = self.model(agv_feat, task_feat, pair_feat, env_stats)
+            pair_mask = nn_input["pair_mask"].to(self.device)
+            score_matrix = self.model.score_matrix(agv_feat, task_feat, pair_feat, env_stats, pair_mask=pair_mask)
             k_assignments = self._sample_k_assignments(score_matrix, n_idle, n_task, self.k_samples)
 
             # 计算每组的 log_prob
@@ -232,12 +238,25 @@ class GRPOTrainer:
 
             self.optimizer.zero_grad()
             loss.backward()
-            nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip)
+            grad_norm = nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip)
             self.optimizer.step()
 
             total_loss += loss.item()
             total_reward += float(np.mean(k_rewards))
             n_decisions += 1
+            self._global_step += 1
+
+            # ---- 日志 ----
+            self.logger.log_train(self._global_step, {
+                "loss": loss.item(),
+                "grad_norm": grad_norm.item() if hasattr(grad_norm, 'item') else float(grad_norm),
+                "lr": self.optimizer.param_groups[0]["lr"],
+                "tau": self.tau,
+                "reward_mean": float(np.mean(k_rewards)),
+                "reward_std": float(np.std(k_rewards)),
+                "advantage_mean": advantages.mean().item(),
+                "advantage_std": std.item() if std.item() > 1e-8 else 0.0,
+            })
 
             # 用最佳方案推进仿真
             best_ki = int(np.argmax(k_rewards))
@@ -267,6 +286,9 @@ class GRPOTrainer:
             "tau": self.tau,
         }
         self.training_log.append(stats)
+
+        # Episode 日志
+        self.logger.log_episode(len(self.training_log), stats)
         return stats
 
     # ------------------------------------------------------------------

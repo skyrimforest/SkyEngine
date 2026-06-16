@@ -29,6 +29,7 @@ from torch.optim import Adam
 
 from sky_executor.grid_factory.factory.Utils.feature_extractor import FeatureExtractor
 from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import Coordinator
+from .training_logger import TrainingLogger
 
 
 class ReplayBuffer:
@@ -83,6 +84,7 @@ class DQNTrainer:
         # 其他
         device: str = "cpu",
         save_dir: str = "./checkpoints/dqn",
+        logger: TrainingLogger = None,
     ):
         self.model = model.to(device)
         self.target_model = self._copy_model().to(device)
@@ -98,6 +100,7 @@ class DQNTrainer:
         self.optimizer = Adam(model.parameters(), lr=lr)
         self.buffer = ReplayBuffer(buffer_capacity)
         self.feature_extractor = FeatureExtractor()
+        self.logger = logger or TrainingLogger(save_dir)
 
         self.reward_weights = reward_weights or {
             "transport_delay_ratio": -1.0,
@@ -109,7 +112,7 @@ class DQNTrainer:
         self.save_dir = Path(save_dir)
         self.save_dir.mkdir(parents=True, exist_ok=True)
         self.training_log: List[Dict] = []
-        self._step_count = 0
+        self._global_step = 0
 
     def _copy_model(self) -> nn.Module:
         """深拷贝 model 作为 target network"""
@@ -167,6 +170,7 @@ class DQNTrainer:
             state["task_feat"].to(self.device),
             state["pair_feat"].to(self.device),
             state["env_stats"].to(self.device),
+            state["pair_mask"].to(self.device),
         )
 
     def _assignment_to_actions(self, assignment, idle_agents, transfers, all_agents):
@@ -238,7 +242,7 @@ class DQNTrainer:
             # ---- Q-value matrix + ε-greedy ----
             state_tensors = self._state_to_tensor(state)
             with torch.no_grad():
-                q_matrix = self.model(*state_tensors)
+                q_matrix = self.model.score_matrix(*state_tensors)
 
             assignment = self._epsilon_greedy_assignment(q_matrix, n_idle, n_task)
 
@@ -274,6 +278,7 @@ class DQNTrainer:
                     "task_feat": state["task_feat"].cpu(),
                     "pair_feat": state["pair_feat"].cpu(),
                     "env_stats": state["env_stats"].cpu(),
+                    "pair_mask": state["pair_mask"].cpu(),
                 },
                 action=assignment,
                 reward=reward,
@@ -282,6 +287,7 @@ class DQNTrainer:
                     "task_feat": next_state["task_feat"].cpu(),
                     "pair_feat": next_state["pair_feat"].cpu(),
                     "env_stats": next_state["env_stats"].cpu(),
+                    "pair_mask": next_state["pair_mask"].cpu(),
                 },
                 done=done,
             )
@@ -292,14 +298,23 @@ class DQNTrainer:
                 loss = self._compute_dqn_loss(batch)
                 self.optimizer.zero_grad()
                 loss.backward()
-                nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip)
+                grad_norm = nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip)
                 self.optimizer.step()
                 episode_loss += loss.item()
                 n_updates += 1
+                self._global_step += 1
+
+                self.logger.log_train(self._global_step, {
+                    "loss": loss.item(),
+                    "grad_norm": grad_norm.item() if hasattr(grad_norm, 'item') else float(grad_norm),
+                    "lr": self.optimizer.param_groups[0]["lr"],
+                    "epsilon": self.epsilon,
+                    "buffer_size": len(self.buffer),
+                })
 
             # ---- Target network 更新 ----
-            self._step_count += 1
-            if self._step_count % self.target_update_freq == 0:
+            self._global_step += 1
+            if self._global_step % self.target_update_freq == 0:
                 self._update_target()
 
             if done:
@@ -317,6 +332,9 @@ class DQNTrainer:
             "buffer_size": len(self.buffer),
         }
         self.training_log.append(stats)
+
+        # Episode 日志
+        self.logger.log_episode(len(self.training_log), stats)
         return stats
 
     def _compute_dqn_loss(self, batch: List[Dict]) -> torch.Tensor:
@@ -337,7 +355,7 @@ class DQNTrainer:
 
             # Current Q
             s_tensors = self._state_to_tensor(state)
-            q_matrix = self.model(*s_tensors)
+            q_matrix = self.model.score_matrix(*s_tensors)
 
             # 计算 action 对应的 Q 值之和
             q_value = torch.tensor(0.0, device=self.device)
@@ -348,7 +366,7 @@ class DQNTrainer:
             # Target Q
             with torch.no_grad():
                 ns_tensors = self._state_to_tensor(next_state)
-                next_q = self.target_model(*ns_tensors)
+                next_q = self.target_model.score_matrix(*ns_tensors)
                 # max Q over all pairs
                 if next_q.numel() > 0:
                     max_next_q = next_q.max()
@@ -371,7 +389,7 @@ class DQNTrainer:
             "target_state": self.target_model.state_dict(),
             "optimizer_state": self.optimizer.state_dict(),
             "epsilon": self.epsilon,
-            "step_count": self._step_count,
+            "step_count": self._global_step,
             "training_log": self.training_log,
         }, path)
         print(f"[DQN] Model saved to {path}")
@@ -382,6 +400,6 @@ class DQNTrainer:
         self.target_model.load_state_dict(ckpt["target_state"])
         self.optimizer.load_state_dict(ckpt["optimizer_state"])
         self.epsilon = ckpt.get("epsilon", self.epsilon)
-        self._step_count = ckpt.get("step_count", 0)
+        self._global_step = ckpt.get("step_count", 0)
         self.training_log = ckpt.get("training_log", [])
         print(f"[DQN] Model loaded from {path}")
