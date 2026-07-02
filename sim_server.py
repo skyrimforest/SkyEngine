@@ -28,6 +28,7 @@ from pogema import GridConfig
 from sky_executor.grid_factory.factory.Utils.structure import MachineConfig, JobConfig
 from sky_executor.grid_factory.factory.grid_factory_env import GridFactoryEnv
 from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import Coordinator
+from sky_executor.utils.diff import DiffEmitter, make_envelope
 
 app = FastAPI()
 
@@ -225,8 +226,8 @@ class SimulationManager:
         self._heatmaps: dict | None = None
         self._episode_status: str = "idle"  # idle | running | stopped
 
-        # events diff 基线（_diff_and_emit 用）
-        self._prev_frame: dict | None = None
+        # events diff 调度器（升级后：Rule 注册表 + 信封归一化，见 sky_executor/utils/diff.py）
+        self._diff = DiffEmitter(self._on_diff_event)
 
     def _broadcast(self, subs: set, event: tuple):
         """向所有订阅者的 queue 投递事件（非阻塞，满了丢最旧）。"""
@@ -250,13 +251,13 @@ class SimulationManager:
         with self._subs_lock:
             if kind == "events":
                 self._events_subs.add(q)
-                # 开场事件（晚连接者也能看到）
-                q.put_nowait(("event", {
-                    "timestamp": f"T+{self.step}s",
-                    "type": "sim_started",
-                    "message": f"仿真已启动 (step={self.step})",
-                    "level": "info",
-                }))
+                # 开场事件（晚连接者也能看到）—— 走 canonical 信封
+                q.put_nowait(("event", make_envelope(
+                    self.step, f"T+{self.step}s",
+                    etype="sim_started",
+                    title="仿真启动",
+                    message=f"仿真已启动 (step={self.step})",
+                )))
             elif kind == "state":
                 self._state_subs.add(q)
                 # 补发最新快照（晚连接者能看到当前画面）
@@ -287,83 +288,12 @@ class SimulationManager:
             elif kind == "events":
                 self._events_subs.discard(q)
 
-    def _emit_event(self, etype: str, message: str, level: str = "info"):
-        """构造一条业务事件并广播给 events 订阅者。"""
+    def _on_diff_event(self, envelope: dict):
+        """DiffEmitter 的 emit 回调：把 canonical 信封包成 SSE 事件元组广播。
+        envelope 来自 sky_executor/utils/diff.py 的 make_envelope。"""
         if not self._events_subs:
             return
-        event = ("event", {
-            "timestamp": f"T+{self.step}s",
-            "type": etype,
-            "message": message,
-            "level": level,
-        })
-        self._broadcast(self._events_subs, event)
-
-    def _diff_and_emit(self, frame: dict):
-        """
-        对比 _prev_frame 与当前 frame，派生业务事件并广播。
-        - machine.current_op: None → (job,op) 触发 machine_start_op
-                              (job,op) → None 触发 machine_idle
-        - active_transfers: 新 task_id 触发 transfer_started
-                            消失 task_id 触发 transfer_completed
-        首次调用 (_prev_frame is None) 不触发任何事件，只建立基线。
-        """
-        prev = self._prev_frame
-        ts = frame.get("timestamp", f"T+{self.step}s")
-
-        if prev is None:
-            self._prev_frame = frame
-            return
-
-        # ---- machines ----
-        prev_ops = {m["id"]: m.get("current_op") for m in prev.get("machines", [])}
-        for m in frame.get("machines", []):
-            mid = m["id"]
-            cur = m.get("current_op")
-            old = prev_ops.get(mid)
-            if old is None and cur is not None:
-                job_id, op_id = cur
-                self._emit_event(
-                    "machine_start_op",
-                    f"M{mid} 开始 Job{job_id}-Op{op_id}",
-                    level="info",
-                )
-            elif old is not None and cur is None:
-                self._emit_event(
-                    "machine_idle",
-                    f"M{mid} 完成加工，进入空闲",
-                    level="success",
-                )
-            elif old is not None and cur is not None and old != cur:
-                old_job, old_op = old
-                new_job, new_op = cur
-                self._emit_event(
-                    "machine_start_op",
-                    f"M{mid} 切换至 Job{new_job}-Op{new_op}",
-                    level="info",
-                )
-
-        # ---- transfers ----
-        prev_tasks = {t["task_id"] for t in prev.get("active_transfers", [])}
-        cur_tasks = {t["task_id"]: t for t in frame.get("active_transfers", [])}
-        for tid, t in cur_tasks.items():
-            if tid not in prev_tasks:
-                src = t.get("source")
-                dst = t.get("destination")
-                dst_str = f"→ {dst}" if dst else ""
-                self._emit_event(
-                    "transfer_started",
-                    f"AGV 取货 Task{tid} (Job{t.get('job_id')}-Op{t.get('op_id')}) {src} {dst_str}",
-                    level="info",
-                )
-        for tid in prev_tasks - set(cur_tasks):
-            self._emit_event(
-                "transfer_completed",
-                f"AGV 完成 Task{tid}",
-                level="success",
-            )
-
-        self._prev_frame = frame
+        self._broadcast(self._events_subs, ("event", envelope))
 
     def create(self, config: dict):
         print(f"[sim_server] 创建环境: {config}")
@@ -402,7 +332,7 @@ class SimulationManager:
         self._latest_metrics = None
         self._episode_summary = None
         self._heatmaps = None
-        self._prev_frame = None
+        self._diff.reset()
 
         print(f"[sim_server] 环境创建完成, fjsp={fjsp_algo}, mapf={mapf_algo}, assigner={assigner}")
 
@@ -440,7 +370,7 @@ class SimulationManager:
             self._latest_metrics = None
             self._episode_summary = None
             self._heatmaps = None
-            self._prev_frame = None
+            self._diff.reset()
         print("[sim_server] 环境已重置")
 
     def stop(self):
@@ -459,23 +389,92 @@ class SimulationManager:
     def _build_frame(self) -> dict:
         pogema = self.env.pogema_env
         agv_list = pogema.get_agv_info()
+
+        # ---- op 队列长度: 按 assigned_machine 分组统计 PENDING op ----
+        pending_count_by_machine: dict[int, int] = {}
+        for job in pogema.jobs:
+            for op in job.ops:
+                if op.status == "PENDING" and op.assigned_machine is not None:
+                    pending_count_by_machine[op.assigned_machine] = (
+                        pending_count_by_machine.get(op.assigned_machine, 0) + 1
+                    )
+
+        # ---- machine 列表 (字段升级: current_op 改对象 + status/queue_length) ----
+        machines_out = []
+        for m in pogema.machines:
+            op = m.current_op
+            if op is not None:
+                # 找到 op 在 job.ops 中的索引
+                job = pogema.jobs[op.job_id] if op.job_id < len(pogema.jobs) else None
+                index_in_job = -1
+                total_in_job = len(job.ops) if job else 0
+                if job is not None:
+                    for idx, jop in enumerate(job.ops):
+                        if jop.op_id == op.op_id:
+                            index_in_job = idx
+                            break
+                # step_done: machine_process_time[m.id] 是当前 op 已加工步数
+                step_done = pogema.machine_process_time.get(m.id, 0)
+                proc_time = op.proc_time
+                current_op_dict = {
+                    "job_id": op.job_id,
+                    "op_id": op.op_id,
+                    "index_in_job": index_in_job,
+                    "total_in_job": total_in_job,
+                    "step_done": step_done,
+                    "proc_time": proc_time,
+                }
+                status = "WORKING"
+            else:
+                current_op_dict = None
+                # IDLE = 无 op 且无 transfer 阻塞; BLOCKED 暂用 IDLE 近似
+                status = "IDLE"
+
+            machines_out.append({
+                "id": m.id,
+                "location": list(m.location),
+                "status": status,
+                "current_op": current_op_dict,
+                "queue_length": pending_count_by_machine.get(m.id, 0),
+            })
+
+        # ---- jobs 列表 (新增顶层字段, 遍历 pogema.jobs) ----
+        jobs_out = []
+        for job in pogema.jobs:
+            ops_out = []
+            done_count = 0
+            for op in job.ops:
+                if op.status == "FINISHED":
+                    done_count += 1
+                ops_out.append({
+                    "op_id": op.op_id,
+                    "status": op.status,
+                    "proc_time": op.proc_time,
+                    "assigned_machine": op.assigned_machine,
+                    "arrive_machine_at": op.arrive_machine_at,
+                    "start_process_at": op.start_process_at,
+                    "finish_process_at": op.finish_process_at,
+                    "wait_for_machine_time": op.wait_for_machine_time,
+                })
+            jobs_out.append({
+                "job_id": job.job_id,
+                "release": job.release,
+                "due": job.due,
+                "is_completed": job.is_completed,
+                "completion_time": job.completion_time,
+                "progress": {"done": done_count, "total": len(job.ops)},
+                "ops": ops_out,
+            })
+
         return {
             "timestamp": f"T+{self.step}s",
+            "env_timeline": pogema.env_timeline,
             "grid_state": {
                 "positions_xy": [list(agv.pos) for agv in agv_list],
                 "is_active": [agv.current_task is not None for agv in agv_list],
             },
-            "machines": [
-                {
-                    "id": m.id,
-                    "location": list(m.location),
-                    "current_op": (
-                        (m.current_op.job_id, m.current_op.op_id)
-                        if m.current_op else None
-                    ),
-                }
-                for m in pogema.machines
-            ],
+            "machines": machines_out,
+            "jobs": jobs_out,
             "active_transfers": [
                 {
                     "task_id": t.task_id,
@@ -544,8 +543,8 @@ class SimulationManager:
                       f"机器数={len(frame['machines'])}, "
                       f"transfers={len(frame['active_transfers'])}", flush=True)
 
-                # 派生业务事件（对比 _prev_frame）
-                self._diff_and_emit(frame)
+                # 派生业务事件（Rule 注册表 + 信封归一化）
+                self._diff.diff(frame, step=self.step)
 
                 state_event = ("state", {"status": "running", "frame": frame})
                 metrics_data = {
@@ -568,6 +567,11 @@ class SimulationManager:
                       f"state订阅者={num_state_subs}, metrics订阅者={num_metrics_subs}", flush=True)
 
                 if terminations.get("job_done") or self.step >= self.max_steps:
+                    # lifecycle 事件：job_done → episode_completed；步数上限 → episode_truncated
+                    if terminations.get("job_done"):
+                        self._diff.emit_lifecycle("episode_completed", step=self.step)
+                    else:
+                        self._diff.emit_lifecycle("episode_truncated", step=self.step)
                     # episode 结束时发送汇总 + 热力图
                     summary = self.env.metrics_hub.get_episode_summary()
                     heatmaps = self.env.metrics_hub.get_heatmaps()
