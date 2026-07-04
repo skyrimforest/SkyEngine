@@ -12,7 +12,6 @@ from pettingzoo import ParallelEnv
 from pogema.grid import Grid
 from pogema import GridConfig, AnimationMonitor
 
-from sky_executor.utils.registry import register_component
 from sky_executor.grid_factory.factory.Utils.structure import (
     MachineConfig,
     JobConfig,
@@ -29,7 +28,6 @@ from sky_executor.grid_factory.factory.Metrics.hub import MetricsHub
 from sky_logs.logger import LOGGER
 
 
-@register_component("factory")
 class GridFactoryEnv(ParallelEnv):
     """
     基于Pogema的网格工厂环境
