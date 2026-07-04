@@ -14,7 +14,7 @@ from datetime import datetime
 import pandas as pd
 
 try:
-    from sky_executor.grid_factory.factory_template.factory import GridFactoryEnv
+    from sky_executor.grid_factory.factory.grid_factory_env import GridFactoryEnv
     from sky_executor.grid_factory.factory.Coordinator import Coordinator
     HAS_ENV = True
 except ImportError:

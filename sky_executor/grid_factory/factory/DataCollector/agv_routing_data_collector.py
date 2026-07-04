@@ -450,7 +450,7 @@ def collect_agv_routing_dataset(
         seed_start: Starting random seed
     """
     from sky_executor.grid_factory.factory.Coordinator import Coordinator
-    from sky_executor.grid_factory.factory_template.factory import GridFactoryEnv
+    from sky_executor.grid_factory.factory.grid_factory_env import GridFactoryEnv
     
     collector = AGVRoutingDataCollector(output_dir)
     
