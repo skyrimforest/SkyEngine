@@ -53,7 +53,7 @@ class GridFactoryEnv(ParallelEnv):
         job_config: Optional[JobConfig] = None,
         random_target=False,
         metrics_mode: str = 'rl',
-        event_config: Optional[dict] = None,
+        exception_config: Optional[dict] = None,
     ):
         """
         初始化网格工厂环境
@@ -85,8 +85,8 @@ class GridFactoryEnv(ParallelEnv):
         # 统一指标收集器
         self.metrics_hub = MetricsHub(self, mode=metrics_mode)
 
-        # 异常注入器。默认关闭，保持旧实验行为不变。
-        self.exception_injector = ExceptionInjector.from_env(event_config)
+        # 异常注入器。未提供 exception_config 时默认关闭。
+        self.exception_injector = ExceptionInjector.from_env(exception_config)
 
     def _create_default_grid_config(self) -> GridConfig:
         """创建默认的网格配置"""

@@ -108,7 +108,7 @@ class ExceptionInjector:
         "preset": None,
         "schedule": [],
         "replay_file": None,
-        "event_log_path": None,
+        "exception_log_path": None,
         "machine_failure": {
             "enabled": False,
             "prob_per_machine_step": 0.0,
@@ -148,9 +148,10 @@ class ExceptionInjector:
         preset_name = explicit_config.get("preset")
         preset_config = {}
         if preset_name:
-            preset_config = self.PRESETS.get(str(preset_name), {})
-            if not preset_config:
-                raise ValueError(f"Unknown event preset: {preset_name}")
+            preset_key = str(preset_name)
+            if preset_key not in self.PRESETS:
+                raise ValueError(f"Unknown exception preset: {preset_name}")
+            preset_config = self.PRESETS[preset_key]
         self.config = self._merge_config(
             self._merge_config(self.DEFAULT_CONFIG, preset_config),
             explicit_config,
@@ -176,25 +177,25 @@ class ExceptionInjector:
         self._active_obstacles: Dict[Tuple[int, int], Dict[str, Any]] = {}
         self._task_id_counter = 1_000_000
         self._metrics = self._new_metrics()
-        self._event_log_path = self.config.get("event_log_path")
+        self._exception_log_path = self.config.get("exception_log_path")
 
     @classmethod
     def from_env(cls, config: Optional[Dict[str, Any]] = None) -> "ExceptionInjector":
         """Build an ExceptionInjector from an explicit config plus environment vars."""
         env_config: Dict[str, Any] = {}
-        if os.getenv("EVENTS_ENABLED") is not None:
-            env_config["enabled"] = _truthy(os.getenv("EVENTS_ENABLED"))
-        if os.getenv("EVENT_RANDOM_SEED") is not None:
-            env_config["random_seed"] = int(os.getenv("EVENT_RANDOM_SEED"))
-        if os.getenv("EVENTS_PRESET"):
-            env_config["preset"] = os.getenv("EVENTS_PRESET")
-        if os.getenv("EVENTS_SCHEDULE_JSON"):
-            env_config["schedule"] = json.loads(os.getenv("EVENTS_SCHEDULE_JSON", "[]"))
-        if os.getenv("EVENTS_REPLAY_FILE"):
-            env_config["replay_file"] = os.getenv("EVENTS_REPLAY_FILE")
+        if os.getenv("EXCEPTIONS_ENABLED") is not None:
+            env_config["enabled"] = _truthy(os.getenv("EXCEPTIONS_ENABLED"))
+        if os.getenv("EXCEPTION_RANDOM_SEED") is not None:
+            env_config["random_seed"] = int(os.getenv("EXCEPTION_RANDOM_SEED"))
+        if os.getenv("EXCEPTIONS_PRESET"):
+            env_config["preset"] = os.getenv("EXCEPTIONS_PRESET")
+        if os.getenv("EXCEPTIONS_SCHEDULE_JSON"):
+            env_config["schedule"] = json.loads(os.getenv("EXCEPTIONS_SCHEDULE_JSON", "[]"))
+        if os.getenv("EXCEPTIONS_REPLAY_FILE"):
+            env_config["replay_file"] = os.getenv("EXCEPTIONS_REPLAY_FILE")
             env_config["enabled"] = True
-        if os.getenv("EVENTS_LOG_PATH"):
-            env_config["event_log_path"] = os.getenv("EVENTS_LOG_PATH")
+        if os.getenv("EXCEPTIONS_LOG_PATH"):
+            env_config["exception_log_path"] = os.getenv("EXCEPTIONS_LOG_PATH")
 
         machine_prob = float(os.getenv("MACHINE_FAILURE_PROB", "0") or 0)
         machine_mtbf = float(os.getenv("MACHINE_MTBF_STEPS", "0") or 0)
@@ -461,19 +462,19 @@ class ExceptionInjector:
         return events
 
     def _prepare_event_log(self) -> None:
-        self._event_log_path = self.config.get("event_log_path")
-        if not self._event_log_path:
+        self._exception_log_path = self.config.get("exception_log_path")
+        if not self._exception_log_path:
             return
-        log_dir = os.path.dirname(os.path.abspath(str(self._event_log_path)))
+        log_dir = os.path.dirname(os.path.abspath(str(self._exception_log_path)))
         if log_dir:
             os.makedirs(log_dir, exist_ok=True)
-        with open(self._event_log_path, "w", encoding="utf-8"):
+        with open(self._exception_log_path, "w", encoding="utf-8"):
             pass
 
     def _write_event_log(self, event: Dict[str, Any]) -> None:
-        if not self._event_log_path:
+        if not self._exception_log_path:
             return
-        with open(self._event_log_path, "a", encoding="utf-8") as f:
+        with open(self._exception_log_path, "a", encoding="utf-8") as f:
             f.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
 
     def _prob_from_config(self, cfg: Dict[str, Any], prob_key: str, mean_key: str) -> float:
@@ -713,26 +714,23 @@ class ExceptionInjector:
     def _build_operations_from_template(self, job_id: int, template, penv) -> List[Operation]:
         if not template:
             machine_id = penv.machines[0].id if penv.machines else 0
-            template = [{"machine_options": [machine_id], "proc_time": 1}]
+            template = [{"machine_options_with_time": [[machine_id, 1]]}]
 
         ops: List[Operation] = []
         for op_id, raw in enumerate(template):
-            if isinstance(raw, dict):
-                options_with_time = raw.get("machine_options_with_time")
-                machine_options = raw.get("machine_options")
-                proc_time = raw.get("proc_time", 1)
-            else:
-                machine_options = raw[0]
-                proc_time = raw[1] if len(raw) > 1 else 1
-                options_with_time = None
-
-            if options_with_time:
-                options_with_time = [
-                    (int(mid), int(pt)) for mid, pt in options_with_time
-                ]
-                machine_options = [mid for mid, _pt in options_with_time]
-            if not machine_options:
-                machine_options = [penv.machines[0].id if penv.machines else 0]
+            if not isinstance(raw, dict):
+                raise ValueError(
+                    "urgent_job.template entries must be objects with machine_options_with_time"
+                )
+            options = raw.get("machine_options_with_time")
+            if not isinstance(options, list) or not options:
+                raise ValueError(
+                    "urgent_job.template entries must define "
+                    "machine_options_with_time as [[machine_id, proc_time], ...]"
+                )
+            options_with_time = [(int(mid), int(pt)) for mid, pt in options]
+            machine_options = [mid for mid, _pt in options_with_time]
+            proc_time = options_with_time[0][1]
             ops.append(Operation(
                 job_id=job_id,
                 op_id=op_id,

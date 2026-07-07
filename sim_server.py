@@ -20,6 +20,7 @@ import json
 import threading
 import asyncio
 import queue as thread_queue
+from copy import deepcopy
 
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
@@ -71,6 +72,21 @@ def build_obstacle_map(topology, machine_positions, agent_positions):
     for x in range(size):
         rows.append("".join("#" if (x, y) in blocked else "." for y in range(size)))
     return "\n".join(rows)
+
+
+def normalize_exception_config_for_env(exception_config: dict | None, obs_radius: int) -> dict | None:
+    """Convert frontend-facing exception_config coordinates into Pogema internal grid coordinates."""
+    if not exception_config:
+        return exception_config
+    normalized = deepcopy(exception_config)
+    for event in normalized.get("schedule", []) or []:
+        if event.get("type") != "temporary_obstacle" or "cell" not in event:
+            continue
+        cell = event.get("cell")
+        if not isinstance(cell, (list, tuple)) or len(cell) < 2:
+            continue
+        event["cell"] = [int(cell[0]) + obs_radius, int(cell[1]) + obs_radius]
+    return normalized
 
 
 def create_env_from_config(config: dict, mapf_algorithm: str = "astar") -> GridFactoryEnv:
@@ -138,28 +154,30 @@ def create_env_from_config(config: dict, mapf_algorithm: str = "astar") -> GridF
 
     custom_jobs = []
     all_durations = []
-    # 优先使用 machine_options_with_time 字段（标准 FJSP：每 op 多机器候选 + 各自时间）；
-    # 存在则走 custom_time strategy，generate_jobs 会填 Operation.machine_options_with_time。
-    use_custom_time = False
-
-    for job in job_list:
+    # 在线 FJSP 标准格式：每道工序必须给出候选机器及各自加工时间。
+    for job_idx, job in enumerate(job_list):
         job_ops = []
-        for op in job.get("operations", []):
-            if "machine_options_with_time" in op:
-                # 优先字段：List[[machine_id, proc_time]]
-                use_custom_time = True
-                mowt = op["machine_options_with_time"]
-                # custom_time strategy 期望 op_info[0] = List[Tuple[machine_id, proc_time]]
-                job_ops.append(([(m[0], m[1]) for m in mowt], mowt[0][1]))
-                all_durations.extend(m[1] for m in mowt)
-            else:
-                # DEPRECATED: 旧格式 {machine_id, duration}（单机器，丢失 per-machine 时间）
-                # 仅兼容历史配置；新数据集走 helper.convert_to_grid_factory 已输出新字段。
-                machine_id = op.get("machine_id", 0)
-                duration = op.get("duration", 1)
-                machine_options = [machine_id] if isinstance(machine_id, int) else machine_id
-                job_ops.append((machine_options, duration))
-                all_durations.append(duration)
+        for op_idx, op in enumerate(job.get("operations", [])):
+            mowt = op.get("machine_options_with_time")
+            if not isinstance(mowt, list) or not mowt:
+                raise ValueError(
+                    "Invalid job operation format: "
+                    f"jobs.job_list[{job_idx}].operations[{op_idx}] must define "
+                    "machine_options_with_time as [[machine_id, proc_time], ...]."
+                )
+            options_with_time = []
+            for opt_idx, item in enumerate(mowt):
+                if not isinstance(item, (list, tuple)) or len(item) != 2:
+                    raise ValueError(
+                        "Invalid machine_options_with_time item: "
+                        f"jobs.job_list[{job_idx}].operations[{op_idx}]."
+                        f"machine_options_with_time[{opt_idx}] must be [machine_id, proc_time]."
+                    )
+                machine_id, proc_time = item
+                options_with_time.append((int(machine_id), float(proc_time)))
+                all_durations.append(float(proc_time))
+            # custom_time strategy 期望 op_info[0] = List[Tuple[machine_id, proc_time]]
+            job_ops.append((options_with_time, options_with_time[0][1]))
         custom_jobs.append(job_ops)
 
     job_cfg = JobConfig(
@@ -171,18 +189,24 @@ def create_env_from_config(config: dict, mapf_algorithm: str = "astar") -> GridF
         machine_choices=1,
         total_machines=len(machines),
         seed=42,
-        strategy="custom_time" if use_custom_time else "custom",
+        strategy="custom_time",
         custom_jobs=custom_jobs,
     )
 
     # ---- 设置机器位置为 possible_targets ----
     grid_cfg.possible_targets_xy = machine_positions
 
+    exception_config = normalize_exception_config_for_env(
+        config.get("exception_config"),
+        grid_cfg.obs_radius or 0,
+    )
+
     return GridFactoryEnv(
         grid_config=grid_cfg,
         machine_config=machine_cfg,
         job_config=job_cfg,
         random_target=False,
+        exception_config=exception_config,
     )
 
 
@@ -296,6 +320,80 @@ class SimulationManager:
             return
         self._broadcast(self._events_subs, ("event", envelope))
 
+    def _exception_message(self, etype: str, payload: dict) -> tuple[str, str]:
+        """Translate ExceptionInjector records into user-facing stream events."""
+        if etype == "machine_breakdown":
+            mid = payload.get("machine_id")
+            duration = payload.get("duration_steps")
+            return "机器故障", f"M{mid} 故障，预计维修 {duration} 步"
+        if etype == "machine_recovery":
+            return "机器恢复", f"M{payload.get('machine_id')} 已恢复"
+        if etype == "agv_breakdown":
+            aid = payload.get("agv_id")
+            duration = payload.get("duration_steps")
+            return "AGV 故障", f"AGV-{aid} 故障，预计维修 {duration} 步"
+        if etype == "agv_recovery":
+            return "AGV 恢复", f"AGV-{payload.get('agv_id')} 已恢复"
+        if etype == "temporary_obstacle":
+            cell = payload.get("cell")
+            duration = payload.get("duration_steps")
+            return "临时障碍", f"格点 {cell} 出现临时障碍，持续 {duration} 步"
+        if etype == "obstacle_clear":
+            return "障碍清除", f"格点 {payload.get('cell')} 临时障碍已清除"
+        if etype == "urgent_job_arrival":
+            return "紧急插单", f"新增紧急 Job{payload.get('job_id')}，共 {payload.get('op_count')} 道工序"
+        return "异常事件", etype
+
+    def _to_public_xy(self, pos):
+        """Pogema stores positions with an obs_radius border; UI/config use map-local xy."""
+        if self.env is None:
+            return list(pos)
+        pogema = self.env.pogema_env
+        obs_radius = getattr(pogema.grid_config, "obs_radius", 0) or 0
+        x, y = pos
+        return [int(x) - obs_radius, int(y) - obs_radius]
+
+    def _public_exception_payload(self, etype: str, payload: dict) -> dict:
+        public_payload = deepcopy(payload or {})
+        if etype in {"temporary_obstacle", "obstacle_clear"}:
+            cell = public_payload.get("cell")
+            if isinstance(cell, (list, tuple)) and len(cell) >= 2:
+                public_payload["cell"] = self._to_public_xy(cell)
+        if etype == "agv_breakdown":
+            position = public_payload.get("position")
+            if isinstance(position, (list, tuple)) and len(position) >= 2:
+                public_payload["position"] = self._to_public_xy(position)
+        return public_payload
+
+    def _public_exception_event(self, event: dict) -> dict:
+        public_event = deepcopy(event)
+        etype = public_event.get("type", "exception")
+        public_event["payload"] = self._public_exception_payload(
+            etype,
+            public_event.get("payload") or {},
+        )
+        return public_event
+
+    def _emit_exception_events(self, events: list[dict], step: int):
+        """Emit ExceptionInjector records through the same canonical event stream."""
+        if not events or not self._events_subs:
+            return
+        for raw_event in events:
+            event = self._public_exception_event(raw_event)
+            etype = event.get("type", "exception")
+            payload = event.get("payload") or {}
+            title, message = self._exception_message(etype, payload)
+            envelope = make_envelope(
+                event.get("step", step),
+                f"T+{event.get('step', step)}s",
+                etype=etype,
+                title=title,
+                message=message,
+                level=event.get("level"),
+                payload=payload,
+            )
+            self._broadcast(self._events_subs, ("event", envelope))
+
     def create(self, config: dict):
         print(f"[sim_server] 创建环境: {config}")
 
@@ -390,12 +488,6 @@ class SimulationManager:
     def _build_frame(self) -> dict:
         pogema = self.env.pogema_env
         agv_list = pogema.get_agv_info()
-        obs_radius = getattr(pogema.grid_config, "obs_radius", 0) or 0
-
-        def to_public_xy(pos):
-            """Pogema stores positions with an obs_radius border; UI/config use map-local xy."""
-            x, y = pos
-            return [int(x) - obs_radius, int(y) - obs_radius]
 
         # ---- op 队列长度: 按 assigned_machine 分组统计 PENDING op ----
         pending_count_by_machine: dict[int, int] = {}
@@ -437,10 +529,17 @@ class SimulationManager:
                 # IDLE = 无 op 且无 transfer 阻塞; BLOCKED 暂用 IDLE 近似
                 status = "IDLE"
 
+            raw_status = getattr(m, "status", "OK")
+            if raw_status == "DOWN":
+                status = "BROKEN"
+
             machines_out.append({
                 "id": m.id,
                 "location": list(m.location),
                 "status": status,
+                "raw_status": raw_status,
+                "repair_remaining": int(getattr(m, "repair_remaining", 0) or 0),
+                "down_reason": getattr(m, "down_reason", None),
                 "current_op": current_op_dict,
                 "queue_length": pending_count_by_machine.get(m.id, 0),
             })
@@ -473,13 +572,28 @@ class SimulationManager:
                 "ops": ops_out,
             })
 
+        exception_injector = getattr(self.env, "exception_injector", None)
+        active_obstacles = getattr(exception_injector, "_active_obstacles", {}) or {}
+        event_metrics = getattr(pogema, "event_metrics", {}) or {}
+        last_events = getattr(pogema, "last_events", []) or []
+
         return {
             "timestamp": f"T+{self.step}s",
             "env_timeline": pogema.env_timeline,
             "grid_state": {
-                "positions_xy": [to_public_xy(agv.pos) for agv in agv_list],
+                "positions_xy": [self._to_public_xy(agv.pos) for agv in agv_list],
                 "is_active": [agv.current_task is not None for agv in agv_list],
+                "agv_status": list(getattr(pogema, "agv_status", [])),
+                "agv_repair_remaining": list(getattr(pogema, "agv_repair_remaining", [])),
             },
+            "event_epoch": int(getattr(pogema, "event_epoch", 0)),
+            "map_epoch": int(getattr(pogema, "map_epoch", 0)),
+            "machine_epoch": int(getattr(pogema, "machine_epoch", 0)),
+            "agv_epoch": int(getattr(pogema, "agv_epoch", 0)),
+            "job_epoch": int(getattr(pogema, "job_epoch", 0)),
+            "event_metrics": dict(event_metrics),
+            "events": [self._public_exception_event(event) for event in last_events],
+            "blocked_cells": [self._to_public_xy(cell) for cell in active_obstacles.keys()],
             "machines": machines_out,
             "jobs": jobs_out,
             "active_transfers": [
@@ -550,14 +664,21 @@ class SimulationManager:
                       f"机器数={len(frame['machines'])}, "
                       f"transfers={len(frame['active_transfers'])}", flush=True)
 
+                # 异常事件（ExceptionInjector 主动扰动）与状态跃迁事件（DiffEmitter）共用前端 event stream。
+                self._emit_exception_events(infos.get("events", []), step=self.step)
+
                 # 派生业务事件（Rule 注册表 + 信封归一化）
                 self._diff.diff(frame, step=self.step)
 
                 state_event = ("state", {"status": "running", "frame": frame})
+                metrics_payload = dict(infos.get("metrics", {}) or {})
+                event_metrics_payload = dict(infos.get("event_metrics", {}) or {})
+                metrics_payload.update(event_metrics_payload)
                 metrics_data = {
                     "status": "running",
                     "step": self.step,
-                    "metrics": infos.get("metrics", {}),
+                    "metrics": metrics_payload,
+                    "event_metrics": event_metrics_payload,
                     "metrics_reward": infos.get("metrics_reward", 0.0),
                 }
                 self._latest_metrics = metrics_data

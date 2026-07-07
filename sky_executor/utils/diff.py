@@ -64,6 +64,7 @@ CATEGORY_JOB        = "job"
 CATEGORY_AGV        = "agv"
 CATEGORY_RISK       = "risk"
 CATEGORY_SYSTEM     = "system"
+CATEGORY_EXCEPTION  = "exception"
 
 # ---- level ----
 LEVEL_INFO    = "info"
@@ -93,6 +94,14 @@ TYPE_REGISTRY = {
     "deadline_risk":       (CATEGORY_RISK,       LEVEL_WARNING),
     # system（规则异常降级）
     "diff_rule_error":     (CATEGORY_SYSTEM,     LEVEL_WARNING),
+    # exception（环境动力学层主动注入的异常扰动，由 sim_server 从 infos["events"] 转译）
+    "machine_breakdown":   (CATEGORY_EXCEPTION,  LEVEL_WARNING),
+    "machine_recovery":    (CATEGORY_EXCEPTION,  LEVEL_INFO),
+    "agv_breakdown":       (CATEGORY_EXCEPTION,  LEVEL_WARNING),
+    "agv_recovery":        (CATEGORY_EXCEPTION,  LEVEL_INFO),
+    "temporary_obstacle":  (CATEGORY_EXCEPTION,  LEVEL_WARNING),
+    "obstacle_clear":      (CATEGORY_EXCEPTION,  LEVEL_INFO),
+    "urgent_job_arrival":  (CATEGORY_EXCEPTION,  LEVEL_WARNING),
 }
 
 # ---- 阈值默认值（R6）----

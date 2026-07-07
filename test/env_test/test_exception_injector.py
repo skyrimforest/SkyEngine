@@ -22,7 +22,7 @@ from sky_executor.grid_factory.factory.Utils.structure import (
 )
 
 
-def make_env(schedule=None, event_config=None, grid=None, num_agents=1, machine_positions=None, custom_jobs=None):
+def make_env(schedule=None, exception_config=None, grid=None, num_agents=1, machine_positions=None, custom_jobs=None):
     grid = grid or [
         [1, 1, 1, 1, 1],
         [1, 0, 0, 0, 1],
@@ -55,7 +55,7 @@ def make_env(schedule=None, event_config=None, grid=None, num_agents=1, machine_
             strategy="custom",
             custom_jobs=custom_jobs,
         ),
-        event_config=event_config or {
+        exception_config=exception_config or {
             "enabled": True,
             "schedule": schedule or [],
         },
@@ -166,7 +166,7 @@ class ExceptionInjectorTest(unittest.TestCase):
             {
                 "step": 1,
                 "type": "urgent_job_arrival",
-                "template": [{"machine_options": [0], "proc_time": 1}],
+                "template": [{"machine_options_with_time": [[0, 1]]}],
             },
         ])
         obs, _info = env.reset()
@@ -189,7 +189,7 @@ class ExceptionInjectorTest(unittest.TestCase):
         self.assertEqual(int(env.pogema_env.grid.obstacles[obstacle_cell]), 0)
 
     def test_probabilistic_machine_failure_uses_configured_distribution(self):
-        env = make_env(event_config={
+        env = make_env(exception_config={
             "enabled": True,
             "random_seed": 11,
             "machine_failure": {
@@ -214,7 +214,7 @@ class ExceptionInjectorTest(unittest.TestCase):
                 [([0], 1)],
                 [([1], 1)],
             ],
-            event_config={
+            exception_config={
                 "enabled": True,
                 "random_seed": 13,
                 "machine_failure": {
@@ -234,14 +234,14 @@ class ExceptionInjectorTest(unittest.TestCase):
         self.assertEqual(info["event_metrics"]["machine_failure_count"], 2)
 
     def test_global_events_can_emit_multiple_arrivals_per_step(self):
-        env = make_env(event_config={
+        env = make_env(exception_config={
             "enabled": True,
             "random_seed": 17,
             "urgent_job": {
                 "enabled": True,
                 "arrival_prob_per_step": 1.0,
                 "max_arrivals_per_step": 3,
-                "template": [{"machine_options": [0], "proc_time": 1}],
+                "template": [{"machine_options_with_time": [[0, 1]]}],
                 "create_initial_transfer": False,
             },
         })
@@ -267,7 +267,7 @@ class ExceptionInjectorTest(unittest.TestCase):
         env = make_env(
             grid=grid,
             machine_positions=[(1, 1)],
-            event_config={
+            exception_config={
                 "enabled": True,
                 "schedule": [
                     {
@@ -289,7 +289,7 @@ class ExceptionInjectorTest(unittest.TestCase):
         self.assertEqual(int(env.pogema_env.grid.obstacles[bridge_cell]), 0)
 
     def test_event_preset_enables_named_configuration(self):
-        env = make_env(event_config={"preset": "mild_failure"})
+        env = make_env(exception_config={"preset": "mild_failure"})
 
         self.assertTrue(env.exception_injector.enabled)
         self.assertTrue(env.exception_injector.config["machine_failure"]["enabled"])
@@ -307,10 +307,10 @@ class ExceptionInjectorTest(unittest.TestCase):
                     "duration_steps": 1,
                 }) + "\n")
 
-            env = make_env(event_config={
+            env = make_env(exception_config={
                 "enabled": True,
                 "replay_file": replay_path,
-                "event_log_path": log_path,
+                "exception_log_path": log_path,
             })
             env.reset()
             _obs, _rewards, _term, _trunc, info = env.step(wait_actions())
@@ -339,12 +339,12 @@ class ExceptionInjectorTest(unittest.TestCase):
                     "duration_steps": 2,
                 }) + "\n")
 
-            event_config = {
+            exception_config = {
                 "enabled": True,
                 "replay_file": replay_path,
             }
-            env_a = make_env(event_config=event_config)
-            env_b = make_env(event_config=event_config)
+            env_a = make_env(exception_config=exception_config)
+            env_b = make_env(exception_config=exception_config)
             env_a.reset()
             env_b.reset()
 
