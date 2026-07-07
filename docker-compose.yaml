@@ -48,7 +48,7 @@ services:
       # --- 数据集 ---
       DATA_DIR: "/dataset"
       FJSP_INSTANCE: "J10P5M6.json"
-      MAPF_INSTANCE: "medium-mazes-seed-0000@10-medium-mazes-part1.yaml"
+      MAPF_INSTANCE: "medium-mazes-seed-0000@medium_maps.yaml"
 
       # --- 场景参数 ---
       NUM_MACHINES: 5

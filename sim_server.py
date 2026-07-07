@@ -41,7 +41,8 @@ def build_obstacle_map(topology, machine_positions, agent_positions):
     - 方正化为 size×size（size = max(gridWidth, gridHeight)）。
     - 机器格、AGV 起点格强制保持可通行。
     - 机器仍作为 possible_targets_xy（在 create_env_from_config 设置）。
-    返回: 多行字符串，行=y, 列=x, '#' 障碍, '.' 自由。
+    返回: 多行字符串，行=x, 列=y, '#' 障碍, '.' 自由。
+    注意：pogema 的 Grid 使用 obstacles[x, y]，不是常规图像矩阵的 [row=y, col=x]。
     保持与 joint_sim/io/use_io.py 同步。
     """
     gw = topology.get("gridWidth", 20)
@@ -67,8 +68,8 @@ def build_obstacle_map(topology, machine_positions, agent_positions):
         blocked.discard((int(ax), int(ay)))
 
     rows = []
-    for y in range(size):
-        rows.append("".join("#" if (x, y) in blocked else "." for x in range(size)))
+    for x in range(size):
+        rows.append("".join("#" if (x, y) in blocked else "." for y in range(size)))
     return "\n".join(rows)
 
 
@@ -389,6 +390,12 @@ class SimulationManager:
     def _build_frame(self) -> dict:
         pogema = self.env.pogema_env
         agv_list = pogema.get_agv_info()
+        obs_radius = getattr(pogema.grid_config, "obs_radius", 0) or 0
+
+        def to_public_xy(pos):
+            """Pogema stores positions with an obs_radius border; UI/config use map-local xy."""
+            x, y = pos
+            return [int(x) - obs_radius, int(y) - obs_radius]
 
         # ---- op 队列长度: 按 assigned_machine 分组统计 PENDING op ----
         pending_count_by_machine: dict[int, int] = {}
@@ -470,7 +477,7 @@ class SimulationManager:
             "timestamp": f"T+{self.step}s",
             "env_timeline": pogema.env_timeline,
             "grid_state": {
-                "positions_xy": [list(agv.pos) for agv in agv_list],
+                "positions_xy": [to_public_xy(agv.pos) for agv in agv_list],
                 "is_active": [agv.current_task is not None for agv in agv_list],
             },
             "machines": machines_out,

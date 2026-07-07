@@ -66,6 +66,10 @@ class Machine:
         self.id = machine_id
         self.location = location
         self.current_op: Optional[Operation] = None
+        # ----------- 异常事件状态 -----------
+        self.status: str = "OK"  # OK, DOWN, MAINTENANCE
+        self.repair_remaining: int = 0
+        self.down_reason: Optional[str] = None
         # ----------- 指标记录 -----------
         self.total_work_time: int = 0  # 累计工作时间 (用于计算利用率)
         self.processed_ops_count: int = 0  # 完成工序数量
@@ -165,6 +169,9 @@ class AGV(BaseModel):
     pos: Tuple[int, int]  # 当前坐标
     current_task: Optional[RoutingTask]  # 正在执行的任务 或 None
     finished_tasks: list[RoutingTask]  # 已完成任务（可选）
+    status: str = "OK"  # OK, DOWN
+    repair_remaining: int = 0
+    down_reason: Optional[str] = None
 
     # ----------- 指标记录 -----------
     total_distance: int = 0  # 累计行驶距离
