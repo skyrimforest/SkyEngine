@@ -288,12 +288,31 @@ class ExceptionInjectorTest(unittest.TestCase):
         self.assertNotIn("temporary_obstacle", [event["type"] for event in env.exception_injector.get_step_events()])
         self.assertEqual(int(env.pogema_env.grid.obstacles[bridge_cell]), 0)
 
-    def test_event_preset_enables_named_configuration(self):
+    def test_exception_preset_enables_named_configuration(self):
         env = make_env(exception_config={"preset": "mild_failure"})
 
         self.assertTrue(env.exception_injector.enabled)
         self.assertTrue(env.exception_injector.config["machine_failure"]["enabled"])
-        self.assertEqual(env.exception_injector.config["machine_failure"]["mtbf_steps"], 2000)
+        self.assertEqual(env.exception_injector.config["machine_failure"]["mtbf_steps"], 300)
+
+    def test_moderate_exception_preset_is_visible_in_short_interactive_run(self):
+        env = make_env(
+            exception_config={"preset": "moderate_failure", "random_seed": 42},
+            machine_positions=[(1, 1), (1, 3), (3, 1), (3, 3)],
+        )
+        env.reset()
+
+        seen_types = []
+        for _ in range(50):
+            _obs, _rewards, _term, _trunc, info = env.step(wait_actions())
+            seen_types.extend(event["type"] for event in info["events"])
+            if seen_types:
+                break
+
+        self.assertTrue(
+            seen_types,
+            "moderate_failure should be observable within a short interactive run",
+        )
 
     def test_replay_file_and_event_log_jsonl(self):
         with tempfile.TemporaryDirectory() as temp_dir:

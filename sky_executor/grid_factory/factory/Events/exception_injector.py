@@ -31,13 +31,13 @@ class ExceptionInjector:
         "mild_failure": {
             "machine_failure": {
                 "enabled": True,
-                "mtbf_steps": 2000,
+                "mtbf_steps": 300,
                 "busy_only": True,
                 "repair_time": {"dist": "fixed", "value": 10},
             },
             "agv_failure": {
                 "enabled": True,
-                "mtbf_steps": 5000,
+                "mtbf_steps": 500,
                 "busy_only": False,
                 "repair_time": {"dist": "fixed", "value": 8},
             },
@@ -45,13 +45,13 @@ class ExceptionInjector:
         "moderate_failure": {
             "machine_failure": {
                 "enabled": True,
-                "mtbf_steps": 1000,
-                "busy_only": True,
+                "mtbf_steps": 80,
+                "busy_only": False,
                 "repair_time": {"dist": "discrete_uniform", "low": 10, "high": 30},
             },
             "agv_failure": {
                 "enabled": True,
-                "mtbf_steps": 2000,
+                "mtbf_steps": 120,
                 "busy_only": False,
                 "repair_time": {"dist": "discrete_uniform", "low": 5, "high": 20},
             },
@@ -59,13 +59,13 @@ class ExceptionInjector:
         "stress_failure": {
             "machine_failure": {
                 "enabled": True,
-                "mtbf_steps": 333,
+                "mtbf_steps": 30,
                 "busy_only": False,
                 "repair_time": {"dist": "discrete_uniform", "low": 20, "high": 60},
             },
             "agv_failure": {
                 "enabled": True,
-                "mtbf_steps": 666,
+                "mtbf_steps": 50,
                 "busy_only": False,
                 "repair_time": {"dist": "discrete_uniform", "low": 10, "high": 40},
             },
@@ -73,7 +73,7 @@ class ExceptionInjector:
         "routing_disruption": {
             "temporary_obstacle": {
                 "enabled": True,
-                "mean_interarrival_steps": 1000,
+                "mean_interarrival_steps": 80,
                 "max_new_per_step": 1,
                 "preserve_connectivity": True,
                 "duration": {"dist": "discrete_uniform", "low": 5, "high": 20},
@@ -82,19 +82,19 @@ class ExceptionInjector:
         "combined_moderate": {
             "machine_failure": {
                 "enabled": True,
-                "mtbf_steps": 1000,
-                "busy_only": True,
+                "mtbf_steps": 80,
+                "busy_only": False,
                 "repair_time": {"dist": "discrete_uniform", "low": 10, "high": 30},
             },
             "agv_failure": {
                 "enabled": True,
-                "mtbf_steps": 2000,
+                "mtbf_steps": 120,
                 "busy_only": False,
                 "repair_time": {"dist": "discrete_uniform", "low": 5, "high": 20},
             },
             "temporary_obstacle": {
                 "enabled": True,
-                "mean_interarrival_steps": 1000,
+                "mean_interarrival_steps": 80,
                 "max_new_per_step": 1,
                 "preserve_connectivity": True,
                 "duration": {"dist": "discrete_uniform", "low": 5, "high": 20},
