@@ -73,10 +73,10 @@ class ExceptionInjector:
         "routing_disruption": {
             "temporary_obstacle": {
                 "enabled": True,
-                "mean_interarrival_steps": 80,
+                "mean_interarrival_steps": 25,
                 "max_new_per_step": 1,
                 "preserve_connectivity": True,
-                "duration": {"dist": "discrete_uniform", "low": 5, "high": 20},
+                "duration": {"dist": "discrete_uniform", "low": 8, "high": 24},
             },
         },
         "combined_moderate": {
@@ -94,10 +94,10 @@ class ExceptionInjector:
             },
             "temporary_obstacle": {
                 "enabled": True,
-                "mean_interarrival_steps": 80,
+                "mean_interarrival_steps": 40,
                 "max_new_per_step": 1,
                 "preserve_connectivity": True,
-                "duration": {"dist": "discrete_uniform", "low": 5, "high": 20},
+                "duration": {"dist": "discrete_uniform", "low": 8, "high": 24},
             },
         },
     }

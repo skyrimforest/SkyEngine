@@ -314,6 +314,26 @@ class ExceptionInjectorTest(unittest.TestCase):
             "moderate_failure should be observable within a short interactive run",
         )
 
+    def test_routing_disruption_preset_emits_temporary_obstacle_in_short_run(self):
+        env = make_env(
+            exception_config={"preset": "routing_disruption", "random_seed": 42},
+            machine_positions=[(2, 2)],
+        )
+        env.reset()
+
+        seen_types = []
+        for _ in range(80):
+            _obs, _rewards, _term, _trunc, info = env.step(wait_actions())
+            seen_types.extend(event["type"] for event in info["events"])
+            if "temporary_obstacle" in seen_types:
+                break
+
+        self.assertIn(
+            "temporary_obstacle",
+            seen_types,
+            "routing_disruption should make temporary obstacles observable in a short run",
+        )
+
     def test_replay_file_and_event_log_jsonl(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             replay_path = f"{temp_dir}/events.jsonl"
