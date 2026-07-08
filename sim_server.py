@@ -322,6 +322,23 @@ class SimulationManager:
             return
         self._broadcast(self._events_subs, ("event", envelope))
 
+    @staticmethod
+    def _parse_max_steps(factory_config: dict) -> int | None:
+        """Read simulation_control.max_steps; None means run until job_done."""
+        control = factory_config.get("simulation_control") or {}
+        raw = control.get("max_steps", 1000)
+        if raw is None:
+            return None
+        if isinstance(raw, str):
+            value = raw.strip().lower()
+            if value in {"", "none", "null", "unlimited", "infinite"}:
+                return None
+            raw = value
+        try:
+            return max(1, int(raw))
+        except (TypeError, ValueError):
+            return 1000
+
     def _exception_message(self, etype: str, payload: dict) -> tuple[str, str]:
         """Translate ExceptionInjector records into user-facing stream events."""
         if etype == "machine_breakdown":
@@ -497,7 +514,7 @@ class SimulationManager:
                 "pogema_env": self.env.pogema_env,
             },
         )
-        self.max_steps = 1000
+        self.max_steps = self._parse_max_steps(factory_config)
         self.step = 0
 
         # L1: 重置 episode 状态与快照
@@ -508,7 +525,8 @@ class SimulationManager:
         self._heatmaps = None
         self._diff.reset()
 
-        print(f"[sim_server] 环境创建完成, fjsp={fjsp_algo}, mapf={mapf_algo}, assigner={assigner}")
+        max_steps_label = self.max_steps if self.max_steps is not None else "unlimited"
+        print(f"[sim_server] 环境创建完成, fjsp={fjsp_algo}, mapf={mapf_algo}, assigner={assigner}, max_steps={max_steps_label}")
 
     def play(self):
         if self.running and self.paused:
@@ -779,7 +797,8 @@ class SimulationManager:
                 print(f"[sim_server] step={self.step} 已广播: "
                       f"state订阅者={num_state_subs}, metrics订阅者={num_metrics_subs}", flush=True)
 
-                if terminations.get("job_done") or self.step >= self.max_steps:
+                hit_step_limit = self.max_steps is not None and self.step >= self.max_steps
+                if terminations.get("job_done") or hit_step_limit:
                     # lifecycle 事件：job_done → episode_completed；步数上限 → episode_truncated
                     if terminations.get("job_done"):
                         self._diff.emit_lifecycle("episode_completed", step=self.step)
@@ -874,7 +893,7 @@ async def clear_exceptions(body: dict | None = None):
 
 @app.get("/sim/state")
 async def get_state():
-    return {"step": manager.step, "running": manager.running}
+    return {"step": manager.step, "running": manager.running, "max_steps": manager.max_steps}
 
 
 @app.get("/health")
