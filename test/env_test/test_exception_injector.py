@@ -155,7 +155,7 @@ class ExceptionInjectorTest(unittest.TestCase):
         self.assertEqual(env.pogema_env.agv_status[0], "OK")
 
     def test_temporary_obstacle_and_urgent_job_are_recorded(self):
-        obstacle_cell = (1, 2)
+        obstacle_cell = (4, 5)
         env = make_env([
             {
                 "step": 1,
@@ -295,6 +295,11 @@ class ExceptionInjectorTest(unittest.TestCase):
         self.assertTrue(env.exception_injector.config["machine_failure"]["enabled"])
         self.assertEqual(env.exception_injector.config["machine_failure"]["mtbf_steps"], 300)
 
+        moderate_env = make_env(exception_config={"preset": "moderate_failure"})
+        stress_env = make_env(exception_config={"preset": "stress_failure"})
+        self.assertTrue(moderate_env.exception_injector.config["temporary_obstacle"]["enabled"])
+        self.assertTrue(stress_env.exception_injector.config["temporary_obstacle"]["enabled"])
+
     def test_moderate_exception_preset_is_visible_in_short_interactive_run(self):
         env = make_env(
             exception_config={"preset": "moderate_failure", "random_seed": 42},
@@ -333,6 +338,32 @@ class ExceptionInjectorTest(unittest.TestCase):
             seen_types,
             "routing_disruption should make temporary obstacles observable in a short run",
         )
+
+    def test_random_temporary_obstacle_stays_inside_playable_map(self):
+        env = make_env(exception_config={
+            "enabled": True,
+            "random_seed": 19,
+            "temporary_obstacle": {
+                "enabled": True,
+                "prob_per_step": 1.0,
+                "max_new_per_step": 1,
+                "preserve_connectivity": False,
+                "duration": {"dist": "fixed", "value": 3},
+            },
+        })
+        env.reset()
+
+        _obs, _rewards, _term, _trunc, info = env.step(wait_actions())
+        obstacle_events = [event for event in info["events"] if event["type"] == "temporary_obstacle"]
+
+        self.assertTrue(obstacle_events)
+        cell = obstacle_events[0]["payload"]["cell"]
+        obs_radius = env.pogema_env.grid_config.obs_radius
+        grid_shape = env.pogema_env.grid.obstacles.shape
+        self.assertGreaterEqual(cell[0], obs_radius)
+        self.assertGreaterEqual(cell[1], obs_radius)
+        self.assertLess(cell[0], grid_shape[0] - obs_radius)
+        self.assertLess(cell[1], grid_shape[1] - obs_radius)
 
     def test_replay_file_and_event_log_jsonl(self):
         with tempfile.TemporaryDirectory() as temp_dir:

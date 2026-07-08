@@ -55,6 +55,13 @@ class ExceptionInjector:
                 "busy_only": False,
                 "repair_time": {"dist": "discrete_uniform", "low": 5, "high": 20},
             },
+            "temporary_obstacle": {
+                "enabled": True,
+                "mean_interarrival_steps": 60,
+                "max_new_per_step": 1,
+                "preserve_connectivity": True,
+                "duration": {"dist": "discrete_uniform", "low": 8, "high": 24},
+            },
         },
         "stress_failure": {
             "machine_failure": {
@@ -68,6 +75,13 @@ class ExceptionInjector:
                 "mtbf_steps": 50,
                 "busy_only": False,
                 "repair_time": {"dist": "discrete_uniform", "low": 10, "high": 40},
+            },
+            "temporary_obstacle": {
+                "enabled": True,
+                "mean_interarrival_steps": 35,
+                "max_new_per_step": 1,
+                "preserve_connectivity": True,
+                "duration": {"dist": "discrete_uniform", "low": 8, "high": 24},
             },
         },
         "routing_disruption": {
@@ -755,6 +769,8 @@ class ExceptionInjector:
         grid = penv.grid.obstacles
         if not (0 <= cell[0] < grid.shape[0] and 0 <= cell[1] < grid.shape[1]):
             return
+        if not self._is_playable_map_cell(penv, cell):
+            return
         if cell in self._active_obstacles:
             return
         if cell in {tuple(pos) for pos in penv.grid.positions_xy}:
@@ -918,6 +934,8 @@ class ExceptionInjector:
         for i in range(grid.shape[0]):
             for j in range(grid.shape[1]):
                 cell = (i, j)
+                if not self._is_playable_map_cell(penv, cell):
+                    continue
                 if grid[cell] != 0:
                     continue
                 if cell in occupied or cell in machine_cells:
@@ -928,6 +946,17 @@ class ExceptionInjector:
         if not candidates:
             return None
         return self.rng.choice(candidates)
+
+    def _is_playable_map_cell(self, penv, cell: Tuple[int, int]) -> bool:
+        """Reject Pogema obs_radius padding cells that map outside the frontend grid."""
+        grid = penv.grid.obstacles
+        obs_radius = int(getattr(penv.grid_config, "obs_radius", 0) or 0)
+        if obs_radius <= 0:
+            return 0 <= cell[0] < grid.shape[0] and 0 <= cell[1] < grid.shape[1]
+        return (
+            obs_radius <= cell[0] < grid.shape[0] - obs_radius
+            and obs_radius <= cell[1] < grid.shape[1] - obs_radius
+        )
 
     def _preserves_connectivity(self, grid, blocked_cell: Tuple[int, int]) -> bool:
         return (
