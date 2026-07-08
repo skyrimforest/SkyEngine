@@ -237,6 +237,8 @@ class SimulationManager:
         self._thread = None
         self._stop_event = threading.Event()
         self._pause_event = threading.Event()
+        self._env_lock = threading.RLock()
+        self._run_generation = 0
 
         # L1: 订阅者集合（每个 SSE 连接一个 bounded threading.Queue）
         self._state_subs: set[thread_queue.Queue] = set()
@@ -396,6 +398,7 @@ class SimulationManager:
 
     def create(self, config: dict):
         print(f"[sim_server] 创建环境: {config}")
+        self._stop_internal()
 
         factory_config = config.get("config", {})
         fjsp_algo = config.get("fjsp_algorithm", "pso")
@@ -404,8 +407,9 @@ class SimulationManager:
 
         # 用 use_io.py 同款逻辑解析配置 → 创建环境
         # 传入 mapf_algo 让 create_env_from_config 选择正确的 observation_type
-        self.env = create_env_from_config(factory_config, mapf_algorithm=mapf_algo)
-        self.obs, info = self.env.reset()
+        with self._env_lock:
+            self.env = create_env_from_config(factory_config, mapf_algorithm=mapf_algo)
+            self.obs, info = self.env.reset()
 
         # Coordinator: 固定用 HTTP 求解器，连接算法容器
         # 算法容器在同一 Docker 网络，用容器名 DNS 通信
@@ -450,7 +454,8 @@ class SimulationManager:
         self._episode_status = "running"
         self._stop_event.clear()
         self._pause_event.set()
-        self._thread = threading.Thread(target=self._run_loop, daemon=True)
+        generation = self._run_generation
+        self._thread = threading.Thread(target=self._run_loop, args=(generation,), daemon=True)
         self._thread.start()
         print("[sim_server] 仿真启动")
 
@@ -462,14 +467,15 @@ class SimulationManager:
     def reset(self):
         self._stop_internal()
         if self.env:
-            self.obs, info = self.env.reset()
-            self.step = 0
-            self._episode_status = "idle"
-            self._latest_frame = None
-            self._latest_metrics = None
-            self._episode_summary = None
-            self._heatmaps = None
-            self._diff.reset()
+            with self._env_lock:
+                self.obs, info = self.env.reset()
+                self.step = 0
+                self._episode_status = "idle"
+                self._latest_frame = None
+                self._latest_metrics = None
+                self._episode_summary = None
+                self._heatmaps = None
+                self._diff.reset()
         print("[sim_server] 环境已重置")
 
     def stop(self):
@@ -478,6 +484,7 @@ class SimulationManager:
         print("[sim_server] 仿真停止")
 
     def _stop_internal(self):
+        self._run_generation += 1
         self._stop_event.set()
         self._pause_event.set()
         if self._thread:
@@ -626,12 +633,12 @@ class SimulationManager:
         except Exception as e:
             print(f"[sim_server] [{tag}] dump 失败: {e}", flush=True)
 
-    def _run_loop(self):
+    def _run_loop(self, generation: int):
         import time
         try:
             while not self._stop_event.is_set():
                 self._pause_event.wait()
-                if self._stop_event.is_set():
+                if self._stop_event.is_set() or generation != self._run_generation:
                     break
 
                 # ---- 诊断: decide 耗时 + 之前 AGV 状态 ----
@@ -639,6 +646,8 @@ class SimulationManager:
                 t0 = time.time()
                 print(f"[sim_server] step={self.step} 开始 decide...", flush=True)
                 actions = self.coordinator.decide(self.obs)
+                if self._stop_event.is_set() or generation != self._run_generation:
+                    break
                 t_decide = time.time() - t0
                 # 提取关键 actions 字段避免日志过长
                 aa = actions.get("agent_actions", []) if isinstance(actions, dict) else []
@@ -652,13 +661,18 @@ class SimulationManager:
 
                 # ---- 诊断: env.step 耗时 ----
                 t1 = time.time()
-                self.obs, rewards, terminations, truncations, infos = self.env.step(actions)
-                t_step = time.time() - t1
-                self.step += 1
-                print(f"[sim_server] step={self.step} env.step 完成 ({t_step:.2f}s)", flush=True)
+                with self._env_lock:
+                    if self._stop_event.is_set() or generation != self._run_generation:
+                        break
+                    self.obs, rewards, terminations, truncations, infos = self.env.step(actions)
+                    if self._stop_event.is_set() or generation != self._run_generation:
+                        break
+                    t_step = time.time() - t1
+                    self.step += 1
+                    print(f"[sim_server] step={self.step} env.step 完成 ({t_step:.2f}s)", flush=True)
 
-                frame = self._build_frame()
-                self._latest_frame = frame
+                    frame = self._build_frame()
+                    self._latest_frame = frame
                 print(f"[sim_server] step={self.step} frame 已生成, "
                       f"AGV数={len(frame['grid_state']['positions_xy'])}, "
                       f"机器数={len(frame['machines'])}, "
@@ -737,8 +751,9 @@ class SimulationManager:
             with self._subs_lock:
                 self._broadcast(self._state_subs, err_event)
         finally:
-            self.running = False
-            self._thread = None
+            if generation == self._run_generation:
+                self.running = False
+                self._thread = None
 
 
 manager = SimulationManager()
