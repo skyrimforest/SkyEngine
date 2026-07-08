@@ -624,7 +624,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
         if target_machine is None:
             if self.debug_mode:
-                print(f"[WARNING] Agent {agent_idx} arrived at {pos} but no machine found.")
+                print(
+                    f"[WARNING] Agent {agent_idx} arrived at "
+                    f"{transfer.destination} but no machine found."
+                )
             return
 
         # Metrics 记录
