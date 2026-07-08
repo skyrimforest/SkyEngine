@@ -358,6 +358,107 @@ class ExceptionInjector:
         metrics["event_count_total"] = len(self._all_events)
         return metrics
 
+    def inject_manual(self, penv, step: int, event: Dict[str, Any]) -> Dict[str, Any]:
+        """Inject one operator-requested Exception now or schedule it for a later step."""
+        self._ensure_state(penv)
+        self.enabled = True
+        manual_event = deepcopy(event or {})
+        target_step = int(manual_event.get("start_step", manual_event.get("step", step)))
+        manual_event["step"] = target_step
+
+        if target_step > int(step):
+            self._schedule.append(manual_event)
+            self._schedule = sorted(self._schedule, key=lambda item: int(item.get("step", 0)))
+            return {
+                "status": "scheduled",
+                "step": target_step,
+                "type": manual_event.get("type"),
+            }
+
+        self._step_events = []
+        before_count = len(self._all_events)
+        self._apply_event(penv, int(step), manual_event)
+        self._publish_state(penv)
+        if len(self._all_events) == before_count:
+            return {
+                "status": "ignored",
+                "step": int(step),
+                "type": manual_event.get("type"),
+                "message": "Exception did not apply, target may be invalid or already affected.",
+            }
+        return {
+            "status": "ok",
+            "step": int(step),
+            "type": manual_event.get("type"),
+            "events": self.get_step_events(),
+        }
+
+    def clear_manual(self, penv, step: int, target: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Clear active operator-visible Exception effects."""
+        self._ensure_state(penv)
+        self.enabled = True
+        target = target or {}
+        target_type = target.get("type")
+        cleared = []
+        self._step_events = []
+
+        def should_clear_machine(machine_id: int) -> bool:
+            return target_type in (None, "machine_breakdown") and (
+                target.get("machine_id") is None or int(target.get("machine_id")) == int(machine_id)
+            )
+
+        def should_clear_agv(agv_id: int) -> bool:
+            return target_type in (None, "agv_breakdown") and (
+                target.get("agv_id") is None or int(target.get("agv_id")) == int(agv_id)
+            )
+
+        def should_clear_cell(cell: Tuple[int, int]) -> bool:
+            if target_type not in (None, "temporary_obstacle"):
+                return False
+            if target.get("cell") is None:
+                return True
+            raw = target.get("cell")
+            return tuple(int(v) for v in raw[:2]) == tuple(cell)
+
+        for machine in getattr(penv, "machines", []) or []:
+            if getattr(machine, "status", "OK") == "DOWN" and should_clear_machine(machine.id):
+                machine.status = "OK"
+                machine.repair_remaining = 0
+                machine.down_reason = None
+                penv.machine_epoch += 1
+                self._metrics["machine_recovery_count"] += 1
+                self._record(penv, step, "machine_recovery", {"machine_id": machine.id}, level="info")
+                cleared.append({"type": "machine_breakdown", "machine_id": machine.id})
+
+        for idx, status in enumerate(getattr(penv, "agv_status", []) or []):
+            if status == "DOWN" and should_clear_agv(idx):
+                penv.agv_status[idx] = "OK"
+                penv.agv_repair_remaining[idx] = 0
+                penv.agv_down_reason[idx] = None
+                penv.agv_epoch += 1
+                self._metrics["agv_recovery_count"] += 1
+                self._record(penv, step, "agv_recovery", {"agv_id": idx}, level="info")
+                cleared.append({"type": "agv_breakdown", "agv_id": idx})
+
+        for cell in list(self._active_obstacles):
+            if not should_clear_cell(cell):
+                continue
+            state = self._active_obstacles[cell]
+            penv.grid.obstacles[cell] = int(state.get("original", 0))
+            del self._active_obstacles[cell]
+            penv.map_epoch += 1
+            self._metrics["obstacle_clear_count"] += 1
+            self._record(penv, step, "obstacle_clear", {"cell": list(cell)}, level="info")
+            cleared.append({"type": "temporary_obstacle", "cell": list(cell)})
+
+        self._publish_state(penv)
+        return {
+            "status": "ok",
+            "step": int(step),
+            "cleared": cleared,
+            "events": self.get_step_events(),
+        }
+
     def get_epochs(self, penv=None) -> Dict[str, int]:
         source = penv
         return {

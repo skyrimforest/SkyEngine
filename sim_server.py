@@ -355,6 +355,15 @@ class SimulationManager:
         x, y = pos
         return [int(x) - obs_radius, int(y) - obs_radius]
 
+    def _to_internal_xy(self, pos):
+        """UI/config use map-local xy; Pogema stores coordinates with an obs_radius border."""
+        if self.env is None:
+            return list(pos)
+        pogema = self.env.pogema_env
+        obs_radius = getattr(pogema.grid_config, "obs_radius", 0) or 0
+        x, y = pos
+        return [int(x) + obs_radius, int(y) + obs_radius]
+
     def _public_exception_payload(self, etype: str, payload: dict) -> dict:
         public_payload = deepcopy(payload or {})
         if etype in {"temporary_obstacle", "obstacle_clear"}:
@@ -395,6 +404,66 @@ class SimulationManager:
                 payload=payload,
             )
             self._broadcast(self._events_subs, ("event", envelope))
+
+    def _normalize_manual_exception_event(self, event: dict) -> dict:
+        normalized = deepcopy(event or {})
+        if normalized.get("type") == "temporary_obstacle" and normalized.get("cell") is not None:
+            cell = normalized.get("cell")
+            if isinstance(cell, (list, tuple)) and len(cell) >= 2:
+                normalized["cell"] = self._to_internal_xy(cell)
+        return normalized
+
+    def _normalize_manual_exception_target(self, target: dict | None) -> dict:
+        normalized = deepcopy(target or {})
+        if normalized.get("type") == "temporary_obstacle" and normalized.get("cell") is not None:
+            cell = normalized.get("cell")
+            if isinstance(cell, (list, tuple)) and len(cell) >= 2:
+                normalized["cell"] = self._to_internal_xy(cell)
+        return normalized
+
+    def _broadcast_current_frame(self):
+        if self.env is None:
+            return
+        frame = self._build_frame()
+        self._latest_frame = frame
+        with self._subs_lock:
+            self._broadcast(self._state_subs, ("state", {"status": self._episode_status, "frame": frame}))
+
+    def inject_exception(self, event: dict) -> dict:
+        if self.env is None:
+            return {"status": "error", "message": "No simulation environment"}
+        normalized = self._normalize_manual_exception_event(event)
+        with self._env_lock:
+            injector = getattr(self.env, "exception_injector", None)
+            if injector is None:
+                return {"status": "error", "message": "ExceptionInjector is unavailable"}
+            result = injector.inject_manual(self.env.pogema_env, self.step, normalized)
+            raw_events = list(result.get("events", []))
+            public_events = [self._public_exception_event(e) for e in raw_events]
+            result["events"] = public_events
+            if result.get("status") == "ok":
+                self._broadcast_current_frame()
+        if result.get("status") == "ok":
+            self._emit_exception_events(raw_events, step=self.step)
+        return result
+
+    def clear_exceptions(self, target: dict | None = None) -> dict:
+        if self.env is None:
+            return {"status": "error", "message": "No simulation environment"}
+        normalized_target = self._normalize_manual_exception_target(target)
+        with self._env_lock:
+            injector = getattr(self.env, "exception_injector", None)
+            if injector is None:
+                return {"status": "error", "message": "ExceptionInjector is unavailable"}
+            result = injector.clear_manual(self.env.pogema_env, self.step, normalized_target)
+            raw_events = list(result.get("events", []))
+            public_events = [self._public_exception_event(e) for e in raw_events]
+            result["events"] = public_events
+            if result.get("cleared"):
+                self._broadcast_current_frame()
+        if result.get("events"):
+            self._emit_exception_events(raw_events, step=self.step)
+        return result
 
     def create(self, config: dict):
         print(f"[sim_server] 创建环境: {config}")
@@ -789,6 +858,16 @@ async def reset():
 async def stop():
     manager.stop()
     return {"status": "ok"}
+
+
+@app.post("/sim/exception/inject")
+async def inject_exception(body: dict):
+    return manager.inject_exception(body)
+
+
+@app.post("/sim/exception/clear")
+async def clear_exceptions(body: dict | None = None):
+    return manager.clear_exceptions(body or {})
 
 
 @app.get("/sim/state")
