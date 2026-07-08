@@ -252,6 +252,7 @@ class SimulationManager:
         self._episode_summary: dict | None = None
         self._heatmaps: dict | None = None
         self._episode_status: str = "idle"  # idle | running | stopped
+        self._event_history: list[dict] = []
 
         # events diff 调度器（升级后：Rule 注册表 + 信封归一化，见 sky_executor/utils/diff.py）
         self._diff = DiffEmitter(self._on_diff_event)
@@ -274,10 +275,12 @@ class SimulationManager:
 
         kind: "state" | "metrics" | "events"
         """
-        q = thread_queue.Queue(maxsize=200)
+        q = thread_queue.Queue(maxsize=10000 if kind == "events" else 200)
         with self._subs_lock:
             if kind == "events":
                 self._events_subs.add(q)
+                for envelope in self._event_history:
+                    q.put_nowait(("event", deepcopy(envelope)))
                 # 开场事件（晚连接者也能看到）—— 走 canonical 信封
                 q.put_nowait(("event", make_envelope(
                     self.step, f"T+{self.step}s",
@@ -318,9 +321,12 @@ class SimulationManager:
     def _on_diff_event(self, envelope: dict):
         """DiffEmitter 的 emit 回调：把 canonical 信封包成 SSE 事件元组广播。
         envelope 来自 sky_executor/utils/diff.py 的 make_envelope。"""
-        if not self._events_subs:
-            return
-        self._broadcast(self._events_subs, ("event", envelope))
+        self._record_stream_event(envelope)
+
+    def _record_stream_event(self, envelope: dict):
+        self._event_history.append(deepcopy(envelope))
+        if self._events_subs:
+            self._broadcast(self._events_subs, ("event", envelope))
 
     @staticmethod
     def _parse_max_steps(factory_config: dict) -> int | None:
@@ -404,7 +410,7 @@ class SimulationManager:
 
     def _emit_exception_events(self, events: list[dict], step: int):
         """Emit ExceptionInjector records through the same canonical event stream."""
-        if not events or not self._events_subs:
+        if not events:
             return
         for raw_event in events:
             event = self._public_exception_event(raw_event)
@@ -420,7 +426,7 @@ class SimulationManager:
                 level=event.get("level"),
                 payload=payload,
             )
-            self._broadcast(self._events_subs, ("event", envelope))
+            self._record_stream_event(envelope)
 
     def _normalize_manual_exception_event(self, event: dict) -> dict:
         normalized = deepcopy(event or {})
@@ -523,6 +529,7 @@ class SimulationManager:
         self._latest_metrics = None
         self._episode_summary = None
         self._heatmaps = None
+        self._event_history = []
         self._diff.reset()
 
         max_steps_label = self.max_steps if self.max_steps is not None else "unlimited"
@@ -564,6 +571,7 @@ class SimulationManager:
                 self._latest_metrics = None
                 self._episode_summary = None
                 self._heatmaps = None
+                self._event_history = []
                 self._diff.reset()
         print("[sim_server] 环境已重置")
 
