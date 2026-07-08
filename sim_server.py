@@ -407,6 +407,8 @@ class SimulationManager:
 
     def _normalize_manual_exception_event(self, event: dict) -> dict:
         normalized = deepcopy(event or {})
+        if "delay_steps" in normalized:
+            normalized["start_step"] = int(self.step) + max(0, int(normalized.get("delay_steps") or 0))
         if normalized.get("type") == "temporary_obstacle" and normalized.get("cell") is not None:
             cell = normalized.get("cell")
             if isinstance(cell, (list, tuple)) and len(cell) >= 2:
