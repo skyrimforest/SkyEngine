@@ -89,6 +89,19 @@ def normalize_exception_config_for_env(exception_config: dict | None, obs_radius
     return normalized
 
 
+def extract_processing_time_config(op: dict) -> dict | None:
+    """Return operation-level processing time config, if present."""
+    for key in (
+        "processing_time_config",
+        "processing_time_distribution",
+        "processing_time_distributions",
+    ):
+        value = op.get(key)
+        if isinstance(value, dict):
+            return deepcopy(value)
+    return None
+
+
 def create_env_from_config(config: dict, mapf_algorithm: str = "astar") -> GridFactoryEnv:
     """
     从 JSON 配置创建 GridFactoryEnv
@@ -177,7 +190,8 @@ def create_env_from_config(config: dict, mapf_algorithm: str = "astar") -> GridF
                 options_with_time.append((int(machine_id), float(proc_time)))
                 all_durations.append(float(proc_time))
             # custom_time strategy 期望 op_info[0] = List[Tuple[machine_id, proc_time]]
-            job_ops.append((options_with_time, options_with_time[0][1]))
+            # 第三个元素为可选工序级 processing_time_config。
+            job_ops.append((options_with_time, options_with_time[0][1], extract_processing_time_config(op)))
         custom_jobs.append(job_ops)
 
     job_cfg = JobConfig(
@@ -207,6 +221,7 @@ def create_env_from_config(config: dict, mapf_algorithm: str = "astar") -> GridF
         job_config=job_cfg,
         random_target=False,
         exception_config=exception_config,
+        processing_time_config=config.get("processing_time_config"),
     )
 
 
@@ -626,6 +641,9 @@ class SimulationManager:
                     "total_in_job": total_in_job,
                     "step_done": step_done,
                     "proc_time": proc_time,
+                    "nominal_proc_time": getattr(op, "nominal_proc_time", None),
+                    "sampled_proc_time": getattr(op, "sampled_proc_time", None),
+                    "processing_time_distribution": getattr(op, "processing_time_distribution", None),
                 }
                 status = "WORKING"
             else:
@@ -660,6 +678,9 @@ class SimulationManager:
                     "op_id": op.op_id,
                     "status": op.status,
                     "proc_time": op.proc_time,
+                    "nominal_proc_time": getattr(op, "nominal_proc_time", None),
+                    "sampled_proc_time": getattr(op, "sampled_proc_time", None),
+                    "processing_time_distribution": getattr(op, "processing_time_distribution", None),
                     "assigned_machine": op.assigned_machine,
                     "arrive_machine_at": op.arrive_machine_at,
                     "start_process_at": op.start_process_at,

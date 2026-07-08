@@ -24,7 +24,11 @@ class Operation:
     machine_options_with_time: List[Tuple[int, int]] = (
         None  # (machine_id,proc_time)列表
     )
-    proc_time: float = 0.0  # 处理时间
+    proc_time: float = 0.0  # 实际处理时间；启用波动时在工序开始加工时采样
+    nominal_proc_time: Optional[float] = None  # 配置/调度层看到的名义加工时间
+    sampled_proc_time: Optional[float] = None  # 本次执行采样得到的加工时间
+    processing_time_config: Optional[dict] = None  # 工序级加工时间分布配置
+    processing_time_distribution: Optional[dict] = None  # 实际使用的分布描述
     release: float = 0.0  # 发布时间
     due: Optional[float] = None  # 交期
     # ----------- 调度决策相关属性 -----------

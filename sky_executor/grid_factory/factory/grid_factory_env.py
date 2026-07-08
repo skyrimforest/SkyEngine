@@ -54,6 +54,7 @@ class GridFactoryEnv(ParallelEnv):
         random_target=False,
         metrics_mode: str = 'rl',
         exception_config: Optional[dict] = None,
+        processing_time_config: Optional[dict] = None,
     ):
         """
         初始化网格工厂环境
@@ -76,6 +77,7 @@ class GridFactoryEnv(ParallelEnv):
 
         # 任务组件
         self.job_config = job_config or self._create_default_job_config()
+        self.processing_time_config = processing_time_config
 
         # 动画保存路径
         self.initialize_pogema_env(random_target)
@@ -143,7 +145,9 @@ class GridFactoryEnv(ParallelEnv):
         """初始化Pogema环境"""
         # 创建Pogema环境
         self.pogema_env = PogemaLifeLongWithAssign(
-            grid_config=self.grid_config, random_target=random_target
+            grid_config=self.grid_config,
+            random_target=random_target,
+            processing_time_config=self.processing_time_config,
         )
         # 添加包装器
         self.pogema_env = AnimationMonitor(self.pogema_env)

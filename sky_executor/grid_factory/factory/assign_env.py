@@ -8,6 +8,7 @@ from sky_executor.grid_factory.factory.Utils.structure import (
     AGV,
     Operation,
 )
+from sky_executor.grid_factory.factory.Utils.processing_time import ProcessingTimeSampler
 import pickle, json
 
 
@@ -18,6 +19,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         random_target=False,
         padding_init_request=True,
         debug_mode=False,
+        processing_time_config: Optional[dict] = None,
     ):
         if grid_config is None:
             grid_config = GridConfig(num_agents=2)
@@ -27,6 +29,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.env_timeline = 0
         self.random_target = random_target
         self.padding_init_request = padding_init_request
+        self.processing_time_sampler = ProcessingTimeSampler.from_config(processing_time_config)
 
         # machine机器相关信息
         self.machines: List[Machine] = []
@@ -189,6 +192,24 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.jobs = jobs if jobs else []
         self.pending_transfers.clear()
         self.active_transfers.clear()
+        self.transfers_to_assign.clear()
+        self.buffered_tasks.clear()
+        self.processing_time_sampler.reset()
+        for job in self.jobs:
+            job.completion_time = -1.0
+            for op in job.ops:
+                nominal = op.nominal_proc_time if op.nominal_proc_time is not None else op.proc_time
+                op.proc_time = nominal
+                op.sampled_proc_time = None
+                op.processing_time_distribution = None
+                op.assigned_machine = None
+                op.assigned_robot = None
+                op.assigned_node = None
+                op.status = "PENDING"
+                op.arrive_machine_at = -1
+                op.start_process_at = -1
+                op.finish_process_at = -1
+                op.wait_for_machine_time = 0.0
         self.hash_operations = self.create_hash_operations()
         self.event_epoch = 0
         self.map_epoch = 0
@@ -234,6 +255,19 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
             # [Metrics] 记录开始时间
             if self.machine_process_time[m.id] == 0:
+                nominal = (
+                    real_op.nominal_proc_time
+                    if real_op.nominal_proc_time is not None
+                    else real_op.proc_time
+                )
+                sampled, distribution = self.processing_time_sampler.sample_for_operation(
+                    real_op,
+                    m.id,
+                    nominal,
+                )
+                real_op.proc_time = sampled
+                real_op.sampled_proc_time = sampled
+                real_op.processing_time_distribution = distribution
                 real_op.start_process_at = self.env_timeline
                 real_op.status = "PROCESSING"
 
@@ -641,7 +675,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         if real_op.machine_options_with_time:
             for mid, pt in real_op.machine_options_with_time:
                 if mid == target_machine.id:
+                    real_op.nominal_proc_time = pt
                     real_op.proc_time = pt
+                    real_op.sampled_proc_time = None
+                    real_op.processing_time_distribution = None
                     break
         # 如果 machine_options_with_time 为空，保持原 proc_time 不变
 
