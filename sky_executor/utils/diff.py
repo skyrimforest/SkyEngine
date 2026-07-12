@@ -87,6 +87,7 @@ TYPE_REGISTRY = {
     "transfer_completed":  (CATEGORY_TRANSFER,   LEVEL_SUCCESS),
     # job
     "job_completed":       (CATEGORY_JOB,        LEVEL_SUCCESS),
+    "job_inserted":        (CATEGORY_JOB,        LEVEL_INFO),
     # agv
     "agv_state":           (CATEGORY_AGV,        LEVEL_INFO),
     # risk（唯一阈值类）
@@ -110,6 +111,7 @@ MSG = {
     "transfer_completed": "AGV 完成 Task{task_id}",
     # job
     "job_completed":      "Job{job_id} 全部 Op 完成",
+    "job_inserted":       "Job{job_id} 已加入排程（共 {op_count} 道工序）",
     # agv
     "agv_active":         "AGV-{i} 开始执行任务",
     "agv_idle":           "AGV-{i} 进入空闲",
@@ -131,6 +133,7 @@ TITLE = {
     "transfer_started":   "开始搬运",
     "transfer_completed": "搬运完成",
     "job_completed":      "Job 完成",
+    "job_inserted":       "插单到达",
     "agv_state":          "AGV 状态切换",
     "deadline_risk":      "交期预警",
     "sim_started":        "仿真启动",
@@ -271,6 +274,24 @@ def job_completion_rule(prev, cur, ctx):
                                "op_count": prog.get("total")}}
 
 
+# ---- R4.5 job 列表 diff：插单到达（与 R4 job_completion 对称，纯跃迁）----
+def job_inserted_rule(prev, cur, ctx):
+    """prev.jobs.id_set ≠ cur.jobs.id_set → 新 job_id 出现即 yield。
+    与 sim_server._drain_pending_inserts 配合：每步排空后下一帧的 diff 会触发此规则。"""
+    prev_ids = {j.get("job_id") for j in prev.get("jobs", [])}
+    for j in cur.get("jobs", []):
+        jid = j.get("job_id")
+        if jid not in prev_ids:
+            prog = j.get("progress", {}) or {}
+            yield {"etype": "job_inserted",
+                   "title": TITLE["job_inserted"],
+                   "message": MSG["job_inserted"].format(
+                       job_id=jid, op_count=prog.get("total", 0)),
+                   "payload": {"job_id": jid,
+                               "due": j.get("due"),
+                               "op_count": prog.get("total")}}
+
+
 # ---- R5 AGV 活动状态跃迁（新增）----
 def agv_state_rule(prev, cur, ctx):
     prev_active = prev.get("grid_state", {}).get("is_active", [])
@@ -350,6 +371,7 @@ def default_rules(enable_deadline_risk=True, risk_alpha=DEFAULT_RISK_ALPHA):
         transfer_rule,
         op_finish_rule,
         job_completion_rule,
+        job_inserted_rule,
         agv_state_rule,
     ]
     if enable_deadline_risk:
@@ -459,7 +481,8 @@ __all__ = [
     "make_envelope",
     # 规则
     "machine_op_rule", "transfer_rule", "op_finish_rule",
-    "job_completion_rule", "agv_state_rule", "DeadlineRiskRule",
+    "job_completion_rule", "job_inserted_rule", "agv_state_rule",
+    "DeadlineRiskRule",
     "default_rules",
     # 调度
     "DiffEmitter",

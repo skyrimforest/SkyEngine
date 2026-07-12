@@ -30,7 +30,10 @@ services:
     image: ${SKYENGINE_IMAGE:-skyengine:latest}
     working_dir: /app
     ports:
-      - "8080:8080" # 唯一对外暴露的端口
+      # 批处理 engine 暴露到宿主机 8081（容器内仍是 8080）
+      # 避免与 docker-compose-online.yaml 的 online engine（8080）端口冲突，
+      # 允许 online 与 batch 同时运行；容器内通信仍走 ENGINE_URL=http://engine:8080
+      - "8081:8080" # 批处理 engine 对外端口
     volumes:
       - ${DATA_DIR:-./dataset}:/dataset:ro # 数据集挂载 (fjsp/ + mapf/)
       - ./run.py:/app/run.py:ro # 运行脚本挂载
@@ -48,7 +51,7 @@ services:
       # --- 数据集 ---
       DATA_DIR: "/dataset"
       FJSP_INSTANCE: "J10P5M6.json"
-      MAPF_INSTANCE: "medium-mazes-seed-0000@10-medium-mazes-part1.yaml"
+      MAPF_INSTANCE: "medium-mazes-seed-0000@medium_maps.yaml"
 
       # --- 场景参数 ---
       NUM_MACHINES: 5

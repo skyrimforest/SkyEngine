@@ -17,15 +17,20 @@ SkyEngine 仿真控制服务 (sim_server.py)
 """
 
 import json
+import os
+import time
+import uuid
 import threading
 import asyncio
 import queue as thread_queue
+import collections
+from datetime import datetime
 
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 from pogema import GridConfig
 
-from sky_executor.grid_factory.factory.Utils.structure import MachineConfig, JobConfig
+from sky_executor.grid_factory.factory.Utils.structure import MachineConfig, JobConfig, Job, Operation
 from sky_executor.grid_factory.factory.grid_factory_env import GridFactoryEnv
 from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import Coordinator
 from sky_executor.utils.diff import DiffEmitter, make_envelope
@@ -185,6 +190,173 @@ def create_env_from_config(config: dict, mapf_algorithm: str = "astar") -> GridF
     )
 
 
+# ==================== 插单：spec v2 FJSP 格式（见 explore/0704插单spec重构.md）====================
+#
+# v2 直接吃 FJSP 实例文件格式（dataset/fjsp/*.json 风格）：
+#   { "machines": N, "jobs": [ [ [{machine, processing}, ...], ... ], ... ] }
+#        3 层数组嵌套：job → op → 候选机器
+#
+# v1（旧 ops/release/due 单 job spec）走 _v1_to_v2 转 v2，保留 6 个月过渡。
+# 主入口：POST /sim/insert_jobs（复数）。POST /sim/insert_job（单数）作 alias。
+
+def _parse_insert_body(body) -> tuple[list, dict, int | None]:
+    """自识别 body 形状，统一输出 (jobs_data, extensions, machines_count)。
+    jobs_data = FJSP jobs 数组；extensions = {release_offsets, due_times, priorities}（可为空 dict）；
+    machines_count = 顶层 machines 字段（无则 None，跳过机器数校验）。
+    失败抛 ValueError（HTTP handler 捕获后回 400 整批拒绝）。"""
+    if not isinstance(body, dict):
+        raise ValueError("body 必须是对象")
+    if "jobs" not in body:
+        raise ValueError("body 必须含 jobs 字段（FJSP 实例格式）")
+    jobs_data = body["jobs"]
+    if not isinstance(jobs_data, list) or len(jobs_data) == 0:
+        raise ValueError("jobs 必须是非空数组")
+    extensions = body.get("extensions") or {}
+    if not isinstance(extensions, dict):
+        raise ValueError("extensions 必须是对象")
+    machines_count = body.get("machines")
+    if machines_count is not None and not isinstance(machines_count, int):
+        raise ValueError("machines 必须是 int 或省略")
+    return jobs_data, extensions, machines_count
+
+
+def _validate_fjsp_instance(jobs_data: list, extensions: dict,
+                            num_machines: int) -> tuple[list, list]:
+    """逐 job 校验，返回 (valid_job_specs, rejected)。
+    valid_job_specs[i] = (candidates_per_op, release, due, priority)
+    rejected = [{"index": int, "message": str}, ...]
+    单 job 失败不阻塞其他（partial 语义）。
+    extensions 长度不一致抛 ValueError（整批拒绝）。"""
+    for ext_key in ("release_offsets", "due_times", "priorities"):
+        if ext_key in extensions and len(extensions[ext_key]) != len(jobs_data):
+            raise ValueError(
+                f"extensions.{ext_key} 长度({len(extensions[ext_key])}) "
+                f"必须与 jobs 长度({len(jobs_data)})一致"
+            )
+
+    valid = []
+    rejected = []
+    default_releases = [0.0] * len(jobs_data)
+    default_dues = [None] * len(jobs_data)
+    default_priorities = [3] * len(jobs_data)
+    releases = extensions.get("release_offsets", default_releases)
+    dues = extensions.get("due_times", default_dues)
+    priorities = extensions.get("priorities", default_priorities)
+
+    for i, job_spec in enumerate(jobs_data):
+        try:
+            if not isinstance(job_spec, list) or len(job_spec) == 0:
+                raise ValueError("job 必须是非空 ops 数组")
+            candidates_per_op = []
+            for j, op_spec in enumerate(job_spec):
+                if not isinstance(op_spec, list) or len(op_spec) == 0:
+                    raise ValueError(f"op[{j}] 必须是非空候选列表")
+                for k, cand in enumerate(op_spec):
+                    if not isinstance(cand, dict):
+                        raise ValueError(f"op[{j}][{k}] 必须是 {{machine, processing}} 对象")
+                    mid = cand.get("machine")
+                    proc = cand.get("processing")
+                    if not isinstance(mid, int) or isinstance(mid, bool) or mid < 0 or mid >= num_machines:
+                        raise ValueError(
+                            f"op[{j}][{k}].machine={mid} 越界（机器数={num_machines}）"
+                        )
+                    if not isinstance(proc, (int, float)) or isinstance(proc, bool) or proc <= 0:
+                        raise ValueError(f"op[{j}][{k}].processing 必须 > 0")
+                candidates_per_op.append(op_spec)
+
+            priority = priorities[i]
+            if not isinstance(priority, int) or priority < 1 or priority > 5:
+                raise ValueError(f"priorities[{i}]={priority} 必须在 1-5")
+
+            valid.append((candidates_per_op, releases[i], dues[i], priority))
+        except ValueError as e:
+            rejected.append({"index": i, "message": str(e)})
+
+    return valid, rejected
+
+
+def _trim_machine_candidates(jobs_data: list, num_machines: int) -> list:
+    """剔除每个 op 候选列表里 machine index >= num_machines 的候选。
+    op 候选清空后保留为空 list，由 _validate_fjsp_instance 拒绝（partial）。"""
+    trimmed = []
+    for job in jobs_data:
+        if not isinstance(job, list):
+            trimmed.append(job)
+            continue
+        new_job = []
+        for op in job:
+            if not isinstance(op, list):
+                new_job.append(op)
+                continue
+            new_op = [
+                c for c in op
+                if isinstance(c, dict)
+                and isinstance(c.get("machine"), int)
+                and not isinstance(c.get("machine"), bool)
+                and 0 <= c["machine"] < num_machines
+            ]
+            new_job.append(new_op)
+        trimmed.append(new_job)
+    return trimmed
+
+
+def _fjsp_to_job(candidates_per_op: list, job_id: int,
+                 release: float = 0.0, due=None) -> Job:
+    """单个 FJSP job（candidates_per_op = list of op 候选列表）→ Job + Operation[]。
+    与 generate_jobs(strategy="custom_time") 同构。"""
+    ops = []
+    for op_id, candidates in enumerate(candidates_per_op):
+        machine_options = [c["machine"] for c in candidates]
+        machine_options_with_time = [(c["machine"], c["processing"]) for c in candidates]
+        proc_time = candidates[0]["processing"]  # 占位：实际由 job_solver 决定
+        op = Operation(
+            job_id=job_id,
+            op_id=op_id,
+            machine_options=machine_options,
+            machine_options_with_time=machine_options_with_time,
+            proc_time=proc_time,
+            release=release,
+            due=due,
+        )
+        ops.append(op)
+    return Job(job_id=job_id, ops=ops, release=release, due=due)
+
+
+def _v1_to_v2(spec: dict) -> dict:
+    """v1 spec（ops/release/due 单 job）→ v2 body（{jobs: [single]}）。
+    alias 端点 /sim/insert_job 用此转换后走主逻辑。"""
+    if not isinstance(spec, dict):
+        raise ValueError("v1 spec 必须是对象")
+    ops = spec.get("ops")
+    if not isinstance(ops, list) or len(ops) == 0:
+        raise ValueError("v1 spec.ops 必须是非空数组")
+
+    fjsp_job = []
+    for op_spec in ops:
+        if not isinstance(op_spec, dict):
+            raise ValueError("v1 spec.ops[*] 必须是对象")
+        mowt = op_spec.get("machine_options_with_time")
+        if mowt is not None:
+            candidates = [{"machine": m[0], "processing": m[1]} for m in mowt]
+        else:
+            mid = op_spec.get("machine_id")
+            dur = op_spec.get("duration")
+            if not isinstance(mid, int) or not isinstance(dur, (int, float)):
+                raise ValueError("v1 spec.ops[*] 需要 {machine_id, duration} 或 machine_options_with_time")
+            candidates = [{"machine": mid, "processing": dur}]
+        fjsp_job.append(candidates)
+
+    body = {"jobs": [fjsp_job]}
+    extensions = {}
+    if "release" in spec:
+        extensions["release_offsets"] = [spec["release"]]
+    if "due" in spec and spec["due"] is not None:
+        extensions["due_times"] = [spec["due"]]
+    if extensions:
+        body["extensions"] = extensions
+    return body
+
+
 # ==================== 仿真管理器 ====================
 
 class SimulationManager:
@@ -228,6 +400,19 @@ class SimulationManager:
 
         # events diff 调度器（升级后：Rule 注册表 + 信封归一化，见 sky_executor/utils/diff.py）
         self._diff = DiffEmitter(self._on_diff_event)
+
+        # ---- JSONL 落盘 sink（AnalysisService 离线归档数据源）----
+        # 每个 episode 一个目录：${SKY_LOG_DIR}/<run_id>/{events.jsonl, summary.json}
+        # env SKY_LOG_DIR 由 docker-compose 注入（默认 /app/sky_logs）
+        self._log_dir: str = os.environ.get("SKY_LOG_DIR", "./sky_logs")
+        self._run_id: str | None = None
+        self._run_dir: str | None = None
+        self._events_fp = None  # events.jsonl 文件句柄（append + line-buffered）
+
+        # 插单队列（线程安全）：HTTP handler 入队，_run_loop 每步开头排空
+        # 详见 explore/0704插单能力落地设计.md §3.3
+        self._pending_inserts: collections.deque = collections.deque()
+        self._insert_lock = threading.Lock()
 
     def _broadcast(self, subs: set, event: tuple):
         """向所有订阅者的 queue 投递事件（非阻塞，满了丢最旧）。"""
@@ -288,12 +473,64 @@ class SimulationManager:
             elif kind == "events":
                 self._events_subs.discard(q)
 
+    def _open_run_log(self):
+        """开启新 episode 的 JSONL 日志：生成 run_id + 创建目录 + 打开 events.jsonl 句柄。
+        先关旧句柄（如有），保证一个 episode 一个文件。写盘失败不抛异常，仅打 log。"""
+        self._close_run_log()
+        try:
+            self._run_id = datetime.now().strftime(f"run_%Y%m%d_%H%M%S_{uuid.uuid4().hex[:6]}")
+            self._run_dir = os.path.join(self._log_dir, self._run_id)
+            os.makedirs(self._run_dir, exist_ok=True)
+            # buffering=1 → line-buffered，每行立即刷盘（episode 崩溃也不丢已写事件）
+            self._events_fp = open(os.path.join(self._run_dir, "events.jsonl"), "a", buffering=1)
+            print(f"[sim_server] JSONL sink 开启: {self._run_dir}/events.jsonl")
+        except Exception as e:
+            print(f"[sim_server] JSONL sink 开启失败（不影响 SSE 流）: {e}")
+            self._run_id = None
+            self._run_dir = None
+            self._events_fp = None
+
+    def _write_event_line(self, envelope: dict):
+        """把单条 envelope 追加写入 events.jsonl。写盘异常吞掉，不影响 SSE。"""
+        if self._events_fp is None:
+            return
+        try:
+            self._events_fp.write(json.dumps(envelope, ensure_ascii=False) + "\n")
+        except Exception as e:
+            print(f"[sim_server] events.jsonl 写入失败: {e}")
+
+    def _close_run_log(self, summary: dict | None = None):
+        """关闭当前 episode 的 events.jsonl；若传入 summary，额外写 summary.json。"""
+        if self._events_fp is None:
+            return
+        try:
+            self._events_fp.flush()
+            self._events_fp.close()
+        except Exception as e:
+            print(f"[sim_server] events.jsonl 关闭失败: {e}")
+        finally:
+            self._events_fp = None
+        if summary is not None and self._run_dir is not None:
+            try:
+                with open(os.path.join(self._run_dir, "summary.json"), "w") as f:
+                    json.dump({
+                        "run_id": self._run_id,
+                        "step": self.step,
+                        "finished_at": datetime.now().isoformat(),
+                        "summary": summary,
+                    }, f, ensure_ascii=False, indent=2)
+            except Exception as e:
+                print(f"[sim_server] summary.json 写入失败: {e}")
+
     def _on_diff_event(self, envelope: dict):
         """DiffEmitter 的 emit 回调：把 canonical 信封包成 SSE 事件元组广播。
-        envelope 来自 sky_executor/utils/diff.py 的 make_envelope。"""
-        if not self._events_subs:
-            return
-        self._broadcast(self._events_subs, ("event", envelope))
+        envelope 来自 sky_executor/utils/diff.py 的 make_envelope。
+        同时落盘到 events.jsonl（即使无 SSE 订阅者也写，保证离线归档有数据）。"""
+        # 1) 落盘优先（即使没人订阅也写，保证归档数据源完整）
+        self._write_event_line(envelope)
+        # 2) SSE 广播
+        if self._events_subs:
+            self._broadcast(self._events_subs, ("event", envelope))
 
     def create(self, config: dict):
         print(f"[sim_server] 创建环境: {config}")
@@ -333,6 +570,8 @@ class SimulationManager:
         self._episode_summary = None
         self._heatmaps = None
         self._diff.reset()
+        # 开启新 episode 的 JSONL 日志（生成 run_id + 打开 events.jsonl 句柄）
+        self._open_run_log()
 
         print(f"[sim_server] 环境创建完成, fjsp={fjsp_algo}, mapf={mapf_algo}, assigner={assigner}")
 
@@ -371,11 +610,15 @@ class SimulationManager:
             self._episode_summary = None
             self._heatmaps = None
             self._diff.reset()
+            # 关闭当前 episode 的 events.jsonl（reset 等同 episode 边界，无 summary）
+            self._close_run_log()
         print("[sim_server] 环境已重置")
 
     def stop(self):
         self._stop_internal()
         self._episode_status = "stopped"
+        # 关闭当前 episode 的 events.jsonl（手动 stop 也是 episode 边界）
+        self._close_run_log()
         print("[sim_server] 仿真停止")
 
     def _stop_internal(self):
@@ -505,6 +748,109 @@ class SimulationManager:
         except Exception as e:
             print(f"[sim_server] [{tag}] dump 失败: {e}", flush=True)
 
+    # ==================== 插单：API + drain ====================
+    # 设计见 explore/0704插单能力落地设计.md §3.3
+    # 关键不变量：
+    #   1. job_id = len(pogema_env.jobs) + queue 内已分配数（保持 self.jobs[job_id] 索引一致）
+    #   2. drain 原子更新 jobs + hash_operations（避免半更新态）
+    #   3. drain 在 coordinator.decide 之前，下一步 obs 立即看到新 job
+
+    def insert_jobs(self, body: dict) -> dict:
+        """v2 主入口：解析 + 校验 FJSP body → 批量入队。返回 {status, inserted, rejected}。
+        - 整批顶层校验失败（body shape / extensions 长度）→ 抛 ValueError，handler 回 error
+        - 单 job 校验失败 → 进入 rejected，其他继续入队（status='partial'）
+        - 全部成功 → status='ok'
+        - machines 不匹配自适应：file < env 放行 warning；file > env 剔除越界候选 warning
+        - episode 未启动时同样接受，挂入 _pending_inserts，play 后由 _run_loop 自动 drain
+        线程安全：与 _run_loop 跨线程，_insert_lock 串行化 job_id 分配。"""
+        if self.env is None:
+            raise RuntimeError("环境尚未创建（请先 switch factory）")
+
+        num_machines = len(self.env.pogema_env.machines)
+        jobs_data, extensions, machines_count = _parse_insert_body(body)
+
+        # 机器数自适应：少则放行（多余机器空闲），多则裁剪候选
+        warnings = []
+        if machines_count is not None and machines_count != num_machines:
+            if machines_count > num_machines:
+                warnings.append(
+                    f"文件机器数({machines_count}) > 当前工厂({num_machines})，"
+                    f"已自动剔除 machine ≥ {num_machines} 的候选；某些 op 可能因此被拒绝"
+                )
+                jobs_data = _trim_machine_candidates(jobs_data, num_machines)
+            else:
+                warnings.append(
+                    f"文件机器数({machines_count}) < 当前工厂({num_machines})，"
+                    f"多余机器将保持空闲"
+                )
+
+        valid_specs, rejected = _validate_fjsp_instance(jobs_data, extensions, num_machines)
+
+        inserted = []
+        with self._insert_lock:
+            pending_count = len(self._pending_inserts)
+            current_jobs = len(self.env.pogema_env.jobs)
+            next_id = current_jobs + pending_count
+            for candidates_per_op, release, due, _prio in valid_specs:
+                job = _fjsp_to_job(candidates_per_op, next_id, release=release, due=due)
+                self._pending_inserts.append(job)
+                inserted.append({"job_id": next_id, "ops_count": len(job.ops)})
+                next_id += 1
+
+        status = "ok" if not rejected else "partial"
+        queued = not self.running
+        print(
+            f"[sim_server] 批量插单入队：inserted={len(inserted)}, "
+            f"rejected={len(rejected)}, job_ids={[i['job_id'] for i in inserted]}, "
+            f"running={self.running}",
+            flush=True,
+        )
+        result = {
+            "status": status,
+            "inserted": inserted,
+            "rejected": rejected,
+        }
+        if warnings:
+            result["warnings"] = warnings
+        if queued:
+            result["queued"] = True
+            result["message"] = "episode 未启动，已挂起，play 后自动入队"
+        return result
+
+    def insert_job(self, spec: dict) -> dict:
+        """v1 alias：旧 ops/release/due 单 job spec → 转 v2 → 走主逻辑。
+        保留 6 个月过渡，新代码用 insert_jobs。"""
+        body = _v1_to_v2(spec)
+        return self.insert_jobs(body)
+
+    def _drain_pending_inserts(self):
+        """_run_loop 每步开头调用。把挂起的新 job 原子地接入 pogema_env。
+        - append 到 pogema_env.jobs（episode 因 job_all_done() 自动延寿）
+        - 增量更新 hash_operations（machine_process / _deliver 依赖此字典）
+
+        持锁覆盖整个 append + hash 更新，避免与 insert_job 的 job_id 分配竞争
+        （见 0704 设计风险 #9）。"""
+        if not self._pending_inserts:
+            return
+
+        with self._insert_lock:
+            pending = list(self._pending_inserts)
+            self._pending_inserts.clear()
+            if not pending:
+                return
+
+            pogema = self.env.pogema_env
+            inserted = []
+            for job in pending:
+                pogema.jobs.append(job)
+                # 增量更新 hash_operations（不全量重建，避免性能抖动）
+                for op in job.ops:
+                    pogema.hash_operations[(job.job_id, op.op_id)] = op
+                inserted.append(job.job_id)
+
+        print(f"[sim_server] 插单排空：{inserted}，当前 jobs 总数={len(pogema.jobs)}",
+              flush=True)
+
     def _run_loop(self):
         import time
         try:
@@ -512,6 +858,12 @@ class SimulationManager:
                 self._pause_event.wait()
                 if self._stop_event.is_set():
                     break
+
+                # ---- 插单：每步开头排空挂起的新 job（详见 0704插单能力落地设计.md）----
+                # drain 必须在 decide 之前：新 job 进入 pogema_env.jobs 后，
+                # self.obs["job_observation"]["jobs"] 因引用语义立刻可见，
+                # coordinator.decide 即可调度。
+                self._drain_pending_inserts()
 
                 # ---- 诊断: decide 耗时 + 之前 AGV 状态 ----
                 self._dump_agv_state("pre-decide")
@@ -593,6 +945,8 @@ class SimulationManager:
                     with self._subs_lock:
                         self._broadcast(self._metrics_subs, done_metrics_event)
                         self._broadcast(self._state_subs, done_event)
+                    # 落盘 summary.json + 关闭 events.jsonl（episode 正常结束）
+                    self._close_run_log(summary=summary)
                     self.running = False
                     break
 
@@ -611,6 +965,8 @@ class SimulationManager:
         finally:
             self.running = False
             self._thread = None
+            # 兜底：异常崩溃也要关闭 events.jsonl（无 summary）
+            self._close_run_log()
 
 
 manager = SimulationManager()
@@ -646,6 +1002,34 @@ async def reset():
 async def stop():
     manager.stop()
     return {"status": "ok"}
+
+
+@app.post("/sim/insert_jobs")
+async def insert_jobs(body: dict):
+    """v2 主端点：批量插单，吃 FJSP 实例格式。
+    body = {machines?, jobs: [[[{machine, processing}]]], extensions?}
+    成功返回 {status: ok|partial, inserted: [{job_id, ops_count}], rejected: [{index, message}]}。
+    顶层校验失败返回 {status: error, message}（HTTP 200，错误体现在 body 里）。"""
+    try:
+        return manager.insert_jobs(body)
+    except ValueError as e:
+        # 顶层 body / extensions / machines 校验失败
+        return {"status": "error", "message": str(e)}
+    except RuntimeError as e:
+        # episode 未运行
+        return {"status": "error", "message": str(e)}
+
+
+@app.post("/sim/insert_job")
+async def insert_job(spec: dict):
+    """v1 alias（deprecated，6 个月后移除）：旧 ops/release/due 单 job spec。
+    内部走 _v1_to_v2 转 v2 后调用主逻辑。返回与 /sim/insert_jobs 一致的格式。"""
+    try:
+        return manager.insert_job(spec)
+    except ValueError as e:
+        return {"status": "error", "message": str(e)}
+    except RuntimeError as e:
+        return {"status": "error", "message": str(e)}
 
 
 @app.get("/sim/state")
