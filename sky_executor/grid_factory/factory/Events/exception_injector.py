@@ -1,7 +1,7 @@
 """Discrete disruption exception injector for GridFactoryEnv.
 
 ExceptionInjector is part of environment dynamics, not a solver. It injects
-reproducible disruptions into the actual machine, AGV, job, and map state, then
+reproducible disruptions into the actual machine, AGV, and map state, then
 exposes event records and epoch counters through observations and infos.
 """
 
@@ -16,15 +16,10 @@ from contextlib import contextmanager
 from copy import deepcopy
 from typing import Any, Dict, List, Optional, Tuple
 
-from sky_executor.grid_factory.factory.Utils.structure import (
-    Job,
-    Operation,
-    RoutingTask,
-)
-
-
 class ExceptionInjector:
     """Applies schedule-driven and probabilistic disruption events."""
+
+    SUPPORTED_TYPES = {"machine_breakdown", "agv_breakdown", "temporary_obstacle"}
 
     PRESETS = {
         "no_event": {},
@@ -45,19 +40,19 @@ class ExceptionInjector:
         "moderate_failure": {
             "machine_failure": {
                 "enabled": True,
-                "mtbf_steps": 80,
+                "mtbf_steps": 180,
                 "busy_only": False,
                 "repair_time": {"dist": "discrete_uniform", "low": 10, "high": 30},
             },
             "agv_failure": {
                 "enabled": True,
-                "mtbf_steps": 120,
+                "mtbf_steps": 260,
                 "busy_only": False,
                 "repair_time": {"dist": "discrete_uniform", "low": 5, "high": 20},
             },
             "temporary_obstacle": {
                 "enabled": True,
-                "mean_interarrival_steps": 60,
+                "mean_interarrival_steps": 140,
                 "max_new_per_step": 1,
                 "preserve_connectivity": True,
                 "duration": {"dist": "discrete_uniform", "low": 8, "high": 24},
@@ -146,15 +141,6 @@ class ExceptionInjector:
             "preserve_connectivity": True,
             "duration": {"dist": "fixed", "value": 10},
         },
-        "urgent_job": {
-            "enabled": False,
-            "arrival_prob_per_step": 0.0,
-            "mean_interarrival_steps": None,
-            "lambda_per_step": None,
-            "max_arrivals_per_step": 1,
-            "template": None,
-            "create_initial_transfer": True,
-        },
     }
 
     def __init__(self, config: Optional[Dict[str, Any]] = None):
@@ -176,7 +162,6 @@ class ExceptionInjector:
             or self.config.get("machine_failure", {}).get("enabled", False)
             or self.config.get("agv_failure", {}).get("enabled", False)
             or self.config.get("temporary_obstacle", {}).get("enabled", False)
-            or self.config.get("urgent_job", {}).get("enabled", False)
         )
         if "enabled" in explicit_config:
             self.enabled = bool(self.config.get("enabled", False))
@@ -189,7 +174,6 @@ class ExceptionInjector:
         self._step_events: List[Dict[str, Any]] = []
         self._all_events: List[Dict[str, Any]] = []
         self._active_obstacles: Dict[Tuple[int, int], Dict[str, Any]] = {}
-        self._task_id_counter = 1_000_000
         self._metrics = self._new_metrics()
         self._exception_log_path = self.config.get("exception_log_path")
 
@@ -217,8 +201,6 @@ class ExceptionInjector:
         agv_mtbf = float(os.getenv("AGV_MTBF_STEPS", "0") or 0)
         obstacle_prob = float(os.getenv("TEMP_OBSTACLE_PROB", "0") or 0)
         obstacle_mean = float(os.getenv("TEMP_OBSTACLE_MEAN_INTERARRIVAL_STEPS", "0") or 0)
-        urgent_prob = float(os.getenv("URGENT_JOB_PROB", "0") or 0)
-        urgent_mean = float(os.getenv("URGENT_JOB_MEAN_INTERARRIVAL_STEPS", "0") or 0)
 
         if machine_prob > 0 or machine_mtbf > 0:
             env_config.setdefault("machine_failure", {})
@@ -264,19 +246,6 @@ class ExceptionInjector:
             if os.getenv("TEMP_OBSTACLE_MAX_NEW_PER_STEP"):
                 env_config["temporary_obstacle"]["max_new_per_step"] = int(os.getenv("TEMP_OBSTACLE_MAX_NEW_PER_STEP", "1"))
             env_config["enabled"] = True
-        if urgent_prob > 0 or urgent_mean > 0:
-            env_config.setdefault("urgent_job", {})
-            env_config["urgent_job"].update({
-                "enabled": True,
-            })
-            if urgent_prob > 0:
-                env_config["urgent_job"]["arrival_prob_per_step"] = urgent_prob
-            if urgent_mean > 0:
-                env_config["urgent_job"]["mean_interarrival_steps"] = urgent_mean
-            if os.getenv("URGENT_JOB_MAX_ARRIVALS_PER_STEP"):
-                env_config["urgent_job"]["max_arrivals_per_step"] = int(os.getenv("URGENT_JOB_MAX_ARRIVALS_PER_STEP", "1"))
-            env_config["enabled"] = True
-
         merged = cls._merge_config(env_config, config or {})
         return cls(merged)
 
@@ -305,7 +274,6 @@ class ExceptionInjector:
             "agv_down_steps_total": 0,
             "temporary_obstacle_count": 0,
             "obstacle_clear_count": 0,
-            "urgent_job_count": 0,
         }
 
     def reset(self, env) -> None:
@@ -315,7 +283,6 @@ class ExceptionInjector:
         self._step_events = []
         self._all_events = []
         self._active_obstacles = {}
-        self._task_id_counter = 1_000_000
         self._metrics = self._new_metrics()
         self._prepare_event_log()
         self._ensure_state(env.pogema_env)
@@ -377,6 +344,14 @@ class ExceptionInjector:
         self._ensure_state(penv)
         self.enabled = True
         manual_event = deepcopy(event or {})
+        event_type = manual_event.get("type")
+        if event_type not in self.SUPPORTED_TYPES:
+            return {
+                "status": "error",
+                "step": int(step),
+                "type": event_type,
+                "message": f"Unsupported Exception type: {event_type}",
+            }
         target_step = int(manual_event.get("start_step", manual_event.get("step", step)))
         manual_event["step"] = target_step
 
@@ -553,6 +528,12 @@ class ExceptionInjector:
         replay_file = self.config.get("replay_file")
         if replay_file:
             schedule.extend(self._read_replay_file(str(replay_file)))
+        unsupported = sorted({
+            str(item.get("type")) for item in schedule
+            if item.get("type") not in self.SUPPORTED_TYPES
+        })
+        if unsupported:
+            raise ValueError(f"Unsupported Exception types: {', '.join(unsupported)}")
         return sorted(schedule, key=lambda item: int(item.get("step", 0)))
 
     def _read_replay_file(self, replay_file: str) -> List[Dict[str, Any]]:
@@ -691,10 +672,6 @@ class ExceptionInjector:
                     reason="probabilistic_temporary_obstacle",
                 )
 
-        cfg = self.config.get("urgent_job", {})
-        for _ in range(self._sample_arrival_count(cfg, "arrival_prob_per_step", "max_arrivals_per_step")):
-            self._urgent_job_arrival(penv, step, cfg)
-
     def _apply_event(self, penv, step: int, event: Dict[str, Any]) -> None:
         etype = event.get("type")
         if etype == "machine_breakdown":
@@ -707,8 +684,6 @@ class ExceptionInjector:
             duration = int(event.get("duration_steps", event.get("duration", 1)))
             cell = tuple(event["cell"])
             self._temporary_obstacle(penv, step, cell, duration, event.get("reason"))
-        elif etype == "urgent_job_arrival":
-            self._urgent_job_arrival(penv, step, event)
 
     def _machine_breakdown(self, penv, step: int, machine_id: int, duration: int, reason: Optional[str] = None) -> None:
         if machine_id < 0 or machine_id >= len(penv.machines):
@@ -796,87 +771,6 @@ class ExceptionInjector:
             {"cell": list(cell), "duration_steps": self._active_obstacles[cell]["remaining"]},
             level="warning",
         )
-
-    def _urgent_job_arrival(self, penv, step: int, event: Dict[str, Any]) -> None:
-        template = event.get("template") or self.config.get("urgent_job", {}).get("template")
-        job_id = max([job.job_id for job in penv.jobs], default=-1) + 1
-        ops = self._build_operations_from_template(job_id, template, penv)
-        if not ops:
-            return
-        job = Job(
-            job_id=job_id,
-            ops=ops,
-            release=float(step),
-            due=event.get("due"),
-        )
-        penv.jobs.append(job)
-        for op in ops:
-            penv.hash_operations[(job_id, op.op_id)] = op
-        penv.job_epoch += 1
-        self._metrics["urgent_job_count"] += 1
-
-        create_initial = event.get(
-            "create_initial_transfer",
-            self.config.get("urgent_job", {}).get("create_initial_transfer", True),
-        )
-        if create_initial:
-            self._inject_initial_transfer(penv, step, job, ops[0])
-
-        self._record(
-            penv, step, "urgent_job_arrival",
-            {"job_id": job_id, "op_count": len(ops), "due": job.due},
-            level="warning",
-        )
-
-    def _build_operations_from_template(self, job_id: int, template, penv) -> List[Operation]:
-        if not template:
-            machine_id = penv.machines[0].id if penv.machines else 0
-            template = [{"machine_options_with_time": [[machine_id, 1]]}]
-
-        ops: List[Operation] = []
-        for op_id, raw in enumerate(template):
-            if not isinstance(raw, dict):
-                raise ValueError(
-                    "urgent_job.template entries must be objects with machine_options_with_time"
-                )
-            options = raw.get("machine_options_with_time")
-            if not isinstance(options, list) or not options:
-                raise ValueError(
-                    "urgent_job.template entries must define "
-                    "machine_options_with_time as [[machine_id, proc_time], ...]"
-                )
-            options_with_time = [(int(mid), int(pt)) for mid, pt in options]
-            machine_options = [mid for mid, _pt in options_with_time]
-            proc_time = options_with_time[0][1]
-            ops.append(Operation(
-                job_id=job_id,
-                op_id=op_id,
-                machine_options=[int(mid) for mid in machine_options],
-                machine_options_with_time=options_with_time,
-                proc_time=float(proc_time),
-                release=0.0,
-            ))
-        return ops
-
-    def _inject_initial_transfer(self, penv, step: int, job: Job, op: Operation) -> None:
-        if not op.machine_options:
-            return
-        machine_id = int(op.machine_options[0])
-        if machine_id < 0 or machine_id >= len(penv.machines):
-            return
-        dest = penv.machines[machine_id].location
-        task = RoutingTask(
-            task_id=self._task_id_counter,
-            job_id=job.job_id,
-            op_id=op.op_id,
-            source=dest,
-            destination=dest,
-            candidate_machines=list(op.machine_options),
-            ready_time=float(step),
-            create_time=float(step),
-        )
-        self._task_id_counter += 1
-        penv.pending_transfers.append(task)
 
     def _tick_repairs(self, penv, step: int) -> None:
         for machine in penv.machines:

@@ -97,3 +97,20 @@ class HTTPJobSolver(JobSolver):
             "machine_actions": data.get("machine_actions", []),
             "transfer_requests": data.get("transfer_requests", []),
         }
+
+    def replan(self, problem: dict) -> dict:
+        if self.algorithm.lower() != "pso":
+            raise RuntimeError(f"urgent insertion does not support {self.algorithm}")
+        resp = requests.post(
+            f"{self.service_url}/replan",
+            json={"problem": problem, "config": self.solver_config},
+            timeout=self.timeout,
+        )
+        if not resp.ok:
+            try:
+                message = resp.json().get("message")
+            except ValueError:
+                message = resp.text
+            raise RuntimeError(message or f"replan failed with HTTP {resp.status_code}")
+        resp.raise_for_status()
+        return resp.json()

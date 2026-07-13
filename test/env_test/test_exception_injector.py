@@ -154,7 +154,7 @@ class ExceptionInjectorTest(unittest.TestCase):
         env.step(wait_actions())
         self.assertEqual(env.pogema_env.agv_status[0], "OK")
 
-    def test_temporary_obstacle_and_urgent_job_are_recorded(self):
+    def test_temporary_obstacle_is_recorded(self):
         obstacle_cell = (4, 5)
         env = make_env([
             {
@@ -163,30 +163,35 @@ class ExceptionInjectorTest(unittest.TestCase):
                 "cell": list(obstacle_cell),
                 "duration_steps": 2,
             },
-            {
-                "step": 1,
-                "type": "urgent_job_arrival",
-                "template": [{"machine_options_with_time": [[0, 1]]}],
-            },
         ])
         obs, _info = env.reset()
-        old_job_count = len(env.pogema_env.jobs)
 
         obs, _rewards, _term, _trunc, info = env.step(wait_actions())
         event_types = [event["type"] for event in info["events"]]
 
         self.assertIn("temporary_obstacle", event_types)
-        self.assertIn("urgent_job_arrival", event_types)
         self.assertEqual(int(env.pogema_env.grid.obstacles[obstacle_cell]), 1)
-        self.assertEqual(len(env.pogema_env.jobs), old_job_count + 1)
         self.assertEqual(info["event_metrics"]["temporary_obstacle_count"], 1)
-        self.assertEqual(info["event_metrics"]["urgent_job_count"], 1)
         self.assertGreater(obs["task_observation"]["event_epoch"], 0)
-        self.assertGreaterEqual(obs["task_observation"]["job_epoch"], 1)
 
         _obs, _rewards, _term, _trunc, info2 = env.step(wait_actions())
         self.assertIn("obstacle_clear", [event["type"] for event in info2["events"]])
         self.assertEqual(int(env.pogema_env.grid.obstacles[obstacle_cell]), 0)
+
+    def test_urgent_job_is_not_an_exception_type(self):
+        env = make_env([])
+        env.reset()
+        old_job_count = len(env.pogema_env.jobs)
+
+        result = env.exception_injector.inject_manual(
+            env.pogema_env,
+            0,
+            {"type": "urgent_job_arrival"},
+        )
+
+        self.assertEqual(result["status"], "error")
+        self.assertIn("Unsupported Exception type", result["message"])
+        self.assertEqual(len(env.pogema_env.jobs), old_job_count)
 
     def test_probabilistic_machine_failure_uses_configured_distribution(self):
         env = make_env(exception_config={
@@ -233,28 +238,6 @@ class ExceptionInjectorTest(unittest.TestCase):
         self.assertEqual([m.status for m in env.pogema_env.machines], ["DOWN", "DOWN"])
         self.assertEqual(info["event_metrics"]["machine_failure_count"], 2)
 
-    def test_global_events_can_emit_multiple_arrivals_per_step(self):
-        env = make_env(exception_config={
-            "enabled": True,
-            "random_seed": 17,
-            "urgent_job": {
-                "enabled": True,
-                "arrival_prob_per_step": 1.0,
-                "max_arrivals_per_step": 3,
-                "template": [{"machine_options_with_time": [[0, 1]]}],
-                "create_initial_transfer": False,
-            },
-        })
-        env.reset()
-        old_job_count = len(env.pogema_env.jobs)
-
-        _obs, _rewards, _term, _trunc, info = env.step(wait_actions())
-        event_types = [event["type"] for event in info["events"]]
-
-        self.assertEqual(event_types.count("urgent_job_arrival"), 3)
-        self.assertEqual(len(env.pogema_env.jobs), old_job_count + 3)
-        self.assertEqual(info["event_metrics"]["urgent_job_count"], 3)
-
     def test_temporary_obstacle_preserves_connectivity_by_default(self):
         bridge_cell = (5, 5)
         grid = [
@@ -300,15 +283,19 @@ class ExceptionInjectorTest(unittest.TestCase):
         self.assertTrue(moderate_env.exception_injector.config["temporary_obstacle"]["enabled"])
         self.assertTrue(stress_env.exception_injector.config["temporary_obstacle"]["enabled"])
 
-    def test_moderate_exception_preset_is_visible_in_short_interactive_run(self):
+    def test_moderate_exception_preset_is_visible_without_stress_level_frequency(self):
         env = make_env(
             exception_config={"preset": "moderate_failure", "random_seed": 42},
             machine_positions=[(1, 1), (1, 3), (3, 1), (3, 3)],
         )
         env.reset()
 
+        self.assertEqual(env.exception_injector.config["machine_failure"]["mtbf_steps"], 180)
+        self.assertEqual(env.exception_injector.config["agv_failure"]["mtbf_steps"], 260)
+        self.assertEqual(env.exception_injector.config["temporary_obstacle"]["mean_interarrival_steps"], 140)
+
         seen_types = []
-        for _ in range(50):
+        for _ in range(200):
             _obs, _rewards, _term, _trunc, info = env.step(wait_actions())
             seen_types.extend(event["type"] for event in info["events"])
             if seen_types:
