@@ -24,9 +24,15 @@ class Operation:
     machine_options_with_time: List[Tuple[int, int]] = (
         None  # (machine_id,proc_time)列表
     )
-    proc_time: float = 0.0  # 处理时间
+    proc_time: float = 0.0  # 实际处理时间；启用波动时在工序开始加工时采样
+    nominal_proc_time: Optional[float] = None  # 配置/调度层看到的基准加工时间
+    sampled_proc_time: Optional[float] = None  # 本次执行采样得到的加工时间
+    processing_time_config: Optional[dict] = None  # 工序级加工时间分布配置
+    processing_time_distribution: Optional[dict] = None  # 实际使用的分布描述
     release: float = 0.0  # 发布时间
     due: Optional[float] = None  # 交期
+    priority: int = 0
+    request_id: Optional[str] = None
     # ----------- 调度决策相关属性 -----------
     assigned_machine: Optional[int] = None  # 决策阶段选定
     assigned_robot: Optional[int] = None  # 负责运送的小车
@@ -43,6 +49,9 @@ class Operation:
 
     # 过程指标
     wait_for_machine_time: float = 0.0  # 在机器前的排队时间
+    remaining_proc_time: Optional[float] = None  # 被特急任务暂停后尚需加工的时间
+    accumulated_process_time: float = 0.0  # 抢占前已完成的加工时间
+    preemption_count: int = 0
 
 
 @dataclass
@@ -51,6 +60,9 @@ class Job:
     ops: List[Operation]
     release: float = 0.0  # 发布时间
     due: Optional[float] = None  # 交期
+    priority: int = 0
+    request_id: Optional[str] = None
+    name: Optional[str] = None
     # ----------- 指标记录 -----------
     completion_time: float = -1.0  # 整个 Job 完成的时间 (Makespan calculation)
 
@@ -66,6 +78,13 @@ class Machine:
         self.id = machine_id
         self.location = location
         self.current_op: Optional[Operation] = None
+        self.input_queue: List[Operation] = []
+        self.suspended_ops: List[Operation] = []
+        self.urgent_reservations: set[Tuple[int, int]] = set()
+        # ----------- 异常事件状态 -----------
+        self.status: str = "OK"  # OK, DOWN, MAINTENANCE
+        self.repair_remaining: int = 0
+        self.down_reason: Optional[str] = None
         # ----------- 指标记录 -----------
         self.total_work_time: int = 0  # 累计工作时间 (用于计算利用率)
         self.processed_ops_count: int = 0  # 完成工序数量
@@ -134,6 +153,8 @@ class RoutingTask(BaseModel):
     destination: Optional[Tuple[int, int]] = Field(None, description="任务终点")
     candidate_machines: List[int] = Field(default_factory=list)
     ready_time: float = Field(..., description="任务可开始时间")
+    priority: int = Field(default=0, description="所属 Job 优先级")
+    request_id: Optional[str] = Field(default=None, description="插单请求 ID")
 
     # ----------- 指标记录 (Metrics) -----------
     create_time: float = Field(default=-1, description="任务生成时间")
@@ -165,6 +186,9 @@ class AGV(BaseModel):
     pos: Tuple[int, int]  # 当前坐标
     current_task: Optional[RoutingTask]  # 正在执行的任务 或 None
     finished_tasks: list[RoutingTask]  # 已完成任务（可选）
+    status: str = "OK"  # OK, DOWN
+    repair_remaining: int = 0
+    down_reason: Optional[str] = None
 
     # ----------- 指标记录 -----------
     total_distance: int = 0  # 累计行驶距离

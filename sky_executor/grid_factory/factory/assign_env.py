@@ -8,6 +8,7 @@ from sky_executor.grid_factory.factory.Utils.structure import (
     AGV,
     Operation,
 )
+from sky_executor.grid_factory.factory.Utils.processing_time import ProcessingTimeSampler
 import pickle, json
 
 
@@ -18,6 +19,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         random_target=False,
         padding_init_request=True,
         debug_mode=False,
+        processing_time_config: Optional[dict] = None,
     ):
         if grid_config is None:
             grid_config = GridConfig(num_agents=2)
@@ -27,6 +29,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.env_timeline = 0
         self.random_target = random_target
         self.padding_init_request = padding_init_request
+        self.processing_time_sampler = ProcessingTimeSampler.from_config(processing_time_config)
 
         # machine机器相关信息
         self.machines: List[Machine] = []
@@ -51,6 +54,17 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.agv_finished_tasks: List[List[RoutingTask]] = [
             [] for _ in range(self.grid_config.num_agents)
         ]
+        self.agv_status: List[str] = ["OK"] * self.grid_config.num_agents
+        self.agv_repair_remaining: List[int] = [0] * self.grid_config.num_agents
+        self.agv_down_reason: List[Union[str, None]] = [None] * self.grid_config.num_agents
+
+        self.event_epoch = 0
+        self.map_epoch = 0
+        self.machine_epoch = 0
+        self.agv_epoch = 0
+        self.job_epoch = 0
+        self.last_events = []
+        self.event_metrics = {}
 
         # 初始化统计信息
         self.agv_stats = {
@@ -75,6 +89,15 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                     pos=self.grid.positions_xy[idx],
                     current_task=self.agv_current_task[idx],
                     finished_tasks=self.agv_finished_tasks[idx],
+                    status=self.agv_status[idx] if idx < len(self.agv_status) else "OK",
+                    repair_remaining=(
+                        self.agv_repair_remaining[idx]
+                        if idx < len(self.agv_repair_remaining) else 0
+                    ),
+                    down_reason=(
+                        self.agv_down_reason[idx]
+                        if idx < len(self.agv_down_reason) else None
+                    ),
                     total_distance=stats["dist"],
                     total_loaded_time=stats["loaded"],
                     total_empty_time=stats["empty"],
@@ -109,6 +132,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 self.grid.finishes_xy[idx] = self.grid.positions_xy[idx]
                 self.agv_current_task[idx] = None
 
+        self.agv_status = ["OK"] * self.grid_config.num_agents
+        self.agv_repair_remaining = [0] * self.grid_config.num_agents
+        self.agv_down_reason = [None] * self.grid_config.num_agents
+
         if return_info:
             return self._obs(), self._get_infos()
         return self._obs()
@@ -118,6 +145,14 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         for m in self.machines:
             hash_machines[m.location] = m
         return hash_machines
+
+    def _to_internal_xy(self, pos):
+        """Convert map-local coordinates to Pogema's obs_radius-padded grid coordinates."""
+        if pos is None:
+            return None
+        offset = getattr(self.grid_config, "obs_radius", 0) or 0
+        x, y = pos
+        return (int(x) + offset, int(y) + offset)
 
     def create_hash_operations(self):
         hash_operations = {}
@@ -139,6 +174,11 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             else:
                 m.input_queue.clear()  # 清空旧数据
             m.current_op = None  # 确保初始状态为空
+            m.suspended_ops = []
+            m.urgent_reservations = set()
+            m.status = "OK"
+            m.repair_remaining = 0
+            m.down_reason = None
 
         self.hash_machines = self.create_hash_machines()
 
@@ -154,7 +194,35 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.jobs = jobs if jobs else []
         self.pending_transfers.clear()
         self.active_transfers.clear()
+        self.transfers_to_assign.clear()
+        self.buffered_tasks.clear()
+        self.processing_time_sampler.reset()
+        for job in self.jobs:
+            job.completion_time = -1.0
+            for op in job.ops:
+                nominal = op.nominal_proc_time if op.nominal_proc_time is not None else op.proc_time
+                op.proc_time = nominal
+                op.sampled_proc_time = None
+                op.processing_time_distribution = None
+                op.assigned_machine = None
+                op.assigned_robot = None
+                op.assigned_node = None
+                op.status = "PENDING"
+                op.arrive_machine_at = -1
+                op.start_process_at = -1
+                op.finish_process_at = -1
+                op.wait_for_machine_time = 0.0
+                op.remaining_proc_time = None
+                op.accumulated_process_time = 0.0
+                op.preemption_count = 0
         self.hash_operations = self.create_hash_operations()
+        self.event_epoch = 0
+        self.map_epoch = 0
+        self.machine_epoch = 0
+        self.agv_epoch = 0
+        self.job_epoch = 0
+        self.last_events = []
+        self.event_metrics = {}
 
         obs = {"jobs": self.jobs, "machines": self.machines}
         infos = {"num_jobs": len(self.jobs)}
@@ -169,12 +237,33 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         """
         # 使用副本遍历，因为我们可能会在循环中从 activated_machines 移除机器
         for m in list(self.activated_machines):
+            if getattr(m, "status", "OK") != "OK":
+                continue
 
             # --- 阶段 1: 尝试加载新任务 ---
             if m.current_op is None:
-                if m.input_queue:
-                    # 从队列取出一个任务开始做
-                    m.current_op = m.input_queue.pop(0)
+                urgent_index = next(
+                    (idx for idx, op in enumerate(m.input_queue)
+                     if getattr(op, "priority", 0) >= 200),
+                    None,
+                )
+                if urgent_index is not None:
+                    m.current_op = m.input_queue.pop(urgent_index)
+                    self.machine_process_time[m.id] = 0
+                elif m.urgent_reservations:
+                    # 特急物料尚在运输，机器为它保留，不启动普通工序。
+                    self.machine_process_time[m.id] = 0
+                    continue
+                elif m.suspended_ops:
+                    m.current_op = m.suspended_ops.pop(0)
+                    self.machine_process_time[m.id] = 0
+                elif m.input_queue:
+                    # 普通队列按优先级取任务；同优先级保持到达顺序。
+                    best_index = max(
+                        range(len(m.input_queue)),
+                        key=lambda idx: getattr(m.input_queue[idx], "priority", 0),
+                    )
+                    m.current_op = m.input_queue.pop(best_index)
                     self.machine_process_time[m.id] = 0
                 else:
                     # 既没有当前任务，队列也是空的 -> 休眠
@@ -190,7 +279,25 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
             # [Metrics] 记录开始时间
             if self.machine_process_time[m.id] == 0:
-                real_op.start_process_at = self.env_timeline
+                if real_op.remaining_proc_time is not None:
+                    real_op.proc_time = float(real_op.remaining_proc_time)
+                    real_op.remaining_proc_time = None
+                else:
+                    nominal = (
+                        real_op.nominal_proc_time
+                        if real_op.nominal_proc_time is not None
+                        else real_op.proc_time
+                    )
+                    sampled, distribution = self.processing_time_sampler.sample_for_operation(
+                        real_op,
+                        m.id,
+                        nominal,
+                    )
+                    real_op.proc_time = sampled
+                    real_op.sampled_proc_time = sampled
+                    real_op.processing_time_distribution = distribution
+                if real_op.start_process_at < 0:
+                    real_op.start_process_at = self.env_timeline
                 real_op.status = "PROCESSING"
 
             # 推进时间
@@ -202,6 +309,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 # [Metrics] 记录完成
                 real_op.finish_process_at = self.env_timeline
                 real_op.status = "FINISHED"
+                real_op.accumulated_process_time += self.machine_process_time[m.id]
 
                 # 记录历史
                 m.processed_ops_count += 1
@@ -219,7 +327,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 self.machine_process_time[m.id] = 0
 
                 # 检查 Job 是否全部完成 (Metrics)
-                job = self.jobs[real_op.job_id]
+                job = next(job for job in self.jobs if job.job_id == real_op.job_id)
                 hash_ops_completed = all(
                     self.hash_operations[(job.job_id, op.op_id)].status == "FINISHED"
                     for op in job.ops
@@ -276,17 +384,44 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
         return task
 
+    def _reserve_for_urgent_transfer(self, task: RoutingTask) -> None:
+        """优先级 200 的运输任务可暂停目标机器上的非特急加工。"""
+        if getattr(task, "priority", 0) < 200:
+            return
+        target_machine = self.hash_machines.get(task.destination)
+        if target_machine is None:
+            return
+        task_key = (task.job_id, task.op_id)
+        target_machine.urgent_reservations.add(task_key)
+        current = target_machine.current_op
+        if current is not None and getattr(current, "priority", 0) < 200:
+            elapsed = float(self.machine_process_time.get(target_machine.id, 0))
+            remaining = max(0.0, float(current.proc_time) - elapsed)
+            if elapsed > 0 and remaining > 0:
+                current.accumulated_process_time += elapsed
+                current.remaining_proc_time = remaining
+                current.preemption_count += 1
+                current.status = "SUSPENDED"
+                target_machine.suspended_ops.append(current)
+                target_machine.current_op = None
+                self.machine_process_time[target_machine.id] = 0
+        if target_machine not in self.activated_machines:
+            self.activated_machines.append(target_machine)
+
     def job_step(self, actions=None):
         if actions is not None:
             new_transfers = actions.get("transfer_requests", [])
             resolved = []
             for t in new_transfers:
                 if isinstance(t, dict):
-                    resolved.append(self._resolve_transfer(t))
+                    task = self._resolve_transfer(t)
                 elif isinstance(t, RoutingTask):
-                    resolved.append(self._resolve_routing_task(t))
+                    task = self._resolve_routing_task(t)
                 else:
-                    resolved.append(t)
+                    task = t
+                if isinstance(task, RoutingTask):
+                    self._reserve_for_urgent_transfer(task)
+                resolved.append(task)
             self.pending_transfers = resolved
 
         rewards = {}
@@ -344,19 +479,33 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         for agent_idx in range(self.grid_config.num_agents):
             agv_pos = tuple(self.grid.positions_xy[agent_idx])
             current_transfer = self.agv_current_task[agent_idx]
+            agv_down = (
+                hasattr(self, "agv_status")
+                and agent_idx < len(self.agv_status)
+                and self.agv_status[agent_idx] != "OK"
+            )
+
+            if agv_down:
+                infos[agent_idx]["is_active"] = self.grid.is_active[agent_idx]
+                infos[agent_idx]["agv_status"] = self.agv_status[agent_idx]
+                infos[agent_idx]["repair_remaining"] = self.agv_repair_remaining[agent_idx]
+                continue
 
             # --- Case A: AGV 到达目标 (卸货) ---
             # 直接比较 AGV 位置与任务目标，不用 on_goal
             # 因为 pogema on_target="restart" 会自动改 finishes_xy 为随机目标
-            if current_transfer is not None and agv_pos == current_transfer.destination:
+            if (
+                current_transfer is not None
+                and agv_pos == self._to_internal_xy(current_transfer.destination)
+            ):
                 self._deliver(agent_idx, current_transfer)
 
             # --- Case B: AGV 空闲分配新任务 ---
             if self.agv_current_task[agent_idx] is None:
                 if self.random_target:
                     if self.grid_config.possible_targets_xy:
-                        self.grid.finishes_xy[agent_idx] = random.choice(
-                            self.grid_config.possible_targets_xy
+                        self.grid.finishes_xy[agent_idx] = self._to_internal_xy(
+                            random.choice(self.grid_config.possible_targets_xy)
                         )
                     continue
 
@@ -366,11 +515,13 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
                     self.agv_current_task[agent_idx] = new_transfer
                     self.active_transfers.append(new_transfer)
-                    self.grid.finishes_xy[agent_idx] = new_transfer.destination
+                    self.grid.finishes_xy[agent_idx] = self._to_internal_xy(
+                        new_transfer.destination
+                    )
 
                     # 同机器瞬时卸货: 分配后如果 AGV 已在目标位置，立即卸货
                     agv_pos_now = tuple(self.grid.positions_xy[agent_idx])
-                    if agv_pos_now == new_transfer.destination:
+                    if agv_pos_now == self._to_internal_xy(new_transfer.destination):
                         self._deliver(agent_idx, new_transfer)
 
             infos[agent_idx]["is_active"] = self.grid.is_active[agent_idx]
@@ -383,6 +534,15 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             "obstacle_grid": self.grid.obstacles,
             "grid_height": self.grid.obstacles.shape[0],
             "grid_width": self.grid.obstacles.shape[1],
+            "event_epoch": getattr(self, "event_epoch", 0),
+            "map_epoch": getattr(self, "map_epoch", 0),
+            "machine_epoch": getattr(self, "machine_epoch", 0),
+            "agv_epoch": getattr(self, "agv_epoch", 0),
+            "job_epoch": getattr(self, "job_epoch", 0),
+            "events": getattr(self, "last_events", []),
+            "event_metrics": getattr(self, "event_metrics", {}),
+            "agv_status": list(getattr(self, "agv_status", [])),
+            "agv_repair_remaining": list(getattr(self, "agv_repair_remaining", [])),
         }
         terminated = [False] * self.grid_config.num_agents
         truncated = [False] * self.grid_config.num_agents
@@ -445,7 +605,17 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             "active_transfers": self.active_transfers,
             "agv_current_task": self.agv_current_task,
             "agv_finished_tasks": self.agv_finished_tasks,
+            "agv_status": getattr(self, "agv_status", None),
+            "agv_repair_remaining": getattr(self, "agv_repair_remaining", None),
+            "agv_down_reason": getattr(self, "agv_down_reason", None),
             "agv_stats": getattr(self, "agv_stats", None),
+            "event_epoch": getattr(self, "event_epoch", 0),
+            "map_epoch": getattr(self, "map_epoch", 0),
+            "machine_epoch": getattr(self, "machine_epoch", 0),
+            "agv_epoch": getattr(self, "agv_epoch", 0),
+            "job_epoch": getattr(self, "job_epoch", 0),
+            "last_events": getattr(self, "last_events", []),
+            "event_metrics": getattr(self, "event_metrics", {}),
             "grid_state": grid_state,
         }
         return state_dict
@@ -472,6 +642,22 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.active_transfers = state_dict["active_transfers"]
         self.agv_current_task = state_dict["agv_current_task"]
         self.agv_finished_tasks = state_dict["agv_finished_tasks"]
+        self.agv_status = state_dict.get(
+            "agv_status", ["OK"] * self.grid_config.num_agents
+        )
+        self.agv_repair_remaining = state_dict.get(
+            "agv_repair_remaining", [0] * self.grid_config.num_agents
+        )
+        self.agv_down_reason = state_dict.get(
+            "agv_down_reason", [None] * self.grid_config.num_agents
+        )
+        self.event_epoch = state_dict.get("event_epoch", 0)
+        self.map_epoch = state_dict.get("map_epoch", 0)
+        self.machine_epoch = state_dict.get("machine_epoch", 0)
+        self.agv_epoch = state_dict.get("agv_epoch", 0)
+        self.job_epoch = state_dict.get("job_epoch", 0)
+        self.last_events = state_dict.get("last_events", [])
+        self.event_metrics = state_dict.get("event_metrics", {})
 
         if state_dict.get("agv_stats") is not None:
             self.agv_stats = state_dict["agv_stats"]
@@ -507,7 +693,9 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
         # 获取 Job 信息
         # 注意：self.jobs 里的状态是由 machine_process 实时更新的
-        job = self.jobs[task.job_id]
+        job = next((job for job in self.jobs if job.job_id == task.job_id), None)
+        if job is None:
+            return False
 
         # 边界检查
         if task.op_id > 0 and task.op_id < len(job.ops):
@@ -529,7 +717,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
         if target_machine is None:
             if self.debug_mode:
-                print(f"[WARNING] Agent {agent_idx} arrived at {pos} but no machine found.")
+                print(
+                    f"[WARNING] Agent {agent_idx} arrived at "
+                    f"{transfer.destination} but no machine found."
+                )
             return
 
         # Metrics 记录
@@ -543,7 +734,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         if real_op.machine_options_with_time:
             for mid, pt in real_op.machine_options_with_time:
                 if mid == target_machine.id:
+                    real_op.nominal_proc_time = pt
                     real_op.proc_time = pt
+                    real_op.sampled_proc_time = None
+                    real_op.processing_time_distribution = None
                     break
         # 如果 machine_options_with_time 为空，保持原 proc_time 不变
 
@@ -551,6 +745,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         if not hasattr(target_machine, "input_queue"):
             target_machine.input_queue = []
         target_machine.input_queue.append(real_op)
+        target_machine.urgent_reservations.discard((transfer.job_id, transfer.op_id))
 
         # 激活休眠机器
         if target_machine.id not in [m.id for m in self.activated_machines]:

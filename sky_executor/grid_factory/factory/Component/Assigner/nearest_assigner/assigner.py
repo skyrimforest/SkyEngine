@@ -23,6 +23,14 @@ class NearestAssigner(Assigner):
     def plan(self, obs: Dict[str, Any]):
         agents: List = obs.get("agents", [])
 
+        # 先按优先级分层，距离只在最高优先级任务内部参与选择。
+        pending = list(obs.get("pending_transfers", []))
+        if pending:
+            highest = max(getattr(task, "priority", 0) for task in pending)
+            obs = dict(obs)
+            obs["pending_transfers"] = [
+                task for task in pending if getattr(task, "priority", 0) == highest
+            ]
         features = self._extractor.extract(obs)
         idle_agents = features["idle_agents"]
         transfers = features["transfers"]
@@ -38,4 +46,6 @@ class NearestAssigner(Assigner):
         assignments, remaining = self.greedy_assign(
             cost_matrix, agents, idle_agents, transfers
         )
+        selected_ids = {id(task) for task in transfers}
+        remaining.extend(task for task in pending if id(task) not in selected_ids)
         return {"assignments": assignments, "pending_transfers": remaining}

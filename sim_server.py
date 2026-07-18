@@ -25,12 +25,17 @@ import asyncio
 import queue as thread_queue
 import collections
 from datetime import datetime
+import time
+from collections import deque
+from copy import deepcopy
 
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 from pogema import GridConfig
 
-from sky_executor.grid_factory.factory.Utils.structure import MachineConfig, JobConfig, Job, Operation
+from sky_executor.grid_factory.factory.Utils.structure import (
+    MachineConfig, JobConfig, Job, Operation,
+)
 from sky_executor.grid_factory.factory.grid_factory_env import GridFactoryEnv
 from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import Coordinator
 from sky_executor.utils.diff import DiffEmitter, make_envelope
@@ -46,7 +51,8 @@ def build_obstacle_map(topology, machine_positions, agent_positions):
     - 方正化为 size×size（size = max(gridWidth, gridHeight)）。
     - 机器格、AGV 起点格强制保持可通行。
     - 机器仍作为 possible_targets_xy（在 create_env_from_config 设置）。
-    返回: 多行字符串，行=y, 列=x, '#' 障碍, '.' 自由。
+    返回: 多行字符串，行=x, 列=y, '#' 障碍, '.' 自由。
+    注意：pogema 的 Grid 使用 obstacles[x, y]，不是常规图像矩阵的 [row=y, col=x]。
     保持与 joint_sim/io/use_io.py 同步。
     """
     gw = topology.get("gridWidth", 20)
@@ -72,9 +78,37 @@ def build_obstacle_map(topology, machine_positions, agent_positions):
         blocked.discard((int(ax), int(ay)))
 
     rows = []
-    for y in range(size):
-        rows.append("".join("#" if (x, y) in blocked else "." for x in range(size)))
+    for x in range(size):
+        rows.append("".join("#" if (x, y) in blocked else "." for y in range(size)))
     return "\n".join(rows)
+
+
+def normalize_exception_config_for_env(exception_config: dict | None, obs_radius: int) -> dict | None:
+    """Convert frontend-facing exception_config coordinates into Pogema internal grid coordinates."""
+    if not exception_config:
+        return exception_config
+    normalized = deepcopy(exception_config)
+    for event in normalized.get("schedule", []) or []:
+        if event.get("type") != "temporary_obstacle" or "cell" not in event:
+            continue
+        cell = event.get("cell")
+        if not isinstance(cell, (list, tuple)) or len(cell) < 2:
+            continue
+        event["cell"] = [int(cell[0]) + obs_radius, int(cell[1]) + obs_radius]
+    return normalized
+
+
+def extract_processing_time_config(op: dict) -> dict | None:
+    """Return operation-level processing time config, if present."""
+    for key in (
+        "processing_time_config",
+        "processing_time_distribution",
+        "processing_time_distributions",
+    ):
+        value = op.get(key)
+        if isinstance(value, dict):
+            return deepcopy(value)
+    return None
 
 
 def create_env_from_config(config: dict, mapf_algorithm: str = "astar") -> GridFactoryEnv:
@@ -142,28 +176,31 @@ def create_env_from_config(config: dict, mapf_algorithm: str = "astar") -> GridF
 
     custom_jobs = []
     all_durations = []
-    # 优先使用 machine_options_with_time 字段（标准 FJSP：每 op 多机器候选 + 各自时间）；
-    # 存在则走 custom_time strategy，generate_jobs 会填 Operation.machine_options_with_time。
-    use_custom_time = False
-
-    for job in job_list:
+    # 在线 FJSP 标准格式：每道工序必须给出候选机器及各自加工时间。
+    for job_idx, job in enumerate(job_list):
         job_ops = []
-        for op in job.get("operations", []):
-            if "machine_options_with_time" in op:
-                # 优先字段：List[[machine_id, proc_time]]
-                use_custom_time = True
-                mowt = op["machine_options_with_time"]
-                # custom_time strategy 期望 op_info[0] = List[Tuple[machine_id, proc_time]]
-                job_ops.append(([(m[0], m[1]) for m in mowt], mowt[0][1]))
-                all_durations.extend(m[1] for m in mowt)
-            else:
-                # DEPRECATED: 旧格式 {machine_id, duration}（单机器，丢失 per-machine 时间）
-                # 仅兼容历史配置；新数据集走 helper.convert_to_grid_factory 已输出新字段。
-                machine_id = op.get("machine_id", 0)
-                duration = op.get("duration", 1)
-                machine_options = [machine_id] if isinstance(machine_id, int) else machine_id
-                job_ops.append((machine_options, duration))
-                all_durations.append(duration)
+        for op_idx, op in enumerate(job.get("operations", [])):
+            mowt = op.get("machine_options_with_time")
+            if not isinstance(mowt, list) or not mowt:
+                raise ValueError(
+                    "Invalid job operation format: "
+                    f"jobs.job_list[{job_idx}].operations[{op_idx}] must define "
+                    "machine_options_with_time as [[machine_id, proc_time], ...]."
+                )
+            options_with_time = []
+            for opt_idx, item in enumerate(mowt):
+                if not isinstance(item, (list, tuple)) or len(item) != 2:
+                    raise ValueError(
+                        "Invalid machine_options_with_time item: "
+                        f"jobs.job_list[{job_idx}].operations[{op_idx}]."
+                        f"machine_options_with_time[{opt_idx}] must be [machine_id, proc_time]."
+                    )
+                machine_id, proc_time = item
+                options_with_time.append((int(machine_id), float(proc_time)))
+                all_durations.append(float(proc_time))
+            # custom_time strategy 期望 op_info[0] = List[Tuple[machine_id, proc_time]]
+            # 第三个元素为可选工序级 processing_time_config。
+            job_ops.append((options_with_time, options_with_time[0][1], extract_processing_time_config(op)))
         custom_jobs.append(job_ops)
 
     job_cfg = JobConfig(
@@ -175,186 +212,26 @@ def create_env_from_config(config: dict, mapf_algorithm: str = "astar") -> GridF
         machine_choices=1,
         total_machines=len(machines),
         seed=42,
-        strategy="custom_time" if use_custom_time else "custom",
+        strategy="custom_time",
         custom_jobs=custom_jobs,
     )
 
     # ---- 设置机器位置为 possible_targets ----
     grid_cfg.possible_targets_xy = machine_positions
 
+    exception_config = normalize_exception_config_for_env(
+        config.get("exception_config"),
+        grid_cfg.obs_radius or 0,
+    )
+
     return GridFactoryEnv(
         grid_config=grid_cfg,
         machine_config=machine_cfg,
         job_config=job_cfg,
         random_target=False,
+        exception_config=exception_config,
+        processing_time_config=config.get("processing_time_config"),
     )
-
-
-# ==================== 插单：spec v2 FJSP 格式（见 explore/0704插单spec重构.md）====================
-#
-# v2 直接吃 FJSP 实例文件格式（dataset/fjsp/*.json 风格）：
-#   { "machines": N, "jobs": [ [ [{machine, processing}, ...], ... ], ... ] }
-#        3 层数组嵌套：job → op → 候选机器
-#
-# v1（旧 ops/release/due 单 job spec）走 _v1_to_v2 转 v2，保留 6 个月过渡。
-# 主入口：POST /sim/insert_jobs（复数）。POST /sim/insert_job（单数）作 alias。
-
-def _parse_insert_body(body) -> tuple[list, dict, int | None]:
-    """自识别 body 形状，统一输出 (jobs_data, extensions, machines_count)。
-    jobs_data = FJSP jobs 数组；extensions = {release_offsets, due_times, priorities}（可为空 dict）；
-    machines_count = 顶层 machines 字段（无则 None，跳过机器数校验）。
-    失败抛 ValueError（HTTP handler 捕获后回 400 整批拒绝）。"""
-    if not isinstance(body, dict):
-        raise ValueError("body 必须是对象")
-    if "jobs" not in body:
-        raise ValueError("body 必须含 jobs 字段（FJSP 实例格式）")
-    jobs_data = body["jobs"]
-    if not isinstance(jobs_data, list) or len(jobs_data) == 0:
-        raise ValueError("jobs 必须是非空数组")
-    extensions = body.get("extensions") or {}
-    if not isinstance(extensions, dict):
-        raise ValueError("extensions 必须是对象")
-    machines_count = body.get("machines")
-    if machines_count is not None and not isinstance(machines_count, int):
-        raise ValueError("machines 必须是 int 或省略")
-    return jobs_data, extensions, machines_count
-
-
-def _validate_fjsp_instance(jobs_data: list, extensions: dict,
-                            num_machines: int) -> tuple[list, list]:
-    """逐 job 校验，返回 (valid_job_specs, rejected)。
-    valid_job_specs[i] = (candidates_per_op, release, due, priority)
-    rejected = [{"index": int, "message": str}, ...]
-    单 job 失败不阻塞其他（partial 语义）。
-    extensions 长度不一致抛 ValueError（整批拒绝）。"""
-    for ext_key in ("release_offsets", "due_times", "priorities"):
-        if ext_key in extensions and len(extensions[ext_key]) != len(jobs_data):
-            raise ValueError(
-                f"extensions.{ext_key} 长度({len(extensions[ext_key])}) "
-                f"必须与 jobs 长度({len(jobs_data)})一致"
-            )
-
-    valid = []
-    rejected = []
-    default_releases = [0.0] * len(jobs_data)
-    default_dues = [None] * len(jobs_data)
-    default_priorities = [3] * len(jobs_data)
-    releases = extensions.get("release_offsets", default_releases)
-    dues = extensions.get("due_times", default_dues)
-    priorities = extensions.get("priorities", default_priorities)
-
-    for i, job_spec in enumerate(jobs_data):
-        try:
-            if not isinstance(job_spec, list) or len(job_spec) == 0:
-                raise ValueError("job 必须是非空 ops 数组")
-            candidates_per_op = []
-            for j, op_spec in enumerate(job_spec):
-                if not isinstance(op_spec, list) or len(op_spec) == 0:
-                    raise ValueError(f"op[{j}] 必须是非空候选列表")
-                for k, cand in enumerate(op_spec):
-                    if not isinstance(cand, dict):
-                        raise ValueError(f"op[{j}][{k}] 必须是 {{machine, processing}} 对象")
-                    mid = cand.get("machine")
-                    proc = cand.get("processing")
-                    if not isinstance(mid, int) or isinstance(mid, bool) or mid < 0 or mid >= num_machines:
-                        raise ValueError(
-                            f"op[{j}][{k}].machine={mid} 越界（机器数={num_machines}）"
-                        )
-                    if not isinstance(proc, (int, float)) or isinstance(proc, bool) or proc <= 0:
-                        raise ValueError(f"op[{j}][{k}].processing 必须 > 0")
-                candidates_per_op.append(op_spec)
-
-            priority = priorities[i]
-            if not isinstance(priority, int) or priority < 1 or priority > 5:
-                raise ValueError(f"priorities[{i}]={priority} 必须在 1-5")
-
-            valid.append((candidates_per_op, releases[i], dues[i], priority))
-        except ValueError as e:
-            rejected.append({"index": i, "message": str(e)})
-
-    return valid, rejected
-
-
-def _trim_machine_candidates(jobs_data: list, num_machines: int) -> list:
-    """剔除每个 op 候选列表里 machine index >= num_machines 的候选。
-    op 候选清空后保留为空 list，由 _validate_fjsp_instance 拒绝（partial）。"""
-    trimmed = []
-    for job in jobs_data:
-        if not isinstance(job, list):
-            trimmed.append(job)
-            continue
-        new_job = []
-        for op in job:
-            if not isinstance(op, list):
-                new_job.append(op)
-                continue
-            new_op = [
-                c for c in op
-                if isinstance(c, dict)
-                and isinstance(c.get("machine"), int)
-                and not isinstance(c.get("machine"), bool)
-                and 0 <= c["machine"] < num_machines
-            ]
-            new_job.append(new_op)
-        trimmed.append(new_job)
-    return trimmed
-
-
-def _fjsp_to_job(candidates_per_op: list, job_id: int,
-                 release: float = 0.0, due=None) -> Job:
-    """单个 FJSP job（candidates_per_op = list of op 候选列表）→ Job + Operation[]。
-    与 generate_jobs(strategy="custom_time") 同构。"""
-    ops = []
-    for op_id, candidates in enumerate(candidates_per_op):
-        machine_options = [c["machine"] for c in candidates]
-        machine_options_with_time = [(c["machine"], c["processing"]) for c in candidates]
-        proc_time = candidates[0]["processing"]  # 占位：实际由 job_solver 决定
-        op = Operation(
-            job_id=job_id,
-            op_id=op_id,
-            machine_options=machine_options,
-            machine_options_with_time=machine_options_with_time,
-            proc_time=proc_time,
-            release=release,
-            due=due,
-        )
-        ops.append(op)
-    return Job(job_id=job_id, ops=ops, release=release, due=due)
-
-
-def _v1_to_v2(spec: dict) -> dict:
-    """v1 spec（ops/release/due 单 job）→ v2 body（{jobs: [single]}）。
-    alias 端点 /sim/insert_job 用此转换后走主逻辑。"""
-    if not isinstance(spec, dict):
-        raise ValueError("v1 spec 必须是对象")
-    ops = spec.get("ops")
-    if not isinstance(ops, list) or len(ops) == 0:
-        raise ValueError("v1 spec.ops 必须是非空数组")
-
-    fjsp_job = []
-    for op_spec in ops:
-        if not isinstance(op_spec, dict):
-            raise ValueError("v1 spec.ops[*] 必须是对象")
-        mowt = op_spec.get("machine_options_with_time")
-        if mowt is not None:
-            candidates = [{"machine": m[0], "processing": m[1]} for m in mowt]
-        else:
-            mid = op_spec.get("machine_id")
-            dur = op_spec.get("duration")
-            if not isinstance(mid, int) or not isinstance(dur, (int, float)):
-                raise ValueError("v1 spec.ops[*] 需要 {machine_id, duration} 或 machine_options_with_time")
-            candidates = [{"machine": mid, "processing": dur}]
-        fjsp_job.append(candidates)
-
-    body = {"jobs": [fjsp_job]}
-    extensions = {}
-    if "release" in spec:
-        extensions["release_offsets"] = [spec["release"]]
-    if "due" in spec and spec["due"] is not None:
-        extensions["due_times"] = [spec["due"]]
-    if extensions:
-        body["extensions"] = extensions
-    return body
 
 
 # ==================== 仿真管理器 ====================
@@ -375,6 +252,7 @@ class SimulationManager:
         self.env = None
         self.coordinator = None
         self.obs = None
+        self._machine_metadata: dict[int, dict] = {}
 
         self.running = False
         self.paused = False
@@ -384,6 +262,8 @@ class SimulationManager:
         self._thread = None
         self._stop_event = threading.Event()
         self._pause_event = threading.Event()
+        self._env_lock = threading.RLock()
+        self._run_generation = 0
 
         # L1: 订阅者集合（每个 SSE 连接一个 bounded threading.Queue）
         self._state_subs: set[thread_queue.Queue] = set()
@@ -397,6 +277,22 @@ class SimulationManager:
         self._episode_summary: dict | None = None
         self._heatmaps: dict | None = None
         self._episode_status: str = "idle"  # idle | running | stopped
+        self._event_history: list[dict] = []
+        self._insert_lock = threading.Lock()
+        self._pending_inserts = deque()
+        self._insertion_requests: list[dict] = []
+        self._next_insert_id = 1
+        self._next_job_id = 0
+        self._plan_revision = 0
+        self._fjsp_algorithm = ""
+        self._assigner_name = ""
+        self._insertion_metrics = {
+            "inserted_jobs_completed": 0,
+            "job_replan_count": 0,
+            "job_replan_failed": 0,
+            "job_replan_latency_ms": 0.0,
+            "urgent_response_time": 0.0,
+        }
 
         # events diff 调度器（升级后：Rule 注册表 + 信封归一化，见 sky_executor/utils/diff.py）
         self._diff = DiffEmitter(self._on_diff_event)
@@ -432,10 +328,12 @@ class SimulationManager:
 
         kind: "state" | "metrics" | "events"
         """
-        q = thread_queue.Queue(maxsize=200)
+        q = thread_queue.Queue(maxsize=10000 if kind == "events" else 200)
         with self._subs_lock:
             if kind == "events":
                 self._events_subs.add(q)
+                for envelope in self._event_history:
+                    q.put_nowait(("event", deepcopy(envelope)))
                 # 开场事件（晚连接者也能看到）—— 走 canonical 信封
                 q.put_nowait(("event", make_envelope(
                     self.step, f"T+{self.step}s",
@@ -524,26 +422,544 @@ class SimulationManager:
 
     def _on_diff_event(self, envelope: dict):
         """DiffEmitter 的 emit 回调：把 canonical 信封包成 SSE 事件元组广播。
-        envelope 来自 sky_executor/utils/diff.py 的 make_envelope。
-        同时落盘到 events.jsonl（即使无 SSE 订阅者也写，保证离线归档有数据）。"""
-        # 1) 落盘优先（即使没人订阅也写，保证归档数据源完整）
-        self._write_event_line(envelope)
-        # 2) SSE 广播
+        envelope 来自 sky_executor/utils/diff.py 的 make_envelope。"""
+        self._record_stream_event(envelope)
+
+    def _record_stream_event(self, envelope: dict):
+        self._event_history.append(deepcopy(envelope))
         if self._events_subs:
             self._broadcast(self._events_subs, ("event", envelope))
 
+    @staticmethod
+    def _parse_max_steps(factory_config: dict) -> int | None:
+        """Read simulation_control.max_steps; None means run until job_done."""
+        control = factory_config.get("simulation_control") or {}
+        raw = control.get("max_steps", 1000)
+        if raw is None:
+            return None
+        if isinstance(raw, str):
+            value = raw.strip().lower()
+            if value in {"", "none", "null", "unlimited", "infinite"}:
+                return None
+            raw = value
+        try:
+            return max(1, int(raw))
+        except (TypeError, ValueError):
+            return 1000
+
+    def _exception_message(self, etype: str, payload: dict) -> tuple[str, str]:
+        """Translate ExceptionInjector records into user-facing stream events."""
+        if etype == "machine_breakdown":
+            mid = payload.get("machine_id")
+            duration = payload.get("duration_steps")
+            return "机器故障", f"{self._machine_label(mid)} 故障，预计维修 {duration} 步"
+        if etype == "machine_recovery":
+            return "机器恢复", f"{self._machine_label(payload.get('machine_id'))} 已恢复"
+        if etype == "agv_breakdown":
+            aid = payload.get("agv_id")
+            duration = payload.get("duration_steps")
+            return "AGV 故障", f"AGV-{aid} 故障，预计维修 {duration} 步"
+        if etype == "agv_recovery":
+            return "AGV 恢复", f"AGV-{payload.get('agv_id')} 已恢复"
+        if etype == "temporary_obstacle":
+            cell = payload.get("cell")
+            duration = payload.get("duration_steps")
+            return "临时障碍", f"格点 {cell} 出现临时障碍，持续 {duration} 步"
+        if etype == "obstacle_clear":
+            return "障碍清除", f"格点 {payload.get('cell')} 临时障碍已清除"
+        if etype == "urgent_job_arrival":
+            return "紧急插单", f"新增紧急 Job{payload.get('job_id')}，共 {payload.get('op_count')} 道工序"
+        return "异常事件", etype
+
+    def _machine_label(self, runtime_id) -> str:
+        try:
+            machine_id = int(runtime_id)
+        except (TypeError, ValueError):
+            return f"M{runtime_id}"
+        metadata = self._machine_metadata.get(machine_id, {})
+        return str(metadata.get("display_name") or f"M{machine_id}")
+
+    def _to_public_xy(self, pos):
+        """Pogema stores positions with an obs_radius border; UI/config use map-local xy."""
+        if self.env is None:
+            return list(pos)
+        pogema = self.env.pogema_env
+        obs_radius = getattr(pogema.grid_config, "obs_radius", 0) or 0
+        x, y = pos
+        return [int(x) - obs_radius, int(y) - obs_radius]
+
+    def _to_internal_xy(self, pos):
+        """UI/config use map-local xy; Pogema stores coordinates with an obs_radius border."""
+        if self.env is None:
+            return list(pos)
+        pogema = self.env.pogema_env
+        obs_radius = getattr(pogema.grid_config, "obs_radius", 0) or 0
+        x, y = pos
+        return [int(x) + obs_radius, int(y) + obs_radius]
+
+    def _public_exception_payload(self, etype: str, payload: dict) -> dict:
+        public_payload = deepcopy(payload or {})
+        if etype in {"machine_breakdown", "machine_recovery"}:
+            machine_id = public_payload.get("machine_id")
+            try:
+                metadata = self._machine_metadata.get(int(machine_id), {})
+            except (TypeError, ValueError):
+                metadata = {}
+            public_payload["display_name"] = metadata.get("display_name", f"M{machine_id}")
+            public_payload["config_key"] = metadata.get("config_key")
+        if etype in {"temporary_obstacle", "obstacle_clear"}:
+            cell = public_payload.get("cell")
+            if isinstance(cell, (list, tuple)) and len(cell) >= 2:
+                public_payload["cell"] = self._to_public_xy(cell)
+        if etype == "agv_breakdown":
+            position = public_payload.get("position")
+            if isinstance(position, (list, tuple)) and len(position) >= 2:
+                public_payload["position"] = self._to_public_xy(position)
+        return public_payload
+
+    def _public_exception_event(self, event: dict) -> dict:
+        public_event = deepcopy(event)
+        etype = public_event.get("type", "exception")
+        public_event["payload"] = self._public_exception_payload(
+            etype,
+            public_event.get("payload") or {},
+        )
+        return public_event
+
+    def _emit_exception_events(self, events: list[dict], step: int):
+        """Emit ExceptionInjector records through the same canonical event stream."""
+        if not events:
+            return
+        for raw_event in events:
+            event = self._public_exception_event(raw_event)
+            etype = event.get("type", "exception")
+            payload = event.get("payload") or {}
+            title, message = self._exception_message(etype, payload)
+            envelope = make_envelope(
+                event.get("step", step),
+                f"T+{event.get('step', step)}s",
+                etype=etype,
+                title=title,
+                message=message,
+                level=event.get("level"),
+                payload=payload,
+            )
+            self._record_stream_event(envelope)
+
+    def _normalize_manual_exception_event(self, event: dict) -> dict:
+        normalized = deepcopy(event or {})
+        if "delay_steps" in normalized:
+            normalized["start_step"] = int(self.step) + max(0, int(normalized.get("delay_steps") or 0))
+        if normalized.get("type") == "temporary_obstacle" and normalized.get("cell") is not None:
+            cell = normalized.get("cell")
+            if isinstance(cell, (list, tuple)) and len(cell) >= 2:
+                normalized["cell"] = self._to_internal_xy(cell)
+        return normalized
+
+    def _normalize_manual_exception_target(self, target: dict | None) -> dict:
+        normalized = deepcopy(target or {})
+        if normalized.get("type") == "temporary_obstacle" and normalized.get("cell") is not None:
+            cell = normalized.get("cell")
+            if isinstance(cell, (list, tuple)) and len(cell) >= 2:
+                normalized["cell"] = self._to_internal_xy(cell)
+        return normalized
+
+    def _broadcast_current_frame(self):
+        if self.env is None:
+            return
+        frame = self._build_frame()
+        self._latest_frame = frame
+        with self._subs_lock:
+            self._broadcast(self._state_subs, ("state", {"status": self._episode_status, "frame": frame}))
+
+    def _emit_insert_event(self, etype: str, record: dict, **extra):
+        payload = {
+            "request_id": record["request_id"],
+            "job_ids": list(record.get("job_ids", [])),
+            "revision": record.get("revision"),
+            "latency_ms": record.get("latency_ms"),
+            "source": "manual",
+            **extra,
+        }
+        titles = {
+            "job_replan_started": ("插单重规划", "正在为紧急订单重排未承诺任务"),
+            "urgent_job_arrival": ("紧急插单", "紧急订单已进入执行计划"),
+            "job_replan_completed": ("重规划完成", "紧急订单已完成排程"),
+            "job_replan_failed": ("重规划失败", record.get("error") or "无法生成新计划"),
+        }
+        title, message = titles[etype]
+        self._record_stream_event(make_envelope(
+            self.step, f"T+{self.step}s", etype=etype, title=title,
+            message=message, level="error" if etype.endswith("failed") else "info",
+            payload=payload,
+        ))
+
+    def _emit_insert_phase_event(self, record: dict):
+        phase = record.get("phase", "queued")
+        labels = {
+            "queued": "排队", "replanning": "重规划", "scheduled": "已排程",
+            "transporting": "运输中", "processing": "加工中",
+            "completed": "已完成", "failed": "失败",
+        }
+        payload = {
+            "request_id": record.get("request_id"),
+            "phase": phase,
+            "job_ids": list(record.get("job_ids", [])),
+            "accepted_step": record.get("accepted_step"),
+            "revision": record.get("revision"),
+            "latency_ms": record.get("latency_ms"),
+            "error": record.get("error"),
+            "inserted": deepcopy(record.get("inserted", [])),
+            "source": "manual",
+        }
+        self._record_stream_event(make_envelope(
+            self.step, f"T+{self.step}s", etype="job_insertion_phase_changed",
+            title="插单状态更新",
+            message=f"{record.get('request_id')}：{labels.get(phase, phase)}",
+            level="error" if phase == "failed" else ("success" if phase == "completed" else "info"),
+            payload=payload,
+        ))
+
+    @staticmethod
+    def _validate_insert_job(raw_job, machine_count):
+        if not isinstance(raw_job, list) or not raw_job or len(raw_job) > 20:
+            raise ValueError("Job 必须包含 1~20 道工序")
+        normalized = []
+        for op_index, raw_op in enumerate(raw_job):
+            if not isinstance(raw_op, list) or not raw_op:
+                raise ValueError(f"工序 {op_index} 缺少候选机器")
+            alternatives = []
+            seen = set()
+            for alt in raw_op:
+                if not isinstance(alt, dict):
+                    raise ValueError(f"工序 {op_index} 候选项格式错误")
+                machine = alt.get("machine")
+                processing = alt.get("processing")
+                if isinstance(machine, bool) or not isinstance(machine, int) or not 0 <= machine < machine_count:
+                    raise ValueError(f"工序 {op_index} 包含非法机器 {machine}")
+                if machine in seen:
+                    raise ValueError(f"工序 {op_index} 的机器 {machine} 重复")
+                if isinstance(processing, bool) or not isinstance(processing, (int, float)) or processing <= 0:
+                    raise ValueError(f"工序 {op_index} 加工时间必须大于 0")
+                seen.add(machine)
+                alternatives.append({"machine": machine, "processing": float(processing)})
+            normalized.append(alternatives)
+        return normalized
+
+    def enqueue_insert_jobs(self, body: dict) -> dict:
+        if self.env is None or not self.running:
+            return {"status": "error", "phase": "rejected", "message": "仿真未运行，无法插单"}
+        if self._fjsp_algorithm.lower() != "pso" or self._assigner_name.lower() != "nearest":
+            return {"status": "error", "phase": "rejected", "message": "第一版仅支持 PSO + nearest"}
+        pogema = self.env.pogema_env
+        machine_count = len(pogema.machines)
+        if (isinstance(body.get("machines"), bool)
+                or not isinstance(body.get("machines"), int)
+                or body.get("machines") != machine_count):
+            return {"status": "error", "phase": "rejected", "message": f"机器数必须为 {machine_count}"}
+        jobs = body.get("jobs")
+        if not isinstance(jobs, list) or not jobs or len(jobs) > 20:
+            return {"status": "error", "phase": "rejected", "message": "单次请求必须包含 1~20 个 Job"}
+        metadata = (body.get("extensions") or {}).get("job_metadata")
+        if metadata is not None and (not isinstance(metadata, list) or len(metadata) != len(jobs)):
+            return {"status": "error", "phase": "rejected", "message": "job_metadata 必须与 jobs 一一对应"}
+        metadata = metadata or [{} for _ in jobs]
+
+        accepted_step = int(self.step)
+        with self._insert_lock:
+            request_id = f"insert-{self._next_insert_id:04d}"
+            self._next_insert_id += 1
+            accepted, rejected, pending_jobs = [], [], []
+            for index, (raw_job, raw_meta) in enumerate(zip(jobs, metadata)):
+                try:
+                    operations = self._validate_insert_job(raw_job, machine_count)
+                    raw_meta = raw_meta or {}
+                    priority = int(raw_meta.get("priority", 100))
+                    if priority <= 0:
+                        raise ValueError("priority 必须大于 0")
+                    due_in = raw_meta.get("due_in_steps")
+                    due = None if due_in in (None, "") else accepted_step + int(due_in)
+                    if due is not None and due <= accepted_step:
+                        raise ValueError("due_in_steps 必须大于 0")
+                    job_id = self._next_job_id
+                    self._next_job_id += 1
+                    name = str(raw_meta.get("name") or f"急单-{job_id}")
+                    item = {"index": index, "job_id": job_id, "name": name,
+                            "priority": priority, "due": due, "operations": operations,
+                            "request_id": request_id}
+                    pending_jobs.append(item)
+                    accepted.append({k: item[k] for k in ("index", "job_id", "name", "priority", "due")})
+                except (TypeError, ValueError) as exc:
+                    rejected.append({"index": index, "reason": str(exc)})
+            if not accepted:
+                return {"status": "error", "phase": "rejected", "request_id": request_id,
+                        "accepted_step": accepted_step, "inserted": [], "rejected": rejected}
+            record = {
+                "request_id": request_id, "phase": "queued", "accepted_step": accepted_step,
+                "inserted": accepted, "rejected": rejected, "job_ids": [j["job_id"] for j in pending_jobs],
+                "timeline": [{"phase": "queued", "step": accepted_step}], "revision": None,
+                "latency_ms": None, "error": None, "_jobs": pending_jobs,
+            }
+            self._pending_inserts.append(record)
+            self._insertion_requests.append(record)
+        self._emit_insert_phase_event(record)
+        self._broadcast_current_frame()
+        return {"status": "partial" if rejected else "ok", "phase": "queued",
+                "request_id": request_id, "accepted_step": accepted_step,
+                "inserted": accepted, "rejected": rejected}
+
+    def _set_insert_phase(self, record, phase, **fields):
+        if record.get("phase") == phase:
+            return
+        record["phase"] = phase
+        record.update(fields)
+        record.setdefault("timeline", []).append({"phase": phase, "step": int(self.step)})
+        self._emit_insert_phase_event(record)
+
+    def _build_replan_problem(self, new_jobs):
+        pogema = self.env.pogema_env
+        now = float(self.step)
+        committed = set()
+        frozen_completion = {}
+        committed_destinations = {}
+        allow_preemption = any(int(job.get("priority", 0)) >= 200 for job in new_jobs)
+        machine_ready = [now] * len(pogema.machines)
+        for job in pogema.jobs:
+            for op in job.ops:
+                if op.status in {"FINISHED", "PROCESSING", "SUSPENDED"}:
+                    committed.add((job.job_id, op.op_id))
+        for machine in pogema.machines:
+            cursor = now
+            available = now
+            current = machine.current_op
+            if current is not None:
+                committed.add((current.job_id, current.op_id))
+                elapsed = float(pogema.machine_process_time.get(machine.id, 0))
+                cursor += max(0.0, float(current.proc_time) - elapsed)
+                frozen_completion[(current.job_id, current.op_id)] = cursor
+                if not allow_preemption or getattr(current, "priority", 0) >= 200:
+                    available = cursor
+            for reservation in list(getattr(machine, "urgent_reservations", set())):
+                reserved_op = pogema.hash_operations.get(tuple(reservation))
+                if reserved_op is None:
+                    continue
+                committed.add(tuple(reservation))
+                cursor += float(reserved_op.remaining_proc_time or reserved_op.proc_time)
+                frozen_completion[tuple(reservation)] = cursor
+                available = cursor
+            queued_ops = sorted(
+                list(getattr(machine, "input_queue", [])),
+                key=lambda op: -getattr(op, "priority", 0),
+            )
+            for queued in queued_ops:
+                committed.add((queued.job_id, queued.op_id))
+                cursor += float(queued.proc_time)
+                frozen_completion[(queued.job_id, queued.op_id)] = cursor
+                if not allow_preemption or getattr(queued, "priority", 0) >= 200:
+                    available = cursor
+            for suspended in list(getattr(machine, "suspended_ops", [])):
+                committed.add((suspended.job_id, suspended.op_id))
+                cursor += float(suspended.remaining_proc_time or suspended.proc_time)
+                frozen_completion[(suspended.job_id, suspended.op_id)] = cursor
+                if not allow_preemption:
+                    available = cursor
+            machine_ready[machine.id] = available
+        for task in list(pogema.active_transfers) + [t for t in pogema.agv_current_task if t is not None]:
+            key = (task.job_id, task.op_id)
+            committed.add(key)
+            candidates = list(getattr(task, "candidate_machines", []) or [])
+            if candidates:
+                committed_destinations[key] = int(candidates[0])
+            else:
+                destination = tuple(task.destination) if task.destination is not None else None
+                target = next(
+                    (machine for machine in pogema.machines if tuple(machine.location) == destination),
+                    None,
+                )
+                if target is not None:
+                    committed_destinations[key] = int(target.id)
+            op = pogema.hash_operations.get(key)
+            if op is not None:
+                frozen_completion[key] = max(frozen_completion.get(key, now), now + float(op.proc_time))
+
+        problem_jobs = []
+        for job in pogema.jobs:
+            remaining = [op for op in job.ops if (job.job_id, op.op_id) not in committed and op.status == "PENDING"]
+            if not remaining:
+                continue
+            first = remaining[0]
+            prev = job.ops[first.op_id - 1] if first.op_id > 0 else None
+            ready = frozen_completion.get((job.job_id, first.op_id - 1), now)
+            from_machine = getattr(prev, "assigned_machine", None) if prev else -1
+            if from_machine is None and prev is not None:
+                from_machine = committed_destinations.get((job.job_id, prev.op_id), -1)
+            problem_jobs.append(self._problem_job(job, remaining, ready, from_machine))
+
+        materialized = []
+        for item in new_jobs:
+            ops = []
+            for op_id, alternatives in enumerate(item["operations"]):
+                pairs = [(int(alt["machine"]), float(alt["processing"])) for alt in alternatives]
+                ops.append(Operation(
+                    job_id=item["job_id"], op_id=op_id,
+                    machine_options=[mid for mid, _ in pairs], machine_options_with_time=pairs,
+                    proc_time=min(pt for _, pt in pairs), nominal_proc_time=min(pt for _, pt in pairs),
+                    release=now, due=item["due"], priority=item["priority"],
+                    request_id=item["request_id"],
+                ))
+            job = Job(job_id=item["job_id"], ops=ops, release=now, due=item["due"],
+                      priority=item["priority"], name=item["name"], request_id=item["request_id"])
+            materialized.append(job)
+            problem_jobs.append(self._problem_job(job, ops, now, -1))
+        return {"current_step": now, "machines": len(pogema.machines),
+                "machine_ready_times": machine_ready, "jobs": problem_jobs}, materialized
+
+    @staticmethod
+    def _problem_job(job, operations, ready_time, from_machine):
+        return {
+            "job_id": job.job_id, "ready_time": ready_time, "from_machine": from_machine,
+            "priority": getattr(job, "priority", 0), "due": job.due,
+            "request_id": getattr(job, "request_id", None),
+            "operations": [{
+                "op_id": op.op_id,
+                "alternatives": [{"machine": int(mid), "processing": float(pt)}
+                                 for mid, pt in (op.machine_options_with_time or [(op.assigned_machine, op.proc_time)])],
+            } for op in operations],
+        }
+
+    def _drain_insert_queue(self):
+        while True:
+            with self._insert_lock:
+                if not self._pending_inserts:
+                    return
+                record = self._pending_inserts.popleft()
+            self._set_insert_phase(record, "replanning")
+            self._emit_insert_event("job_replan_started", record)
+            started = time.perf_counter()
+            try:
+                problem, new_jobs = self._build_replan_problem(record.pop("_jobs"))
+                result = self.coordinator.job_solver.replan(problem)
+                latency = float(result.get("latency_ms", (time.perf_counter() - started) * 1000))
+                pogema = self.env.pogema_env
+                for job in new_jobs:
+                    job.request_id = record["request_id"]
+                    for op in job.ops:
+                        op.request_id = record["request_id"]
+                    pogema.jobs.append(job)
+                    for op in job.ops:
+                        pogema.hash_operations[(job.job_id, op.op_id)] = op
+                replanned_keys = {(j["job_id"], op["op_id"]) for j in problem["jobs"] for op in j["operations"]}
+                for attr in ("pending_transfers", "buffered_tasks", "transfers_to_assign"):
+                    setattr(pogema, attr, [task for task in getattr(pogema, attr, [])
+                                          if (task.job_id, task.op_id) not in replanned_keys])
+                if self.obs:
+                    self.obs["job_observation"]["jobs"] = pogema.jobs
+                    self.obs["job_observation"]["machines"] = pogema.machines
+                    self.obs["task_observation"]["pending_transfers"] = pogema.transfers_to_assign
+                pogema.job_epoch += 1
+                self._plan_revision += 1
+                self._set_insert_phase(record, "scheduled", revision=self._plan_revision, latency_ms=latency)
+                self._insertion_metrics["job_replan_count"] += 1
+                self._insertion_metrics["job_replan_latency_ms"] += latency
+                self._emit_insert_event("urgent_job_arrival", record)
+                self._emit_insert_event("job_replan_completed", record)
+            except Exception as exc:
+                self._set_insert_phase(record, "failed", error=str(exc),
+                                       latency_ms=round((time.perf_counter() - started) * 1000, 3))
+                self._insertion_metrics["job_replan_failed"] += 1
+                self._emit_insert_event("job_replan_failed", record)
+
+    def _update_insert_phases(self):
+        if self.env is None:
+            return
+        pogema = self.env.pogema_env
+        active = {(t.job_id, t.op_id) for t in pogema.active_transfers}
+        jobs = {job.job_id: job for job in pogema.jobs}
+        order = {"queued": 0, "replanning": 1, "scheduled": 2,
+                 "transporting": 3, "processing": 4, "completed": 5, "failed": 99}
+        for record in self._insertion_requests:
+            if record["phase"] in {"queued", "replanning", "failed", "completed"}:
+                continue
+            tracked = [jobs[jid] for jid in record["job_ids"] if jid in jobs]
+            target = "scheduled"
+            if tracked and all(job.is_completed for job in tracked):
+                target = "completed"
+            elif any(op.status == "PROCESSING" for job in tracked for op in job.ops):
+                target = "processing"
+            elif any((job.job_id, op.op_id) in active for job in tracked for op in job.ops):
+                target = "transporting"
+            if order[target] > order.get(record["phase"], 0):
+                start_index = order.get(record["phase"], 0) + 1
+                for phase in ("scheduled", "transporting", "processing", "completed"):
+                    if start_index <= order[phase] <= order[target]:
+                        self._set_insert_phase(record, phase)
+                if target == "completed":
+                    self._insertion_metrics["inserted_jobs_completed"] += len(tracked)
+                    response = max(0, self.step - record["accepted_step"])
+                    self._insertion_metrics["urgent_response_time"] += response
+
+    def inject_exception(self, event: dict) -> dict:
+        if self.env is None:
+            return {"status": "error", "message": "No simulation environment"}
+        normalized = self._normalize_manual_exception_event(event)
+        with self._env_lock:
+            injector = getattr(self.env, "exception_injector", None)
+            if injector is None:
+                return {"status": "error", "message": "ExceptionInjector is unavailable"}
+            result = injector.inject_manual(self.env.pogema_env, self.step, normalized)
+            raw_events = list(result.get("events", []))
+            public_events = [self._public_exception_event(e) for e in raw_events]
+            result["events"] = public_events
+            if result.get("status") == "ok":
+                self._broadcast_current_frame()
+        if result.get("status") == "ok":
+            self._emit_exception_events(raw_events, step=self.step)
+        return result
+
+    def clear_exceptions(self, target: dict | None = None) -> dict:
+        if self.env is None:
+            return {"status": "error", "message": "No simulation environment"}
+        normalized_target = self._normalize_manual_exception_target(target)
+        with self._env_lock:
+            injector = getattr(self.env, "exception_injector", None)
+            if injector is None:
+                return {"status": "error", "message": "ExceptionInjector is unavailable"}
+            result = injector.clear_manual(self.env.pogema_env, self.step, normalized_target)
+            raw_events = list(result.get("events", []))
+            public_events = [self._public_exception_event(e) for e in raw_events]
+            result["events"] = public_events
+            if result.get("cleared"):
+                self._broadcast_current_frame()
+        if result.get("events"):
+            self._emit_exception_events(raw_events, step=self.step)
+        return result
+
     def create(self, config: dict):
         print(f"[sim_server] 创建环境: {config}")
+        self._stop_internal()
 
         factory_config = config.get("config", {})
         fjsp_algo = config.get("fjsp_algorithm", "pso")
         mapf_algo = config.get("mapf_algorithm", "astar")
         assigner = config.get("solver_assign", "nearest")
+        self._fjsp_algorithm = fjsp_algo
+        self._assigner_name = assigner
+
+        machines = (factory_config.get("topology") or {}).get("machines") or {}
+        self._machine_metadata = {
+            index: {
+                "config_key": config_key,
+                "config_id": machine.get("id", config_key),
+                "display_name": machine.get("name") or machine.get("id") or config_key,
+            }
+            for index, (config_key, machine) in enumerate(machines.items())
+        }
 
         # 用 use_io.py 同款逻辑解析配置 → 创建环境
         # 传入 mapf_algo 让 create_env_from_config 选择正确的 observation_type
-        self.env = create_env_from_config(factory_config, mapf_algorithm=mapf_algo)
-        self.obs, info = self.env.reset()
+        with self._env_lock:
+            self.env = create_env_from_config(factory_config, mapf_algorithm=mapf_algo)
+            self.obs, info = self.env.reset()
 
         # Coordinator: 固定用 HTTP 求解器，连接算法容器
         # 算法容器在同一 Docker 网络，用容器名 DNS 通信
@@ -560,8 +976,18 @@ class SimulationManager:
                 "pogema_env": self.env.pogema_env,
             },
         )
-        self.max_steps = 1000
+        self.max_steps = self._parse_max_steps(factory_config)
         self.step = 0
+        self._next_job_id = max((job.job_id for job in self.env.pogema_env.jobs), default=-1) + 1
+        self._next_insert_id = 1
+        self._plan_revision = 0
+        self._pending_inserts.clear()
+        self._insertion_requests = []
+        self._insertion_metrics = {
+            "inserted_jobs_completed": 0, "job_replan_count": 0,
+            "job_replan_failed": 0, "job_replan_latency_ms": 0.0,
+            "urgent_response_time": 0.0,
+        }
 
         # L1: 重置 episode 状态与快照
         self._episode_status = "idle"
@@ -569,11 +995,13 @@ class SimulationManager:
         self._latest_metrics = None
         self._episode_summary = None
         self._heatmaps = None
+        self._event_history = []
         self._diff.reset()
         # 开启新 episode 的 JSONL 日志（生成 run_id + 打开 events.jsonl 句柄）
         self._open_run_log()
 
-        print(f"[sim_server] 环境创建完成, fjsp={fjsp_algo}, mapf={mapf_algo}, assigner={assigner}")
+        max_steps_label = self.max_steps if self.max_steps is not None else "unlimited"
+        print(f"[sim_server] 环境创建完成, fjsp={fjsp_algo}, mapf={mapf_algo}, assigner={assigner}, max_steps={max_steps_label}")
 
     def play(self):
         if self.running and self.paused:
@@ -590,7 +1018,8 @@ class SimulationManager:
         self._episode_status = "running"
         self._stop_event.clear()
         self._pause_event.set()
-        self._thread = threading.Thread(target=self._run_loop, daemon=True)
+        generation = self._run_generation
+        self._thread = threading.Thread(target=self._run_loop, args=(generation,), daemon=True)
         self._thread.start()
         print("[sim_server] 仿真启动")
 
@@ -602,16 +1031,26 @@ class SimulationManager:
     def reset(self):
         self._stop_internal()
         if self.env:
-            self.obs, info = self.env.reset()
-            self.step = 0
-            self._episode_status = "idle"
-            self._latest_frame = None
-            self._latest_metrics = None
-            self._episode_summary = None
-            self._heatmaps = None
-            self._diff.reset()
-            # 关闭当前 episode 的 events.jsonl（reset 等同 episode 边界，无 summary）
-            self._close_run_log()
+            with self._env_lock:
+                self.obs, info = self.env.reset()
+                self.step = 0
+                self._episode_status = "idle"
+                self._latest_frame = None
+                self._latest_metrics = None
+                self._episode_summary = None
+                self._heatmaps = None
+                self._event_history = []
+                self._pending_inserts.clear()
+                self._insertion_requests = []
+                self._next_job_id = max((job.job_id for job in self.env.pogema_env.jobs), default=-1) + 1
+                self._next_insert_id = 1
+                self._plan_revision = 0
+                self._insertion_metrics = {
+                    "inserted_jobs_completed": 0, "job_replan_count": 0,
+                    "job_replan_failed": 0, "job_replan_latency_ms": 0.0,
+                    "urgent_response_time": 0.0,
+                }
+                self._diff.reset()
         print("[sim_server] 环境已重置")
 
     def stop(self):
@@ -622,6 +1061,7 @@ class SimulationManager:
         print("[sim_server] 仿真停止")
 
     def _stop_internal(self):
+        self._run_generation += 1
         self._stop_event.set()
         self._pause_event.set()
         if self._thread:
@@ -630,11 +1070,13 @@ class SimulationManager:
         self._thread = None
 
     def _build_frame(self) -> dict:
+        self._update_insert_phases()
         pogema = self.env.pogema_env
         agv_list = pogema.get_agv_info()
 
         # ---- op 队列长度: 按 assigned_machine 分组统计 PENDING op ----
         pending_count_by_machine: dict[int, int] = {}
+        jobs_by_id = {job.job_id: job for job in pogema.jobs}
         for job in pogema.jobs:
             for op in job.ops:
                 if op.status == "PENDING" and op.assigned_machine is not None:
@@ -645,10 +1087,11 @@ class SimulationManager:
         # ---- machine 列表 (字段升级: current_op 改对象 + status/queue_length) ----
         machines_out = []
         for m in pogema.machines:
+            metadata = self._machine_metadata.get(m.id, {})
             op = m.current_op
             if op is not None:
                 # 找到 op 在 job.ops 中的索引
-                job = pogema.jobs[op.job_id] if op.job_id < len(pogema.jobs) else None
+                job = jobs_by_id.get(op.job_id)
                 index_in_job = -1
                 total_in_job = len(job.ops) if job else 0
                 if job is not None:
@@ -666,19 +1109,38 @@ class SimulationManager:
                     "total_in_job": total_in_job,
                     "step_done": step_done,
                     "proc_time": proc_time,
+                    "nominal_proc_time": getattr(op, "nominal_proc_time", None),
+                    "sampled_proc_time": getattr(op, "sampled_proc_time", None),
+                    "processing_time_distribution": getattr(op, "processing_time_distribution", None),
+                    "accumulated_process_time": getattr(op, "accumulated_process_time", 0.0),
+                    "preemption_count": getattr(op, "preemption_count", 0),
                 }
                 status = "WORKING"
             else:
                 current_op_dict = None
                 # IDLE = 无 op 且无 transfer 阻塞; BLOCKED 暂用 IDLE 近似
-                status = "IDLE"
+                status = "RESERVED" if getattr(m, "urgent_reservations", set()) else "IDLE"
+
+            raw_status = getattr(m, "status", "OK")
+            if raw_status == "DOWN":
+                status = "BROKEN"
 
             machines_out.append({
                 "id": m.id,
+                "runtime_id": m.id,
+                "config_key": metadata.get("config_key"),
+                "config_id": metadata.get("config_id"),
+                "display_name": metadata.get("display_name", f"M{m.id}"),
+                "name": metadata.get("display_name", f"M{m.id}"),
                 "location": list(m.location),
                 "status": status,
+                "raw_status": raw_status,
+                "repair_remaining": int(getattr(m, "repair_remaining", 0) or 0),
+                "down_reason": getattr(m, "down_reason", None),
                 "current_op": current_op_dict,
                 "queue_length": pending_count_by_machine.get(m.id, 0),
+                "suspended_count": len(getattr(m, "suspended_ops", [])),
+                "urgent_reservation_count": len(getattr(m, "urgent_reservations", set())),
             })
 
         # ---- jobs 列表 (新增顶层字段, 遍历 pogema.jobs) ----
@@ -693,11 +1155,19 @@ class SimulationManager:
                     "op_id": op.op_id,
                     "status": op.status,
                     "proc_time": op.proc_time,
+                    "nominal_proc_time": getattr(op, "nominal_proc_time", None),
+                    "sampled_proc_time": getattr(op, "sampled_proc_time", None),
+                    "processing_time_distribution": getattr(op, "processing_time_distribution", None),
                     "assigned_machine": op.assigned_machine,
                     "arrive_machine_at": op.arrive_machine_at,
                     "start_process_at": op.start_process_at,
                     "finish_process_at": op.finish_process_at,
                     "wait_for_machine_time": op.wait_for_machine_time,
+                    "priority": getattr(op, "priority", 0),
+                    "request_id": getattr(op, "request_id", None),
+                    "remaining_proc_time": getattr(op, "remaining_proc_time", None),
+                    "accumulated_process_time": getattr(op, "accumulated_process_time", 0.0),
+                    "preemption_count": getattr(op, "preemption_count", 0),
                 })
             jobs_out.append({
                 "job_id": job.job_id,
@@ -705,17 +1175,35 @@ class SimulationManager:
                 "due": job.due,
                 "is_completed": job.is_completed,
                 "completion_time": job.completion_time,
+                "name": getattr(job, "name", None),
+                "priority": getattr(job, "priority", 0),
+                "request_id": getattr(job, "request_id", None),
                 "progress": {"done": done_count, "total": len(job.ops)},
                 "ops": ops_out,
             })
+
+        exception_injector = getattr(self.env, "exception_injector", None)
+        active_obstacles = getattr(exception_injector, "_active_obstacles", {}) or {}
+        event_metrics = getattr(pogema, "event_metrics", {}) or {}
+        last_events = getattr(pogema, "last_events", []) or []
 
         return {
             "timestamp": f"T+{self.step}s",
             "env_timeline": pogema.env_timeline,
             "grid_state": {
-                "positions_xy": [list(agv.pos) for agv in agv_list],
+                "positions_xy": [self._to_public_xy(agv.pos) for agv in agv_list],
                 "is_active": [agv.current_task is not None for agv in agv_list],
+                "agv_status": list(getattr(pogema, "agv_status", [])),
+                "agv_repair_remaining": list(getattr(pogema, "agv_repair_remaining", [])),
             },
+            "event_epoch": int(getattr(pogema, "event_epoch", 0)),
+            "map_epoch": int(getattr(pogema, "map_epoch", 0)),
+            "machine_epoch": int(getattr(pogema, "machine_epoch", 0)),
+            "agv_epoch": int(getattr(pogema, "agv_epoch", 0)),
+            "job_epoch": int(getattr(pogema, "job_epoch", 0)),
+            "event_metrics": dict(event_metrics),
+            "events": [self._public_exception_event(event) for event in last_events],
+            "blocked_cells": [self._to_public_xy(cell) for cell in active_obstacles.keys()],
             "machines": machines_out,
             "jobs": jobs_out,
             "active_transfers": [
@@ -725,8 +1213,14 @@ class SimulationManager:
                     "op_id": t.op_id,
                     "source": list(t.source),
                     "destination": list(t.destination) if t.destination else None,
+                    "priority": getattr(t, "priority", 0),
+                    "request_id": getattr(t, "request_id", None),
                 }
                 for t in pogema.active_transfers
+            ],
+            "insertion_requests": [
+                {key: deepcopy(value) for key, value in record.items() if not key.startswith("_")}
+                for record in self._insertion_requests
             ],
         }
 
@@ -748,115 +1242,12 @@ class SimulationManager:
         except Exception as e:
             print(f"[sim_server] [{tag}] dump 失败: {e}", flush=True)
 
-    # ==================== 插单：API + drain ====================
-    # 设计见 explore/0704插单能力落地设计.md §3.3
-    # 关键不变量：
-    #   1. job_id = len(pogema_env.jobs) + queue 内已分配数（保持 self.jobs[job_id] 索引一致）
-    #   2. drain 原子更新 jobs + hash_operations（避免半更新态）
-    #   3. drain 在 coordinator.decide 之前，下一步 obs 立即看到新 job
-
-    def insert_jobs(self, body: dict) -> dict:
-        """v2 主入口：解析 + 校验 FJSP body → 批量入队。返回 {status, inserted, rejected}。
-        - 整批顶层校验失败（body shape / extensions 长度）→ 抛 ValueError，handler 回 error
-        - 单 job 校验失败 → 进入 rejected，其他继续入队（status='partial'）
-        - 全部成功 → status='ok'
-        - machines 不匹配自适应：file < env 放行 warning；file > env 剔除越界候选 warning
-        - episode 未启动时同样接受，挂入 _pending_inserts，play 后由 _run_loop 自动 drain
-        线程安全：与 _run_loop 跨线程，_insert_lock 串行化 job_id 分配。"""
-        if self.env is None:
-            raise RuntimeError("环境尚未创建（请先 switch factory）")
-
-        num_machines = len(self.env.pogema_env.machines)
-        jobs_data, extensions, machines_count = _parse_insert_body(body)
-
-        # 机器数自适应：少则放行（多余机器空闲），多则裁剪候选
-        warnings = []
-        if machines_count is not None and machines_count != num_machines:
-            if machines_count > num_machines:
-                warnings.append(
-                    f"文件机器数({machines_count}) > 当前工厂({num_machines})，"
-                    f"已自动剔除 machine ≥ {num_machines} 的候选；某些 op 可能因此被拒绝"
-                )
-                jobs_data = _trim_machine_candidates(jobs_data, num_machines)
-            else:
-                warnings.append(
-                    f"文件机器数({machines_count}) < 当前工厂({num_machines})，"
-                    f"多余机器将保持空闲"
-                )
-
-        valid_specs, rejected = _validate_fjsp_instance(jobs_data, extensions, num_machines)
-
-        inserted = []
-        with self._insert_lock:
-            pending_count = len(self._pending_inserts)
-            current_jobs = len(self.env.pogema_env.jobs)
-            next_id = current_jobs + pending_count
-            for candidates_per_op, release, due, _prio in valid_specs:
-                job = _fjsp_to_job(candidates_per_op, next_id, release=release, due=due)
-                self._pending_inserts.append(job)
-                inserted.append({"job_id": next_id, "ops_count": len(job.ops)})
-                next_id += 1
-
-        status = "ok" if not rejected else "partial"
-        queued = not self.running
-        print(
-            f"[sim_server] 批量插单入队：inserted={len(inserted)}, "
-            f"rejected={len(rejected)}, job_ids={[i['job_id'] for i in inserted]}, "
-            f"running={self.running}",
-            flush=True,
-        )
-        result = {
-            "status": status,
-            "inserted": inserted,
-            "rejected": rejected,
-        }
-        if warnings:
-            result["warnings"] = warnings
-        if queued:
-            result["queued"] = True
-            result["message"] = "episode 未启动，已挂起，play 后自动入队"
-        return result
-
-    def insert_job(self, spec: dict) -> dict:
-        """v1 alias：旧 ops/release/due 单 job spec → 转 v2 → 走主逻辑。
-        保留 6 个月过渡，新代码用 insert_jobs。"""
-        body = _v1_to_v2(spec)
-        return self.insert_jobs(body)
-
-    def _drain_pending_inserts(self):
-        """_run_loop 每步开头调用。把挂起的新 job 原子地接入 pogema_env。
-        - append 到 pogema_env.jobs（episode 因 job_all_done() 自动延寿）
-        - 增量更新 hash_operations（machine_process / _deliver 依赖此字典）
-
-        持锁覆盖整个 append + hash 更新，避免与 insert_job 的 job_id 分配竞争
-        （见 0704 设计风险 #9）。"""
-        if not self._pending_inserts:
-            return
-
-        with self._insert_lock:
-            pending = list(self._pending_inserts)
-            self._pending_inserts.clear()
-            if not pending:
-                return
-
-            pogema = self.env.pogema_env
-            inserted = []
-            for job in pending:
-                pogema.jobs.append(job)
-                # 增量更新 hash_operations（不全量重建，避免性能抖动）
-                for op in job.ops:
-                    pogema.hash_operations[(job.job_id, op.op_id)] = op
-                inserted.append(job.job_id)
-
-        print(f"[sim_server] 插单排空：{inserted}，当前 jobs 总数={len(pogema.jobs)}",
-              flush=True)
-
-    def _run_loop(self):
+    def _run_loop(self, generation: int):
         import time
         try:
             while not self._stop_event.is_set():
                 self._pause_event.wait()
-                if self._stop_event.is_set():
+                if self._stop_event.is_set() or generation != self._run_generation:
                     break
 
                 # ---- 插单：每步开头排空挂起的新 job（详见 0704插单能力落地设计.md）----
@@ -869,7 +1260,11 @@ class SimulationManager:
                 self._dump_agv_state("pre-decide")
                 t0 = time.time()
                 print(f"[sim_server] step={self.step} 开始 decide...", flush=True)
+                with self._env_lock:
+                    self._drain_insert_queue()
                 actions = self.coordinator.decide(self.obs)
+                if self._stop_event.is_set() or generation != self._run_generation:
+                    break
                 t_decide = time.time() - t0
                 # 提取关键 actions 字段避免日志过长
                 aa = actions.get("agent_actions", []) if isinstance(actions, dict) else []
@@ -883,26 +1278,39 @@ class SimulationManager:
 
                 # ---- 诊断: env.step 耗时 ----
                 t1 = time.time()
-                self.obs, rewards, terminations, truncations, infos = self.env.step(actions)
-                t_step = time.time() - t1
-                self.step += 1
-                print(f"[sim_server] step={self.step} env.step 完成 ({t_step:.2f}s)", flush=True)
+                with self._env_lock:
+                    if self._stop_event.is_set() or generation != self._run_generation:
+                        break
+                    self.obs, rewards, terminations, truncations, infos = self.env.step(actions)
+                    if self._stop_event.is_set() or generation != self._run_generation:
+                        break
+                    t_step = time.time() - t1
+                    self.step += 1
+                    print(f"[sim_server] step={self.step} env.step 完成 ({t_step:.2f}s)", flush=True)
 
-                frame = self._build_frame()
-                self._latest_frame = frame
+                    frame = self._build_frame()
+                    self._latest_frame = frame
                 print(f"[sim_server] step={self.step} frame 已生成, "
                       f"AGV数={len(frame['grid_state']['positions_xy'])}, "
                       f"机器数={len(frame['machines'])}, "
                       f"transfers={len(frame['active_transfers'])}", flush=True)
 
+                # 异常事件（ExceptionInjector 主动扰动）与状态跃迁事件（DiffEmitter）共用前端 event stream。
+                self._emit_exception_events(infos.get("events", []), step=self.step)
+
                 # 派生业务事件（Rule 注册表 + 信封归一化）
                 self._diff.diff(frame, step=self.step)
 
                 state_event = ("state", {"status": "running", "frame": frame})
+                metrics_payload = dict(infos.get("metrics", {}) or {})
+                event_metrics_payload = dict(infos.get("event_metrics", {}) or {})
+                metrics_payload.update(event_metrics_payload)
+                metrics_payload.update(self._insertion_metrics)
                 metrics_data = {
                     "status": "running",
                     "step": self.step,
-                    "metrics": infos.get("metrics", {}),
+                    "metrics": metrics_payload,
+                    "event_metrics": event_metrics_payload,
                     "metrics_reward": infos.get("metrics_reward", 0.0),
                 }
                 self._latest_metrics = metrics_data
@@ -918,7 +1326,8 @@ class SimulationManager:
                 print(f"[sim_server] step={self.step} 已广播: "
                       f"state订阅者={num_state_subs}, metrics订阅者={num_metrics_subs}", flush=True)
 
-                if terminations.get("job_done") or self.step >= self.max_steps:
+                hit_step_limit = self.max_steps is not None and self.step >= self.max_steps
+                if terminations.get("job_done") or hit_step_limit:
                     # lifecycle 事件：job_done → episode_completed；步数上限 → episode_truncated
                     if terminations.get("job_done"):
                         self._diff.emit_lifecycle("episode_completed", step=self.step)
@@ -963,10 +1372,9 @@ class SimulationManager:
             with self._subs_lock:
                 self._broadcast(self._state_subs, err_event)
         finally:
-            self.running = False
-            self._thread = None
-            # 兜底：异常崩溃也要关闭 events.jsonl（无 summary）
-            self._close_run_log()
+            if generation == self._run_generation:
+                self.running = False
+                self._thread = None
 
 
 manager = SimulationManager()
@@ -1004,37 +1412,28 @@ async def stop():
     return {"status": "ok"}
 
 
+@app.post("/sim/exception/inject")
+async def inject_exception(body: dict):
+    return manager.inject_exception(body)
+
+
+@app.post("/sim/exception/clear")
+async def clear_exceptions(body: dict | None = None):
+    return manager.clear_exceptions(body or {})
+
+
 @app.post("/sim/insert_jobs")
 async def insert_jobs(body: dict):
-    """v2 主端点：批量插单，吃 FJSP 实例格式。
-    body = {machines?, jobs: [[[{machine, processing}]]], extensions?}
-    成功返回 {status: ok|partial, inserted: [{job_id, ops_count}], rejected: [{index, message}]}。
-    顶层校验失败返回 {status: error, message}（HTTP 200，错误体现在 body 里）。"""
-    try:
-        return manager.insert_jobs(body)
-    except ValueError as e:
-        # 顶层 body / extensions / machines 校验失败
-        return {"status": "error", "message": str(e)}
-    except RuntimeError as e:
-        # episode 未运行
-        return {"status": "error", "message": str(e)}
-
-
-@app.post("/sim/insert_job")
-async def insert_job(spec: dict):
-    """v1 alias（deprecated，6 个月后移除）：旧 ops/release/due 单 job spec。
-    内部走 _v1_to_v2 转 v2 后调用主逻辑。返回与 /sim/insert_jobs 一致的格式。"""
-    try:
-        return manager.insert_job(spec)
-    except ValueError as e:
-        return {"status": "error", "message": str(e)}
-    except RuntimeError as e:
-        return {"status": "error", "message": str(e)}
+    return manager.enqueue_insert_jobs(body)
 
 
 @app.get("/sim/state")
 async def get_state():
-    return {"step": manager.step, "running": manager.running}
+    return {"step": manager.step, "running": manager.running, "paused": manager.paused,
+            "max_steps": manager.max_steps, "fjsp_algorithm": manager._fjsp_algorithm,
+            "assigner": manager._assigner_name, "supports_job_insertion": (
+                manager._fjsp_algorithm.lower() == "pso" and manager._assigner_name.lower() == "nearest"
+            )}
 
 
 @app.get("/health")

@@ -64,6 +64,7 @@ CATEGORY_JOB        = "job"
 CATEGORY_AGV        = "agv"
 CATEGORY_RISK       = "risk"
 CATEGORY_SYSTEM     = "system"
+CATEGORY_EXCEPTION  = "exception"
 
 # ---- level ----
 LEVEL_INFO    = "info"
@@ -87,6 +88,13 @@ TYPE_REGISTRY = {
     "transfer_completed":  (CATEGORY_TRANSFER,   LEVEL_SUCCESS),
     # job
     "job_completed":       (CATEGORY_JOB,        LEVEL_SUCCESS),
+    "job_replan_started":  (CATEGORY_JOB,        LEVEL_INFO),
+    "urgent_job_arrival":  (CATEGORY_JOB,        LEVEL_WARNING),
+    "job_replan_completed": (CATEGORY_JOB,       LEVEL_SUCCESS),
+    "job_replan_failed":   (CATEGORY_JOB,        LEVEL_ERROR),
+    "job_insertion_phase_changed": (CATEGORY_JOB, LEVEL_INFO),
+    "job_preempted":       (CATEGORY_JOB,        LEVEL_WARNING),
+    "job_resumed":         (CATEGORY_JOB,        LEVEL_INFO),
     "job_inserted":        (CATEGORY_JOB,        LEVEL_INFO),
     # agv
     "agv_state":           (CATEGORY_AGV,        LEVEL_INFO),
@@ -94,6 +102,13 @@ TYPE_REGISTRY = {
     "deadline_risk":       (CATEGORY_RISK,       LEVEL_WARNING),
     # system（规则异常降级）
     "diff_rule_error":     (CATEGORY_SYSTEM,     LEVEL_WARNING),
+    # exception（环境动力学层主动注入的异常扰动，由 sim_server 从 infos["events"] 转译）
+    "machine_breakdown":   (CATEGORY_EXCEPTION,  LEVEL_WARNING),
+    "machine_recovery":    (CATEGORY_EXCEPTION,  LEVEL_INFO),
+    "agv_breakdown":       (CATEGORY_EXCEPTION,  LEVEL_WARNING),
+    "agv_recovery":        (CATEGORY_EXCEPTION,  LEVEL_INFO),
+    "temporary_obstacle":  (CATEGORY_EXCEPTION,  LEVEL_WARNING),
+    "obstacle_clear":      (CATEGORY_EXCEPTION,  LEVEL_INFO),
 }
 
 # ---- 阈值默认值（R6）----
@@ -111,6 +126,8 @@ MSG = {
     "transfer_completed": "AGV 完成 Task{task_id}",
     # job
     "job_completed":      "Job{job_id} 全部 Op 完成",
+    "job_preempted":      "Job{job_id}-Op{op_id} 被特急任务暂停，剩余 {remaining} step",
+    "job_resumed":        "Job{job_id}-Op{op_id} 恢复加工",
     "job_inserted":       "Job{job_id} 已加入排程（共 {op_count} 道工序）",
     # agv
     "agv_active":         "AGV-{i} 开始执行任务",
@@ -134,6 +151,8 @@ TITLE = {
     "transfer_completed": "搬运完成",
     "job_completed":      "Job 完成",
     "job_inserted":       "插单到达",
+    "job_preempted":      "加工被特急任务暂停",
+    "job_resumed":        "加工恢复",
     "agv_state":          "AGV 状态切换",
     "deadline_risk":      "交期预警",
     "sim_started":        "仿真启动",
@@ -258,6 +277,44 @@ def op_finish_rule(prev, cur, ctx):
                                    "finish_process_at": op.get("finish_process_at")}}
 
 
+def job_preemption_rule(prev, cur, ctx):
+    prev_ops = {}
+    for job in prev.get("jobs", []):
+        jid = job.get("job_id")
+        for op in job.get("ops", []):
+            prev_ops[(jid, op.get("op_id"))] = op
+    for job in cur.get("jobs", []):
+        jid = job.get("job_id")
+        for op in job.get("ops", []):
+            key = (jid, op.get("op_id"))
+            old = (prev_ops.get(key) or {}).get("status")
+            new = op.get("status")
+            if old == "PROCESSING" and new == "SUSPENDED":
+                remaining = op.get("remaining_proc_time")
+                yield {
+                    "etype": "job_preempted",
+                    "title": TITLE["job_preempted"],
+                    "message": MSG["job_preempted"].format(
+                        job_id=jid, op_id=op.get("op_id"), remaining=remaining,
+                    ),
+                    "payload": {
+                        "job_id": jid,
+                        "op_id": op.get("op_id"),
+                        "remaining_proc_time": remaining,
+                        "preemption_count": op.get("preemption_count", 0),
+                    },
+                }
+            elif old == "SUSPENDED" and new == "PROCESSING":
+                yield {
+                    "etype": "job_resumed",
+                    "title": TITLE["job_resumed"],
+                    "message": MSG["job_resumed"].format(
+                        job_id=jid, op_id=op.get("op_id"),
+                    ),
+                    "payload": {"job_id": jid, "op_id": op.get("op_id")},
+                }
+
+
 # ---- R4 Job 完成跃迁（新增）----
 def job_completion_rule(prev, cur, ctx):
     prev_done = {j.get("job_id"): j.get("is_completed", False)
@@ -370,6 +427,7 @@ def default_rules(enable_deadline_risk=True, risk_alpha=DEFAULT_RISK_ALPHA):
         machine_op_rule,
         transfer_rule,
         op_finish_rule,
+        job_preemption_rule,
         job_completion_rule,
         job_inserted_rule,
         agv_state_rule,
@@ -480,9 +538,9 @@ __all__ = [
     # 工具
     "make_envelope",
     # 规则
-    "machine_op_rule", "transfer_rule", "op_finish_rule",
-    "job_completion_rule", "job_inserted_rule", "agv_state_rule",
-    "DeadlineRiskRule",
+    "machine_op_rule", "transfer_rule", "op_finish_rule", "job_preemption_rule",
+    "job_completion_rule", "agv_state_rule", "DeadlineRiskRule",
+    "job_inserted_rule",
     "default_rules",
     # 调度
     "DiffEmitter",

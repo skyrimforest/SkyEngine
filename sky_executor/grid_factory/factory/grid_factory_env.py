@@ -25,6 +25,7 @@ from sky_executor.grid_factory.factory.Utils.machine import (
 )
 from sky_executor.grid_factory.factory.Utils.job import generate_jobs
 from sky_executor.grid_factory.factory.Metrics.hub import MetricsHub
+from sky_executor.grid_factory.factory.Events import ExceptionInjector
 from sky_logs.logger import LOGGER
 
 
@@ -50,6 +51,8 @@ class GridFactoryEnv(ParallelEnv):
         job_config: Optional[JobConfig] = None,
         random_target=False,
         metrics_mode: str = 'rl',
+        exception_config: Optional[dict] = None,
+        processing_time_config: Optional[dict] = None,
     ):
         """
         初始化网格工厂环境
@@ -72,6 +75,7 @@ class GridFactoryEnv(ParallelEnv):
 
         # 任务组件
         self.job_config = job_config or self._create_default_job_config()
+        self.processing_time_config = processing_time_config
 
         # 动画保存路径
         self.initialize_pogema_env(random_target)
@@ -80,6 +84,9 @@ class GridFactoryEnv(ParallelEnv):
 
         # 统一指标收集器
         self.metrics_hub = MetricsHub(self, mode=metrics_mode)
+
+        # 异常注入器。未提供 exception_config 时默认关闭。
+        self.exception_injector = ExceptionInjector.from_env(exception_config)
 
     def _create_default_grid_config(self) -> GridConfig:
         """创建默认的网格配置"""
@@ -136,7 +143,9 @@ class GridFactoryEnv(ParallelEnv):
         """初始化Pogema环境"""
         # 创建Pogema环境
         self.pogema_env = PogemaLifeLongWithAssign(
-            grid_config=self.grid_config, random_target=random_target
+            grid_config=self.grid_config,
+            random_target=random_target,
+            processing_time_config=self.processing_time_config,
         )
         # 添加包装器
         self.pogema_env = AnimationMonitor(self.pogema_env)
@@ -183,15 +192,16 @@ class GridFactoryEnv(ParallelEnv):
             agent_actions,
         ) = self.unpack_input(actions)
 
-        j_obs, j_reward, j_terminated, j_truncated, j_info = self.pogema_env.job_step(
-            job_actions
-        )
-        t_obs, t_reward, t_terminated, t_truncated, t_info = self.pogema_env.task_step(
-            task_actions
-        )
-        a_obs, a_reward, a_terminated, a_truncated, a_info = self.pogema_env.step(
-            agent_actions
-        )
+        with self.exception_injector.step_context(self, agent_actions) as patched_agent_actions:
+            j_obs, j_reward, j_terminated, j_truncated, j_info = self.pogema_env.job_step(
+                job_actions
+            )
+            t_obs, t_reward, t_terminated, t_truncated, t_info = self.pogema_env.task_step(
+                task_actions
+            )
+            a_obs, a_reward, a_terminated, a_truncated, a_info = self.pogema_env.step(
+                patched_agent_actions
+            )
 
         # 合并输出
         observations, rewards, terminations, truncated, info = self.pack_output(
@@ -219,6 +229,8 @@ class GridFactoryEnv(ParallelEnv):
 
         # --- 重置任务相关，使用任务列表 ---
         j_observations, j_infos = self.pogema_env.job_reset(self.init_jobs)
+
+        self.exception_injector.reset(self)
 
         # --- 打包输出 ---
         obs, rwd, term, trunc, info = self.pack_output(
@@ -302,6 +314,9 @@ class GridFactoryEnv(ParallelEnv):
         if prev_metrics and isinstance(t_obs, dict):
             t_obs["prev_metrics"] = prev_metrics
 
+        if isinstance(t_obs, dict):
+            self.exception_injector.enrich_task_observation(t_obs, self.pogema_env)
+
         rewards = {
             "job_reward": j_reward,
             "task_reward": t_reward,
@@ -322,5 +337,8 @@ class GridFactoryEnv(ParallelEnv):
             "task_info": t_info,
             "agent_info": a_info,
         }
+        infos["events"] = self.exception_injector.get_step_events()
+        infos["event_metrics"] = self.exception_injector.get_metrics()
+        infos.update(self.exception_injector.get_epochs(self.pogema_env))
 
         return observations, rewards, terminations, truncations, infos
