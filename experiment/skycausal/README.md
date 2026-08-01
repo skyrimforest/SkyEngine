@@ -15,10 +15,20 @@ It does not yet contain the final causal or offline-RL policy evaluation.
 - `results/routing_opd_probe_10maps_3seeds_queries.jsonl`: OPD probe data.
 - `models/intervention_mlp_opd_v1.pt`: PyTorch checkpoint.
 - `figures/`: PNG and PDF paper figures.
+- `results/pareto_20260802/`: 27 paired MAPF configurations and query traces.
+- `figures/mapf_pareto_frontier.{png,pdf}`: compute-quality-completion
+  Pareto projection with bootstrap confidence intervals.
+- `figures/pareto_summary.{json,csv}`: machine-readable aggregate and explicit
+  non-dominated set.
 
 Unfinished episodes stay in the denominator and receive the configured capped
 makespan. The paper prevalidation uses one J10P5M6 instance, 10 maze layouts,
 three seeds, four AGVs, and a 500-step cap.
+
+The first/second-batch Pareto gate uses two maze layouts, paired seeds 40-44,
+four AGVs, and a 500-step cap. Any exception or solver failure terminates that
+episode as incomplete and receives the full cap; an early failure timeline is
+never treated as a short makespan.
 
 ## CPU smoke run
 
@@ -57,3 +67,40 @@ docker run --rm \
 
 The checkpoint is a predictive prevalidation artifact. It is not yet an online
 policy-value result.
+
+## Classical MAPF services
+
+Build the unified ARM64 C++ image from `SkyEngine-MAPF`, then select a backend
+with `MAPF_BACKEND`. SkyEngine's rolling client accepts:
+
+- `suboptimality`: EECBS bound.
+- `planning_horizon` and `execution_window`: RHCR-style rolling execution.
+- `lg_window`: LG-LaCAM guide window.
+- `lns_neighbor_size`: MAPF-LNS2 neighborhood.
+
+The service records native solver runtime, SOC, path makespan, objective name,
+and bound in every query event. RHCR-style results use PBS plus a client-side
+execution window and must not be labeled as native RHCR.
+
+Example paired run:
+
+```bash
+uv run python experiment/skycausal/benchmark_routing.py \
+  --data-dir /tmp/skycausal-dataset \
+  --maps medium-mazes-seed-0000,medium-mazes-seed-0001 \
+  --solvers rolling_mapf_http --seeds 40,41,42,43,44 \
+  --service-url http://localhost:18101 \
+  --mapf-label EECBS-w1.2-b200 \
+  --mapf-time-limit-ms 200 --mapf-suboptimality 1.2 \
+  --max-steps 500 \
+  --output experiment/skycausal/results/pareto_20260802/eecbs_b200.json
+```
+
+Regenerate the figures and 5,000-sample bootstrap intervals:
+
+```bash
+uv run python experiment/skycausal/analyze_routing_results.py \
+  --inputs experiment/skycausal/results/pareto_20260802 \
+  --output-dir experiment/skycausal/figures \
+  --bootstrap-samples 5000 --seed 20260802
+```

@@ -87,6 +87,11 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         refine_time_limit_ms: int = 200,
         probe_refinement_rate: float = 0.0,
         probe_time_limit_ms: int = 200,
+        suboptimality: float = 1.2,
+        planning_horizon: int = 0,
+        execution_window: int = 0,
+        lg_window: int = 20,
+        lns_neighbor_size: int = 8,
         **kwargs,
     ):
         super().__init__(service_url=service_url, timeout=timeout)
@@ -99,8 +104,14 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         self.refine_time_limit_ms = int(refine_time_limit_ms)
         self.probe_refinement_rate = float(probe_refinement_rate)
         self.probe_time_limit_ms = int(probe_time_limit_ms)
+        self.suboptimality = float(suboptimality)
+        self.planning_horizon = int(planning_horizon)
+        self.execution_window = int(execution_window)
+        self.lg_window = int(lg_window)
+        self.lns_neighbor_size = int(lns_neighbor_size)
         self._probe_rng = np.random.RandomState(self.seed + 991)
         self._solver_seed_count = 0
+        self._steps_since_replan = 0
         self._goal_signature = None
         self._expected_positions = None
         self._task_context = None
@@ -115,6 +126,10 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         self.refinement_improved_count = 0
         self.probe_count = 0
         self.probe_success_count = 0
+        self.solver_runtime_ms_total = 0.0
+        self.path_sum_of_costs_total = 0
+        self.last_solver_name = None
+        self.last_native_objective = None
         self.query_events = []
 
     def set_context(self, task_observation):
@@ -403,6 +418,10 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
                 "flg_star": self.flg_star,
                 "forbid_follow": self.forbid_follow,
                 "seed": self.seed + self._solver_seed_count,
+                "suboptimality": self.suboptimality,
+                "planning_horizon": self.planning_horizon,
+                "lg_window": self.lg_window,
+                "lns_neighbor_size": self.lns_neighbor_size,
             },
         }
         last_error = None
@@ -436,6 +455,13 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
             raise last_error
 
         initial_plan_length = int(response_data.get("total_timesteps", 0))
+        base_solver_runtime_ms = float(response_data.get("runtime_ms", 0.0))
+        self.solver_runtime_ms_total += base_solver_runtime_ms
+        self.path_sum_of_costs_total += int(response_data.get("sum_of_costs", 0))
+        self.last_solver_name = response_data.get("solver", self.last_solver_name)
+        self.last_native_objective = response_data.get(
+            "native_objective", self.last_native_objective
+        )
         base_query_seconds = self.query_time_seconds - base_query_started
         base_failure_count = self.failure_count - failures_before
         refinement_query_seconds = 0.0
@@ -490,6 +516,9 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
                     response_data = refined_data
                 else:
                     self.probe_success_count += 1
+                self.solver_runtime_ms_total += float(
+                    refined_data.get("runtime_ms", 0.0)
+                )
                 if should_refine and 0 < refined_length < initial_plan_length:
                     self.refinement_improved_count += 1
             except Exception:
@@ -511,6 +540,13 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
                 "selected_plan_length": self.last_plan_length,
                 "base_query_seconds": base_query_seconds,
                 "base_failure_count": base_failure_count,
+                "solver": response_data.get("solver"),
+                "native_objective": response_data.get("native_objective"),
+                "solver_runtime_ms": response_data.get("runtime_ms"),
+                "path_makespan": response_data.get("path_makespan"),
+                "sum_of_costs": response_data.get("sum_of_costs"),
+                "suboptimality_bound": response_data.get("suboptimality_bound"),
+                "planning_horizon": response_data.get("planning_horizon"),
                 "refinement_invoked": should_refine,
                 "probe_invoked": should_probe,
                 "outcome_observed": refinement_succeeded,
@@ -527,6 +563,7 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         self.query_events.append(event)
         self._goal_signature = (tuple(desired_goals), tuple(active_mask))
         self._expected_positions = list(starts)
+        self._steps_since_replan = 0
 
     def plan(self, obs) -> list:
         obstacles, starts, observation_goals = self._extract_global_state(obs)
@@ -537,7 +574,16 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
             self._expected_positions is not None
             and tuple(starts) != tuple(self._expected_positions)
         )
-        if self._goal_signature is None or goals_changed or execution_diverged:
+        window_expired = (
+            self.execution_window > 0
+            and self._steps_since_replan >= self.execution_window
+        )
+        if (
+            self._goal_signature is None
+            or goals_changed
+            or execution_diverged
+            or window_expired
+        ):
             self._initialize_plan(obstacles, starts, desired_goals, active_mask)
 
         resp = requests.post(
@@ -552,6 +598,7 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
                 f"MAPF service returned {len(actions)} actions for {len(starts)} agents"
             )
         self._expected_positions = self._apply_actions(starts, actions)
+        self._steps_since_replan += 1
         return actions
 
     def get_stats(self):
@@ -567,6 +614,10 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
             "refinement_improved_count": self.refinement_improved_count,
             "probe_count": self.probe_count,
             "probe_success_count": self.probe_success_count,
+            "solver_runtime_ms_total": self.solver_runtime_ms_total,
+            "path_sum_of_costs_total": self.path_sum_of_costs_total,
+            "last_solver_name": self.last_solver_name,
+            "last_native_objective": self.last_native_objective,
         }
 
     def get_query_events(self):

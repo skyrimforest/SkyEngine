@@ -26,6 +26,17 @@ def parse_csv(value: str, cast=str):
     return [cast(item.strip()) for item in value.split(",") if item.strip()]
 
 
+def terminal_capped_makespan(
+    done: bool,
+    summary: dict,
+    steps: int,
+    episode_cap: int,
+) -> int:
+    if not done:
+        return int(episode_cap)
+    return int(summary.get("completed_makespan", steps))
+
+
 def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
     random.seed(seed)
     np.random.seed(seed)
@@ -60,6 +71,11 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
             "refine_time_limit_ms": args.refine_time_limit_ms,
             "probe_refinement_rate": args.probe_refinement_rate,
             "probe_time_limit_ms": args.probe_time_limit_ms,
+            "suboptimality": args.mapf_suboptimality,
+            "planning_horizon": args.mapf_planning_horizon,
+            "execution_window": args.mapf_execution_window,
+            "lg_window": args.mapf_lg_window,
+            "lns_neighbor_size": args.mapf_lns_neighbor_size,
             "seed": seed,
         }
     else:
@@ -108,7 +124,13 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
         "done": done,
         "steps": steps,
         "makespan": summary.get("completed_makespan", 0) if done else None,
-        "capped_makespan": summary.get("full_makespan", steps),
+        "capped_makespan": terminal_capped_makespan(
+            done,
+            summary,
+            steps,
+            args.max_steps,
+        ),
+        "episode_cap": args.max_steps,
         "jobs_completed": jobs_completed,
         "jobs_total": len(penv.jobs),
         "operations_completed": operations_completed,
@@ -143,6 +165,26 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
         ),
         "mapf_probe_count": route_stats.get("probe_count", 0),
         "mapf_probe_success_count": route_stats.get("probe_success_count", 0),
+        "mapf_solver_runtime_seconds": (
+            route_stats.get("solver_runtime_ms_total", 0.0) / 1000.0
+        ),
+        "mapf_path_sum_of_costs_total": route_stats.get(
+            "path_sum_of_costs_total", 0
+        ),
+        "mapf_backend": route_stats.get("last_solver_name"),
+        "mapf_native_objective": route_stats.get("last_native_objective"),
+        "mapf_time_limit_ms": (
+            args.mapf_time_limit_ms if solver == "rolling_mapf_http" else None
+        ),
+        "mapf_suboptimality": (
+            args.mapf_suboptimality if solver == "rolling_mapf_http" else None
+        ),
+        "mapf_planning_horizon": (
+            args.mapf_planning_horizon if solver == "rolling_mapf_http" else None
+        ),
+        "mapf_execution_window": (
+            args.mapf_execution_window if solver == "rolling_mapf_http" else None
+        ),
         "error": error,
         "final_metrics": last_infos.get("metrics", {}),
         "query_events": (
@@ -219,6 +261,11 @@ def main():
     parser.add_argument("--refine-time-limit-ms", type=int, default=200)
     parser.add_argument("--probe-refinement-rate", type=float, default=0.0)
     parser.add_argument("--probe-time-limit-ms", type=int, default=200)
+    parser.add_argument("--mapf-suboptimality", type=float, default=1.2)
+    parser.add_argument("--mapf-planning-horizon", type=int, default=0)
+    parser.add_argument("--mapf-execution-window", type=int, default=0)
+    parser.add_argument("--mapf-lg-window", type=int, default=20)
+    parser.add_argument("--mapf-lns-neighbor-size", type=int, default=8)
     parser.add_argument(
         "--forbid-follow",
         action=argparse.BooleanOptionalAction,

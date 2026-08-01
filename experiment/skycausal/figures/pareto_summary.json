@@ -1,0 +1,1107 @@
+{
+  "configurations": [
+    {
+      "capped_makespan": {
+        "ci_high": 412.8,
+        "ci_low": 313.9975,
+        "mean": 362.2
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.7,
+        "mean": 0.9
+      },
+      "configuration": "Adaptive-LaCAM-b50+r500",
+      "episode_error_count": 1,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 7,
+      "family": "Adaptive LaCAM",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.976,
+        "mean": 0.992
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 4.6975783388025585,
+        "ci_low": 1.7003790309047326,
+        "mean": 3.0800968654919414
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.0,
+        "ci_low": 0.0,
+        "mean": 0.0
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 50
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 343.60499999999996,
+        "ci_low": 243.7,
+        "mean": 287.0
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.7,
+        "mean": 0.9
+      },
+      "configuration": "CBSH2-RTC-b1000",
+      "episode_error_count": 1,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 3,
+      "family": "CBSH2-RTC",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.7779999999999999,
+        "mean": 0.9259999999999999
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.5206491669255774,
+        "ci_low": 0.3911799526895629,
+        "mean": 0.46787053998559713
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.1621608002774883,
+        "ci_low": 0.10346911588712827,
+        "mean": 0.13279601483372971
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 1000
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 343.5074999999999,
+        "ci_low": 245.0975,
+        "mean": 287.0
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.7,
+        "mean": 0.9
+      },
+      "configuration": "CBSH2-RTC-b200",
+      "episode_error_count": 1,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 3,
+      "family": "CBSH2-RTC",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.7779999999999999,
+        "mean": 0.9259999999999999
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.5885619753686478,
+        "ci_low": 0.4216692568664439,
+        "mean": 0.5174033257411793
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.17190867863741005,
+        "ci_low": 0.11363657324720407,
+        "mean": 0.14374406246934085
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 200
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 379.9024999999999,
+        "ci_low": 261.1975,
+        "mean": 315.1
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.5,
+        "mean": 0.8
+      },
+      "configuration": "CBSH2-RTC-b50",
+      "episode_error_count": 2,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 7,
+      "family": "CBSH2-RTC",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.76,
+        "mean": 0.908
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.7476748651446541,
+        "ci_low": 0.5004481716890588,
+        "mean": 0.6291835170472041
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.18974856471410015,
+        "ci_low": 0.12650046742288396,
+        "mean": 0.159275673457887
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 50
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 275.7,
+        "ci_low": 229.1975,
+        "mean": 252.5
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "configuration": "EECBS-w1.2-b1000",
+      "episode_error_count": 0,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 0,
+      "family": "EECBS",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "paired_units": 10,
+      "pareto_nondominated": true,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.544475124857272,
+        "ci_low": 0.4389954128942918,
+        "mean": 0.4896420325851068
+      },
+      "reliable_pareto_nondominated": true,
+      "solver_runtime_seconds": {
+        "ci_high": 0.14334682395186973,
+        "ci_low": 0.1172412655223161,
+        "mean": 0.12995852421736345
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 1000
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 276.3,
+        "ci_low": 230.2,
+        "mean": 252.5
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "configuration": "EECBS-w1.2-b200",
+      "episode_error_count": 0,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 0,
+      "family": "EECBS",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.6079059020866407,
+        "ci_low": 0.5028755070280749,
+        "mean": 0.5563767718849704
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.15089738213748205,
+        "ci_low": 0.12977794426027686,
+        "mean": 0.14070255373371765
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 200
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 276.30249999999995,
+        "ci_low": 230.0975,
+        "mean": 252.5
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "configuration": "EECBS-w1.2-b50",
+      "episode_error_count": 0,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 0,
+      "family": "EECBS",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.5980649745097616,
+        "ci_low": 0.48102883001847657,
+        "mean": 0.5388725372031331
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.1613918083239696,
+        "ci_low": 0.13555833876365794,
+        "mean": 0.1476768354419619
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 50
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 286.8,
+        "ci_low": 244.8,
+        "mean": 265.9
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "configuration": "LG-LaCAM-b1000",
+      "episode_error_count": 0,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 0,
+      "family": "LG-LaCAM",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.6640793214266887,
+        "ci_low": 0.4912364474567585,
+        "mean": 0.5727514208527282
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.24455840242910198,
+        "ci_low": 0.2072907181258779,
+        "mean": 0.2231279693194665
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 1000
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 287.60249999999996,
+        "ci_low": 244.3,
+        "mean": 265.9
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "configuration": "LG-LaCAM-b200",
+      "episode_error_count": 0,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 0,
+      "family": "LG-LaCAM",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.7192933899821946,
+        "ci_low": 0.6033732224948472,
+        "mean": 0.658991158544086
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.28451095255644754,
+        "ci_low": 0.24002043324027908,
+        "mean": 0.262604218441993
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 200
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 287.4,
+        "ci_low": 244.2975,
+        "mean": 265.9
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "configuration": "LG-LaCAM-b50",
+      "episode_error_count": 0,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 0,
+      "family": "LG-LaCAM",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.7983786374068585,
+        "ci_low": 0.7014416066650301,
+        "mean": 0.7464428630657494
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.3077756119120749,
+        "ci_low": 0.2623338646235061,
+        "mean": 0.28332381979562343
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 50
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 415.91499999999974,
+        "ci_low": 312.095,
+        "mean": 362.4
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.5,
+        "mean": 0.8
+      },
+      "configuration": "LaCAM-b1000",
+      "episode_error_count": 1,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 3,
+      "family": "LaCAM",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.976,
+        "mean": 0.99
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 2.3002665410452754,
+        "ci_low": 0.39277322020032446,
+        "mean": 1.0724846420111134
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.0,
+        "ci_low": 0.0,
+        "mean": 0.0
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 1000
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 414.9024999999999,
+        "ci_low": 312.4,
+        "mean": 362.4
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.5,
+        "mean": 0.8
+      },
+      "configuration": "LaCAM-b200",
+      "episode_error_count": 1,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 3,
+      "family": "LaCAM",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.976,
+        "mean": 0.99
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.8985760574514277,
+        "ci_low": 0.4591569147951668,
+        "mean": 0.634061504364945
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.0,
+        "ci_low": 0.0,
+        "mean": 0.0
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 200
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 414.2,
+        "ci_low": 314.4975,
+        "mean": 362.4
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.5,
+        "mean": 0.8
+      },
+      "configuration": "LaCAM-b50",
+      "episode_error_count": 2,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 6,
+      "family": "LaCAM",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.976,
+        "mean": 0.99
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.7331244208919815,
+        "ci_low": 0.5358782526361756,
+        "mean": 0.6348314333939925
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.0,
+        "ci_low": 0.0,
+        "mean": 0.0
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 50
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 286.50249999999994,
+        "ci_low": 240.4,
+        "mean": 263.2
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "configuration": "LaCAM3-b1000",
+      "episode_error_count": 0,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 0,
+      "family": "LaCAM3",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 1.2365618538291892,
+        "ci_low": 1.0929093520506286,
+        "mean": 1.1633444741135464
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.7637772783785477,
+        "ci_low": 0.6581600559948129,
+        "mean": 0.7117630223045126
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 1000
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 286.4024999999999,
+        "ci_low": 239.2975,
+        "mean": 263.2
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "configuration": "LaCAM3-b2000",
+      "episode_error_count": 0,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 0,
+      "family": "LaCAM3",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 1.168399602099671,
+        "ci_low": 0.9823889946466079,
+        "mean": 1.0768975126557052
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.7465180924587185,
+        "ci_low": 0.5824415000507724,
+        "mean": 0.6613404294825159
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 2000
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 286.30249999999995,
+        "ci_low": 239.3,
+        "mean": 263.2
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "configuration": "LaCAM3-b5000",
+      "episode_error_count": 0,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 0,
+      "family": "LaCAM3",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.9091279086197026,
+        "ci_low": 0.6641732406755909,
+        "mean": 0.7823403121670708
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.550365779522981,
+        "ci_low": 0.4041372754203621,
+        "mean": 0.47314161064568905
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 5000
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 413.3074999999999,
+        "ci_low": 288.3,
+        "mean": 345.7
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.4,
+        "mean": 0.7
+      },
+      "configuration": "MAPF-LNS2-b1000",
+      "episode_error_count": 3,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 9,
+      "family": "MAPF-LNS2",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.576,
+        "mean": 0.7939999999999999
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 3.9242404786642875,
+        "ci_low": 0.5446044993441319,
+        "mean": 2.2023900143802164
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.19540097020944813,
+        "ci_low": 0.11415055665915134,
+        "mean": 0.15749077883083373
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 1000
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 413.0074999999999,
+        "ci_low": 287.0,
+        "mean": 345.7
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.4,
+        "mean": 0.7
+      },
+      "configuration": "MAPF-LNS2-b200",
+      "episode_error_count": 3,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 9,
+      "family": "MAPF-LNS2",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.5740000000000001,
+        "mean": 0.7939999999999999
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 1.1431196853891015,
+        "ci_low": 0.7327501922979719,
+        "mean": 0.9236758960178122
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.2143207537470152,
+        "ci_low": 0.12180532986560137,
+        "mean": 0.17143326812656595
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 200
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 413.3074999999999,
+        "ci_low": 284.4925,
+        "mean": 345.7
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.4,
+        "mean": 0.7
+      },
+      "configuration": "MAPF-LNS2-b50",
+      "episode_error_count": 3,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 9,
+      "family": "MAPF-LNS2",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.576,
+        "mean": 0.7939999999999999
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.7547550879145274,
+        "ci_low": 0.556557965222164,
+        "mean": 0.6490576814627275
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.22366479706281098,
+        "ci_low": 0.13384978898917327,
+        "mean": 0.18272174746962264
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 50
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 400.60249999999996,
+        "ci_low": 250.0,
+        "mean": 320.6
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.4,
+        "mean": 0.7
+      },
+      "configuration": "PBS-b1000",
+      "episode_error_count": 3,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 9,
+      "family": "PBS",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.5519999999999999,
+        "mean": 0.776
+      },
+      "paired_units": 10,
+      "pareto_nondominated": true,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.4855897658294998,
+        "ci_low": 0.28853477095777635,
+        "mean": 0.3955406495369971
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.11918139996414538,
+        "ci_low": 0.0668751370505197,
+        "mean": 0.09481725069927052
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 1000
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 400.01749999999976,
+        "ci_low": 250.095,
+        "mean": 320.6
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.4,
+        "mean": 0.7
+      },
+      "configuration": "PBS-b200",
+      "episode_error_count": 3,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 9,
+      "family": "PBS",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.534,
+        "mean": 0.776
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.5307328570046229,
+        "ci_low": 0.32439235133118927,
+        "mean": 0.43302412077318875
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.12399246384127763,
+        "ci_low": 0.07242166037787683,
+        "mean": 0.10021118535660208
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 200
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 398.0,
+        "ci_low": 248.1975,
+        "mean": 320.6
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.4,
+        "mean": 0.7
+      },
+      "configuration": "PBS-b50",
+      "episode_error_count": 3,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 9,
+      "family": "PBS",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.5359499999999999,
+        "mean": 0.776
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.5041830509254941,
+        "ci_low": 0.28842914855107665,
+        "mean": 0.4012728045461699
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.12799920631106942,
+        "ci_low": 0.07157604237814667,
+        "mean": 0.10160350711084902
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 50
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 385.8,
+        "ci_low": 261.6975,
+        "mean": 319.5
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.5,
+        "mean": 0.8
+      },
+      "configuration": "PIBT",
+      "episode_error_count": 2,
+      "episodes": 10,
+      "execution_window": 0,
+      "failure_count": 7,
+      "family": "PIBT",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.8720000000000001,
+        "mean": 0.9560000000000001
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.5502271583647235,
+        "ci_low": 0.39112924370449037,
+        "mean": 0.4646664538886398
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.0,
+        "ci_low": 0.0,
+        "mean": 0.0
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 1000
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 401.01499999999976,
+        "ci_low": 253.19,
+        "mean": 322.3
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.4,
+        "mean": 0.7
+      },
+      "configuration": "RHCR-style-PBS-h10-w2",
+      "episode_error_count": 2,
+      "episodes": 10,
+      "execution_window": 2,
+      "failure_count": 6,
+      "family": "RHCR-style (PBS)",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.5579000000000001,
+        "mean": 0.79
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 10,
+      "query_time_seconds": {
+        "ci_high": 1.3277260724036024,
+        "ci_low": 0.7630511262128129,
+        "mean": 1.0591494702268391
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.31028026214218696,
+        "ci_low": 0.18076844498864375,
+        "mean": 0.24523202414857223
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 200
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 451.5,
+        "ci_low": 278.0,
+        "mean": 365.3
+      },
+      "completion": {
+        "ci_high": 0.8,
+        "ci_low": 0.2,
+        "mean": 0.5
+      },
+      "configuration": "RHCR-style-PBS-h20-w5",
+      "episode_error_count": 4,
+      "episodes": 10,
+      "execution_window": 5,
+      "failure_count": 12,
+      "family": "RHCR-style (PBS)",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 0.952,
+        "ci_low": 0.5599999999999999,
+        "mean": 0.774
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": 20,
+      "query_time_seconds": {
+        "ci_high": 0.7159128051338484,
+        "ci_low": 0.4203361898183357,
+        "mean": 0.5696770037990063
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.16176518283289626,
+        "ci_low": 0.09639533651410602,
+        "mean": 0.13021294088102878
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 200
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 340.00249999999994,
+        "ci_low": 235.3975,
+        "mean": 281.7
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.7,
+        "mean": 0.9
+      },
+      "configuration": "RHCR-style-PBS-h40-w10",
+      "episode_error_count": 1,
+      "episodes": 10,
+      "execution_window": 10,
+      "failure_count": 3,
+      "family": "RHCR-style (PBS)",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.8320000000000001,
+        "mean": 0.944
+      },
+      "paired_units": 10,
+      "pareto_nondominated": true,
+      "planning_horizon": 40,
+      "query_time_seconds": {
+        "ci_high": 0.49075630790670394,
+        "ci_low": 0.38790695737174247,
+        "mean": 0.4418154952581972
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.12180631008144702,
+        "ci_low": 0.10181443962501362,
+        "mean": 0.11254652105271816
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 200
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 500.0,
+        "ci_low": 500.0,
+        "mean": 500.0
+      },
+      "completion": {
+        "ci_high": 0.0,
+        "ci_low": 0.0,
+        "mean": 0.0
+      },
+      "configuration": "astar",
+      "episode_error_count": 0,
+      "episodes": 10,
+      "execution_window": null,
+      "failure_count": 0,
+      "family": "Local A*",
+      "maps": 2,
+      "operation_completion": {
+        "ci_high": 0.8380000000000001,
+        "ci_low": 0.384,
+        "mean": 0.6239999999999999
+      },
+      "paired_units": 10,
+      "pareto_nondominated": false,
+      "planning_horizon": null,
+      "query_time_seconds": null,
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": null,
+      "suboptimality": null,
+      "time_limit_ms": null
+    }
+  ],
+  "metadata": {
+    "bootstrap_samples": 5000,
+    "bootstrap_unit": "(map, seed) episode",
+    "configurations": 27,
+    "episodes": 270,
+    "maps": [
+      "medium-mazes-seed-0000",
+      "medium-mazes-seed-0001"
+    ],
+    "pareto_objectives": [
+      "minimize mean MAPF query time",
+      "minimize mean capped makespan",
+      "maximize episode completion"
+    ],
+    "reliable_frontier_min_completion": 0.95,
+    "seeds": [
+      40,
+      41,
+      42,
+      43,
+      44
+    ]
+  },
+  "pareto_nondominated": [
+    "EECBS-w1.2-b1000",
+    "PBS-b1000",
+    "RHCR-style-PBS-h40-w10"
+  ],
+  "reliable_pareto_nondominated": [
+    "EECBS-w1.2-b1000"
+  ]
+}

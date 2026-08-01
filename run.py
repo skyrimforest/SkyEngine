@@ -268,6 +268,13 @@ if __name__ == "__main__":
             "probe_time_limit_ms": int(
                 os.getenv("MAPF_PROBE_TIME_LIMIT_MS", "100")
             ),
+            "suboptimality": float(os.getenv("MAPF_SUBOPTIMALITY", "1.2")),
+            "planning_horizon": int(os.getenv("MAPF_PLANNING_HORIZON", "0")),
+            "execution_window": int(os.getenv("MAPF_EXECUTION_WINDOW", "0")),
+            "lg_window": int(os.getenv("MAPF_LG_WINDOW", "20")),
+            "lns_neighbor_size": int(
+                os.getenv("MAPF_LNS_NEIGHBOR_SIZE", "8")
+            ),
             "seed": int(os.getenv("SEED", "42")),
         }
 

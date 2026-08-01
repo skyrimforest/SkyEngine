@@ -1,0 +1,11 @@
+solver,map,seed,done,steps,makespan,capped_makespan,episode_cap,jobs_completed,jobs_total,operations_completed,operations_total,job_completion_rate,operation_completion_rate,wall_time_seconds,tasked_stationary_total,swap_conflict_total,transport_delay_ratio,transport_blocking_delay_mean,mapf_query_count,mapf_query_time_seconds,mapf_failure_count,mapf_plan_count,mapf_mean_plan_length,mapf_max_plan_length,mapf_refinement_count,mapf_refinement_improved_count,mapf_probe_count,mapf_probe_success_count,mapf_solver_runtime_seconds,mapf_path_sum_of_costs_total,mapf_backend,mapf_native_objective,mapf_time_limit_ms,mapf_suboptimality,mapf_planning_horizon,mapf_execution_window,error
+astar,medium-mazes-seed-0000,40,False,500,,500,500,8,10,48,50,0.8,0.96,0.418901541037485,403,0,1.277915760853545,17.666666666666668,0,0.0,0,0,0.0,0,0,0,0,0,0.0,0,,,,,,,
+astar,medium-mazes-seed-0000,41,False,500,,500,500,9,10,49,50,0.9,0.98,0.3383803330361843,245,0,1.146071661536815,18.525,0,0.0,0,0,0.0,0,0,0,0,0,0.0,0,,,,,,,
+astar,medium-mazes-seed-0000,42,False,500,,500,500,8,10,46,50,0.8,0.92,0.2413580829743296,274,0,1.262056530214425,10.875,0,0.0,0,0,0.0,0,0,0,0,0,0.0,0,,,,,,,
+astar,medium-mazes-seed-0000,43,False,500,,500,500,8,10,47,50,0.8,0.94,0.37746654101647437,333,0,1.7188704182330827,8.5625,0,0.0,0,0,0.0,0,0,0,0,0,0.0,0,,,,,,,
+astar,medium-mazes-seed-0000,44,False,500,,500,500,4,10,39,50,0.4,0.78,0.2139312089420855,213,0,1.5673109787341717,22.346153846153847,0,0.0,0,0,0.0,0,0,0,0,0,0.0,0,,,,,,,
+astar,medium-mazes-seed-0001,40,False,500,,500,500,2,10,28,50,0.2,0.56,0.25546433310955763,143,0,0.17919154783125374,2.85,0,0.0,0,0,0.0,0,0,0,0,0,0.0,0,,,,,,,
+astar,medium-mazes-seed-0001,41,False,500,,500,500,4,10,42,50,0.4,0.84,0.32923020911403,212,0,1.6502216676144137,13.607142857142858,0,0.0,0,0,0.0,0,0,0,0,0,0.0,0,,,,,,,
+astar,medium-mazes-seed-0001,42,False,500,,500,500,0,10,6,50,0.0,0.12,0.2607615829911083,103,0,7.422767857142857,102.5,0,0.0,0,0,0.0,0,0,0,0,0,0.0,0,,,,,,,
+astar,medium-mazes-seed-0001,43,False,500,,500,500,0,10,4,50,0.0,0.08,0.22740649990737438,145,0,0.05707196029776673,3.5,0,0.0,0,0,0.0,0,0,0,0,0,0.0,0,,,,,,,
+astar,medium-mazes-seed-0001,44,False,500,,500,500,0,10,3,50,0.0,0.06,0.39461345807649195,201,0,-0.8846153846153846,-19.0,0,0.0,0,0,0.0,0,0,0,0,0,0.0,0,,,,,,,

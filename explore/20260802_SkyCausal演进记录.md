@@ -324,3 +324,102 @@ Beam search 不替代底层 MAPF 安全求解器。后续只考虑用于：
 6. 生成随机干预数据并验证 CATE、DR/AIPW；
 7. 完成尾部 makespan、P90/P95 和 CVaR 实验；
 8. 在高层机器选择与 dock reservation 上验证 beam search。
+
+## 2026-08-02 第一、第二批 MAPF 基线接入与 Pareto Gate
+
+### 工程接入
+
+`SkyEngine-MAPF` 已固定并构建：
+
+- 第一批：EECBS、PBS、MAPF-LNS2、LaCAM3；
+- 第二批：RHCR、CBSH2-RTC、LG-LaCAM。
+
+统一 C++ adapter 完成 MovingAI map/scenario 转换、`(row,col)` 与 `(x,y)`
+转换、输出解析，以及 obstacle、vertex、edge-swap、单步移动和最终目标校验。
+七个 C++ target 均在 macOS ARM64 Docker 上构建通过，统一镜像为
+`skyengine-mapf-classical:latest`。
+
+SkyEngine rolling client 新增：
+
+- EECBS `suboptimality`；
+- `planning_horizon` 与 `execution_window`；
+- LG-LaCAM `lg_window`；
+- MAPF-LNS2 `lns_neighbor_size`；
+- solver native runtime、SOC、path makespan 和 objective query metadata。
+
+RHCR 上游 binary 已构建，但上游 CLI 绑定其 lifelong simulator，不能直接消费
+SkyEngine 的任意 starts/goals。因此系统结果严格标为 `RHCR-style (PBS)`：
+PBS 全路径加客户端 execution window，不标为原生 RHCR。
+
+### 测试
+
+- C++ adapter：5/5 unit tests 通过；
+- SkyEngine rolling client 与 capped-makespan：7/7 unit tests 通过；
+- 七个 backend 的 `/health` 和冲突实例 `/init` 通过；
+- 七个 backend 均完成至少一个真实 J10P5M6 端到端 episode；
+- Python compile、Compose config、`git diff --check` 通过。
+
+### 正式小规模 Pareto 协议
+
+- FJSP：`J10P5M6`；
+- 地图：`medium-mazes-seed-0000/0001`；
+- 系统 seed：`40..44`；
+- 每配置：10 paired episodes；
+- 配置：27；
+- 总计：270 episodes；
+- AGV：4；
+- cap：500；
+- bootstrap：5,000 次，单位为 `(map, seed)` episode；
+- 目标：最小 MAPF query time、最小 terminal capped makespan、最大 completion；
+- reliable frontier gate：completion ≥ 95%。
+
+最终 270 条记录全部通过口径检查：任意未完成 episode 的
+`capped_makespan == episode_cap == 500`。
+
+### 结果摘要
+
+| 代表配置 | Completion | Capped makespan | MAPF query time | Failure attempts / episode errors |
+|---|---:|---:|---:|---:|
+| EECBS-w1.2-b1000 | 100% | 252.5 | 0.490s | 0 / 0 |
+| LaCAM3-b5000 | 100% | 263.2 | 0.782s | 0 / 0 |
+| LG-LaCAM-b1000 | 100% | 265.9 | 0.573s | 0 / 0 |
+| RHCR-style-PBS-h40-w10 | 90% | 281.7 | 0.442s | 3 / 1 |
+| CBSH2-RTC-b1000 | 90% | 287.0 | 0.468s | 3 / 1 |
+| PIBT | 80% | 319.5 | 0.465s | 7 / 2 |
+| PBS-b1000 | 70% | 320.6 | 0.396s | 9 / 3 |
+| MAPF-LNS2-b50 | 70% | 345.7 | 0.649s | 9 / 3 |
+| LaCAM-b200 | 80% | 362.4 | 0.634s | 3 / 1 |
+| Adaptive-LaCAM-b50+r500 | 90% | 362.2 | 3.080s | 7 / 1 |
+| Local A* | 0% | 500.0 | N/A | 0 / 0 |
+
+可靠性门槛内只有 EECBS、LaCAM3、LG-LaCAM。EECBS-w1.2-b1000 是
+该门槛下唯一 non-dominated 配置。全体三目标非支配集还包含低 completion
+配置，但论文主图用黑圈单独标识 reliability-gated frontier，避免把快速失败
+误读成优越方案。
+
+多预算点的 terminal makespan 基本不变，而且实测 query time 未随名义预算单调
+增长，说明这些 4-AGV 实例通常在预算耗尽前已求解；当前数据不能支持
+“增加 budget 改善质量”的结论。
+
+### 新发现并修正的错误
+
+旧 benchmark 在 solver 中途异常时使用早期 `full_makespan`，会让失败 episode
+获得不合理的短 makespan，并产生伪 Pareto 点。现已新增
+`terminal_capped_makespan()` 和回归测试；所有失败统一计为 cap=500，旧的
+错误口径结果已全部覆盖重跑。
+
+### 工件
+
+- 原始 episode 数据：`experiment/skycausal/results/pareto_20260802/`；
+- 正式 Pareto：`experiment/skycausal/figures/mapf_pareto_frontier.{png,pdf}`；
+- 完成率 dot-and-whisker：
+  `experiment/skycausal/figures/routing_completion_rates.{png,pdf}`；
+- 汇总与显式 frontier：
+  `experiment/skycausal/figures/pareto_summary.{json,csv}`。
+
+### 证据边界
+
+这组结果证明七个新 backend 已能参与真实端到端系统执行，并给出小规模
+compute-quality-reliability trade-off。它仍然不是论文最终主实验：只有一个
+FJSP 实例、两张地图、五个 seed 和四台 AGV。需要扩大规模、拓扑和动态扰动，
+并解释 PBS/LNS/CBS 类 solver 在滚动 dock 状态上的无解/无输出失败。

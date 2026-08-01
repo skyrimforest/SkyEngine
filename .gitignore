@@ -740,3 +740,9 @@ model
 *.json
 *.png
 *.html
+
+# Reproducible SkyCausal MAPF evidence; keep compact episode data and figures.
+!experiment/skycausal/results/pareto_20260802/*.json
+experiment/skycausal/results/pareto_20260802/*_queries.jsonl
+!experiment/skycausal/figures/mapf_pareto_frontier.png
+!experiment/skycausal/figures/pareto_summary.json

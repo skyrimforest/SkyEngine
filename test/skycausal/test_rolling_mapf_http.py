@@ -143,6 +143,47 @@ class RollingMAPFHTTPRouteSolverTest(unittest.TestCase):
         self.assertEqual(solver.query_events[-1]["refinement_benefit_steps"], -2)
         self.assertEqual(solver.refinement_improved_count, 0)
 
+    def test_execution_window_forces_rolling_replan(self):
+        solver = RollingMAPFHTTPRouteSolver(
+            seed=42,
+            max_init_retries=0,
+            planning_horizon=3,
+            execution_window=1,
+        )
+        calls = []
+
+        def post(url, json, timeout):
+            calls.append(url.rsplit("/", 1)[-1])
+            if url.endswith("/plan"):
+                return _Response({"actions": [0], "finished": False})
+            return _Response(
+                {
+                    "total_timesteps": 3,
+                    "solver": "rhcr_style_pbs",
+                    "runtime_ms": 2.0,
+                    "sum_of_costs": 4,
+                }
+            )
+
+        obs = [
+            {
+                "global_obstacles": np.zeros((3, 3), dtype=np.int8),
+                "global_xy": (0, 0),
+                "global_target_xy": (2, 2),
+            }
+        ]
+        with patch(
+            "sky_executor.grid_factory.factory.Component.RouteSolver."
+            "http_solver.http_route_solver.requests.post",
+            side_effect=post,
+        ):
+            solver.plan(obs)
+            solver.plan(obs)
+
+        self.assertEqual(calls, ["init", "plan", "init", "plan"])
+        self.assertEqual(solver.plan_count, 2)
+        self.assertEqual(solver.solver_runtime_ms_total, 4.0)
+
 
 if __name__ == "__main__":
     unittest.main()
