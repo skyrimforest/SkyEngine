@@ -146,14 +146,6 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             hash_machines[m.location] = m
         return hash_machines
 
-    def _to_internal_xy(self, pos):
-        """Convert map-local coordinates to Pogema's obs_radius-padded grid coordinates."""
-        if pos is None:
-            return None
-        offset = getattr(self.grid_config, "obs_radius", 0) or 0
-        x, y = pos
-        return (int(x) + offset, int(y) + offset)
-
     def create_hash_operations(self):
         hash_operations = {}
         for job in self.jobs:
@@ -496,7 +488,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             # 因为 pogema on_target="restart" 会自动改 finishes_xy 为随机目标
             if (
                 current_transfer is not None
-                and agv_pos == self._to_internal_xy(current_transfer.destination)
+                and agv_pos == current_transfer.destination
             ):
                 self._deliver(agent_idx, current_transfer)
 
@@ -504,8 +496,8 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             if self.agv_current_task[agent_idx] is None:
                 if self.random_target:
                     if self.grid_config.possible_targets_xy:
-                        self.grid.finishes_xy[agent_idx] = self._to_internal_xy(
-                            random.choice(self.grid_config.possible_targets_xy)
+                        self.grid.finishes_xy[agent_idx] = random.choice(
+                            self.grid_config.possible_targets_xy
                         )
                     continue
 
@@ -515,13 +507,11 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
                     self.agv_current_task[agent_idx] = new_transfer
                     self.active_transfers.append(new_transfer)
-                    self.grid.finishes_xy[agent_idx] = self._to_internal_xy(
-                        new_transfer.destination
-                    )
+                    self.grid.finishes_xy[agent_idx] = new_transfer.destination
 
                     # 同机器瞬时卸货: 分配后如果 AGV 已在目标位置，立即卸货
                     agv_pos_now = tuple(self.grid.positions_xy[agent_idx])
-                    if agv_pos_now == self._to_internal_xy(new_transfer.destination):
+                    if agv_pos_now == new_transfer.destination:
                         self._deliver(agent_idx, new_transfer)
 
             infos[agent_idx]["is_active"] = self.grid.is_active[agent_idx]

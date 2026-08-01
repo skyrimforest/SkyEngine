@@ -1,0 +1,54 @@
+{
+  "device": "cpu",
+  "feature_names": [
+    "grid_height",
+    "grid_width",
+    "obstacle_density",
+    "num_agents",
+    "active_agents",
+    "duplicate_goal_count",
+    "relocated_goal_count",
+    "idle_near_active_dock",
+    "mean_manhattan_distance",
+    "max_manhattan_distance",
+    "mean_shortest_distance",
+    "max_shortest_distance",
+    "start_junction_fraction",
+    "goal_junction_fraction",
+    "initial_plan_length",
+    "base_query_seconds"
+  ],
+  "selection_bias_note": "Only heuristic-triggered refinements have counterfactual outcomes; metrics are preliminary and not policy-value estimates.",
+  "train": {
+    "accuracy": 0.932584285736084,
+    "cost_mae_seconds": 0.0692976862192154,
+    "delta_mae": 5.908402919769287,
+    "positive_rate": 0.932584285736084,
+    "precision": 0.9325842696629213,
+    "recall": 1.0,
+    "samples": 89
+  },
+  "train_maps": [
+    "medium-mazes-seed-0000",
+    "medium-mazes-seed-0001",
+    "medium-mazes-seed-0002",
+    "medium-mazes-seed-0003",
+    "medium-mazes-seed-0005",
+    "medium-mazes-seed-0007",
+    "medium-mazes-seed-0008",
+    "medium-mazes-seed-0009"
+  ],
+  "val_maps": [
+    "medium-mazes-seed-0004",
+    "medium-mazes-seed-0006"
+  ],
+  "validation": {
+    "accuracy": 0.6521739363670349,
+    "cost_mae_seconds": 0.15333285927772522,
+    "delta_mae": 5.204124450683594,
+    "positive_rate": 0.6521739363670349,
+    "precision": 0.6521739130434783,
+    "recall": 1.0,
+    "samples": 23
+  }
+}

@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Reproducible end-to-end routing benchmark for SkyCausal experiments."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import random
+import sys
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT))
+
+from run import create_env_from_instance
+from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import Coordinator
+
+
+def parse_csv(value: str, cast=str):
+    return [cast(item.strip()) for item in value.split(",") if item.strip()]
+
+
+def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
+    random.seed(seed)
+    np.random.seed(seed)
+    os.environ["DATA_DIR"] = str(args.data_dir)
+    os.environ["NUM_AGV"] = str(args.num_agv)
+    os.environ["NUM_EPOCH"] = str(args.max_steps)
+    os.environ["SEED"] = str(seed)
+    os.environ["COLLISION_SYSTEM"] = args.collision_system
+    obs_type = "MAPF" if solver == "rolling_mapf_http" else "default"
+    os.environ["OBS_TYPE"] = obs_type
+
+    env = create_env_from_instance(
+        args.fjsp,
+        f"{map_name}@{args.mapf_file}",
+        random_target=False,
+        obs_type=obs_type,
+    )
+    obs, _ = env.reset(seed=seed)
+
+    if solver == "astar":
+        route_kwargs = {
+            "random_seed": seed,
+            "random_rate": args.astar_random_rate,
+        }
+    elif solver == "rolling_mapf_http":
+        route_kwargs = {
+            "service_url": args.service_url,
+            "time_limit_ms": args.mapf_time_limit_ms,
+            "flg_star": args.mapf_star,
+            "forbid_follow": args.forbid_follow,
+            "refine_plan_threshold": args.refine_plan_threshold,
+            "refine_time_limit_ms": args.refine_time_limit_ms,
+            "probe_refinement_rate": args.probe_refinement_rate,
+            "probe_time_limit_ms": args.probe_time_limit_ms,
+            "seed": seed,
+        }
+    else:
+        route_kwargs = {}
+
+    coordinator = Coordinator(
+        job_solver=args.job_solver,
+        route_solver=solver,
+        assigner=args.assigner,
+        route_solver_kwargs=route_kwargs,
+    )
+
+    done = False
+    last_infos = {}
+    started = perf_counter()
+    error = None
+    steps = 0
+    try:
+        for step in range(args.max_steps):
+            actions = coordinator.decide(obs)
+            obs, _, terminations, _, last_infos = env.step(actions)
+            steps = step + 1
+            if terminations.get("job_done", False):
+                done = True
+                break
+    except Exception as exc:
+        error = f"{type(exc).__name__}: {exc}"
+    wall_time = perf_counter() - started
+
+    penv = env.pogema_env
+    jobs_completed = sum(job.is_completed for job in penv.jobs)
+    operations = [op for job in penv.jobs for op in job.ops]
+    operations_completed = sum(op.status == "FINISHED" for op in operations)
+    summary = env.metrics_hub.get_episode_summary()
+    history = env.metrics_hub.get_history()
+    route_stats = (
+        coordinator.route_solver.get_stats()
+        if hasattr(coordinator.route_solver, "get_stats")
+        else {}
+    )
+
+    result = {
+        "solver": args.mapf_label if solver == "rolling_mapf_http" else solver,
+        "map": map_name,
+        "seed": seed,
+        "done": done,
+        "steps": steps,
+        "makespan": summary.get("completed_makespan", 0) if done else None,
+        "capped_makespan": summary.get("full_makespan", steps),
+        "jobs_completed": jobs_completed,
+        "jobs_total": len(penv.jobs),
+        "operations_completed": operations_completed,
+        "operations_total": len(operations),
+        "job_completion_rate": jobs_completed / max(len(penv.jobs), 1),
+        "operation_completion_rate": operations_completed / max(len(operations), 1),
+        "wall_time_seconds": wall_time,
+        "tasked_stationary_total": sum(
+            row.get("tasked_stationary_count", 0) for row in history
+        ),
+        "swap_conflict_total": sum(
+            row.get("swap_conflict_count", 0) for row in history
+        ),
+        "transport_delay_ratio": (
+            history[-1].get("transport_delay_ratio", 0.0) if history else 0.0
+        ),
+        "transport_blocking_delay_mean": (
+            history[-1].get("transport_blocking_delay_mean", 0.0) if history else 0.0
+        ),
+        "mapf_query_count": route_stats.get("query_count", 0),
+        "mapf_query_time_seconds": route_stats.get("query_time_seconds", 0.0),
+        "mapf_failure_count": route_stats.get("failure_count", 0),
+        "mapf_plan_count": route_stats.get("plan_count", 0),
+        "mapf_mean_plan_length": (
+            route_stats.get("plan_length_total", 0)
+            / max(route_stats.get("plan_count", 0), 1)
+        ),
+        "mapf_max_plan_length": route_stats.get("max_plan_length", 0),
+        "mapf_refinement_count": route_stats.get("refinement_count", 0),
+        "mapf_refinement_improved_count": route_stats.get(
+            "refinement_improved_count", 0
+        ),
+        "mapf_probe_count": route_stats.get("probe_count", 0),
+        "mapf_probe_success_count": route_stats.get("probe_success_count", 0),
+        "error": error,
+        "final_metrics": last_infos.get("metrics", {}),
+        "query_events": (
+            coordinator.route_solver.get_query_events()
+            if hasattr(coordinator.route_solver, "get_query_events")
+            else []
+        ),
+    }
+    printable = {key: value for key, value in result.items() if key != "query_events"}
+    print("RESULT " + json.dumps(printable, ensure_ascii=True, sort_keys=True), flush=True)
+    return result
+
+
+def write_results(results: list[dict], output: Path):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    episode_results = [
+        {key: value for key, value in row.items() if key != "query_events"}
+        for row in results
+    ]
+    output.write_text(json.dumps(episode_results, indent=2, sort_keys=True) + "\n")
+
+    query_output = output.with_name(f"{output.stem}_queries.jsonl")
+    with query_output.open("w") as handle:
+        for row in results:
+            metadata = {
+                "solver": row["solver"],
+                "map": row["map"],
+                "seed": row["seed"],
+            }
+            for query_idx, event in enumerate(row.get("query_events", [])):
+                handle.write(
+                    json.dumps(
+                        {**metadata, "query_idx": query_idx, **event},
+                        sort_keys=True,
+                    )
+                    + "\n"
+                )
+
+    csv_output = output.with_suffix(".csv")
+    scalar_results = [
+        {key: value for key, value in row.items() if key != "final_metrics"}
+        for row in episode_results
+    ]
+    with csv_output.open("w", newline="") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=list(scalar_results[0]),
+            lineterminator="\n",
+        )
+        writer.writeheader()
+        writer.writerows(scalar_results)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "dataset")
+    parser.add_argument("--fjsp", default="J10P5M6.json")
+    parser.add_argument("--mapf-file", default="medium_maps.yaml")
+    parser.add_argument("--maps", default="medium-mazes-seed-0000")
+    parser.add_argument("--solvers", default="astar,rolling_mapf_http")
+    parser.add_argument("--seeds", default="42")
+    parser.add_argument("--num-agv", type=int, default=4)
+    parser.add_argument("--max-steps", type=int, default=500)
+    parser.add_argument("--astar-random-rate", type=float, default=0.2)
+    parser.add_argument("--service-url", default="http://localhost:8001")
+    parser.add_argument("--mapf-label", default="rolling_mapf_http")
+    parser.add_argument("--mapf-time-limit-ms", type=int, default=1000)
+    parser.add_argument(
+        "--mapf-star",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+    )
+    parser.add_argument("--refine-plan-threshold", type=int, default=0)
+    parser.add_argument("--refine-time-limit-ms", type=int, default=200)
+    parser.add_argument("--probe-refinement-rate", type=float, default=0.0)
+    parser.add_argument("--probe-time-limit-ms", type=int, default=200)
+    parser.add_argument(
+        "--forbid-follow",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+    )
+    parser.add_argument("--collision-system", default="soft")
+    parser.add_argument("--job-solver", default="greedy")
+    parser.add_argument("--assigner", default="random")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=REPO_ROOT / "experiment/skycausal/results/routing_baseline.json",
+    )
+    args = parser.parse_args()
+
+    maps = parse_csv(args.maps)
+    solvers = parse_csv(args.solvers)
+    seeds = parse_csv(args.seeds, int)
+    results = [
+        run_episode(args, solver, map_name, seed)
+        for map_name in maps
+        for seed in seeds
+        for solver in solvers
+    ]
+    write_results(results, args.output)
+    print(f"WROTE {args.output}")
+    print(f"WROTE {args.output.with_suffix('.csv')}")
+    print(f"WROTE {args.output.with_name(f'{args.output.stem}_queries.jsonl')}")
+
+
+if __name__ == "__main__":
+    main()

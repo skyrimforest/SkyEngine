@@ -1,0 +1,40 @@
+{
+  "adaptive_lacam_refine_500": {
+    "capped_makespan_mean": 303.5,
+    "capped_makespan_median": 295.5,
+    "episodes": 30,
+    "job_completion_rate": 1.0,
+    "operation_completion_rate": 1.0,
+    "query_time_mean": 1.9571610573601599,
+    "stationary_mean": 51.06666666666667,
+    "success_rate": 1.0,
+    "wall_time_mean": 2.7465243884168253
+  },
+  "adaptive_refinement": {
+    "episodes_triggered": 18,
+    "improved_queries": 89,
+    "queries": 103
+  },
+  "astar": {
+    "capped_makespan_mean": 495.8333333333333,
+    "capped_makespan_median": 500.0,
+    "episodes": 30,
+    "job_completion_rate": 0.6733333333333335,
+    "operation_completion_rate": 0.8160000000000001,
+    "query_time_mean": 0.0,
+    "stationary_mean": 267.93333333333334,
+    "success_rate": 0.03333333333333333,
+    "wall_time_mean": 0.318300608099283
+  },
+  "rolling_lacam_http": {
+    "capped_makespan_mean": 321.43333333333334,
+    "capped_makespan_median": 297.0,
+    "episodes": 30,
+    "job_completion_rate": 0.9600000000000001,
+    "operation_completion_rate": 0.9846666666666667,
+    "query_time_mean": 0.2725124240697672,
+    "stationary_mean": 57.0,
+    "success_rate": 0.9,
+    "wall_time_mean": 1.0472722784693664
+  }
+}

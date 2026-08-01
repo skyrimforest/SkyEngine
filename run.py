@@ -201,6 +201,7 @@ def create_env_from_instance(
         max_episode_steps=int(os.getenv("NUM_EPOCH", 256)),
         obs_radius=int(os.getenv("NUM_RADIUS", 5)),
         on_target="restart",
+        collision_system=os.getenv("COLLISION_SYSTEM", "priority"),
         observation_type=obs_type or os.getenv("OBS_TYPE", "default"),  # "default", "MAPF" or "POMAPF"
         agents_xy=None,
         targets_xy=None,
@@ -237,8 +238,12 @@ if __name__ == "__main__":
         "MAPF_INSTANCE", "medium-mazes-seed-0000@10-medium-mazes-part1.yaml"
     )
 
-    # 从 MAPF_IMAGE 自动推断 observation_type: gpt → "MAPF", 其余 → "default"
-    if os.getenv("SOLVER_ROUTE", "astar") == "http":
+    route_solver_name = os.getenv("SOLVER_ROUTE", "astar")
+    # Offline MAPF solvers require global observations and synchronous moves.
+    if route_solver_name == "rolling_mapf_http":
+        os.environ.setdefault("OBS_TYPE", "MAPF")
+        os.environ.setdefault("COLLISION_SYSTEM", "soft")
+    elif route_solver_name == "http":
         mapf_image = os.getenv("MAPF_IMAGE", "")
         os.environ["OBS_TYPE"] = "MAPF" if "gpt" in mapf_image.lower() else "default"
 
@@ -246,6 +251,25 @@ if __name__ == "__main__":
     obs, info = env.reset()
 
     route_solver_kwargs = None
+    if route_solver_name == "rolling_mapf_http":
+        route_solver_kwargs = {
+            "time_limit_ms": int(os.getenv("MAPF_TIME_LIMIT_MS", "1000")),
+            "flg_star": os.getenv("MAPF_STAR", "0") == "1",
+            "forbid_follow": os.getenv("COLLISION_SYSTEM") != "soft",
+            "refine_plan_threshold": int(
+                os.getenv("MAPF_REFINE_PLAN_THRESHOLD", "0")
+            ),
+            "refine_time_limit_ms": int(
+                os.getenv("MAPF_REFINE_TIME_LIMIT_MS", "500")
+            ),
+            "probe_refinement_rate": float(
+                os.getenv("MAPF_PROBE_REFINEMENT_RATE", "0")
+            ),
+            "probe_time_limit_ms": int(
+                os.getenv("MAPF_PROBE_TIME_LIMIT_MS", "100")
+            ),
+            "seed": int(os.getenv("SEED", "42")),
+        }
 
     # 运输时间预估器: 基于 BFS 最短路 + 历史反馈
     transfer_estimator = None
@@ -265,7 +289,7 @@ if __name__ == "__main__":
 
     coordinator = Coordinator(
         job_solver=os.getenv("SOLVER_JOB", "greedy"),
-        route_solver=os.getenv("SOLVER_ROUTE", "astar"),
+        route_solver=route_solver_name,
         assigner=os.getenv("SOLVER_ASSIGN", "random"),
         route_solver_kwargs=route_solver_kwargs,
         transfer_time_estimator=transfer_estimator,
@@ -295,7 +319,7 @@ if __name__ == "__main__":
 
     if os.getenv("SOLVER_JOB", "greedy") == "http":
         _wait_for_service("FJSP", os.getenv("FJSP_SERVICE_URL", "http://fjsp:8002"))
-    if os.getenv("SOLVER_ROUTE", "astar") == "http":
+    if route_solver_name in {"http", "rolling_mapf_http"}:
         _wait_for_service("MAPF", os.getenv("MAPF_SERVICE_URL", "http://mapf:8001"))
 
     # 测试多次步进

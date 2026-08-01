@@ -1,0 +1,54 @@
+{
+  "device": "cpu",
+  "feature_names": [
+    "grid_height",
+    "grid_width",
+    "obstacle_density",
+    "num_agents",
+    "active_agents",
+    "duplicate_goal_count",
+    "relocated_goal_count",
+    "idle_near_active_dock",
+    "mean_manhattan_distance",
+    "max_manhattan_distance",
+    "mean_shortest_distance",
+    "max_shortest_distance",
+    "start_junction_fraction",
+    "goal_junction_fraction",
+    "initial_plan_length",
+    "base_query_seconds"
+  ],
+  "selection_bias_note": "Observed outcomes can combine heuristic interventions and randomized teacher probes; predictive metrics are not policy-value estimates.",
+  "train": {
+    "accuracy": 0.9777777791023254,
+    "cost_mae_seconds": 0.05443568900227547,
+    "delta_mae": 1.418870449066162,
+    "positive_rate": 0.3717171847820282,
+    "precision": 0.9435897435897436,
+    "recall": 1.0,
+    "samples": 495
+  },
+  "train_maps": [
+    "medium-mazes-seed-0000",
+    "medium-mazes-seed-0001",
+    "medium-mazes-seed-0002",
+    "medium-mazes-seed-0003",
+    "medium-mazes-seed-0004",
+    "medium-mazes-seed-0005",
+    "medium-mazes-seed-0006",
+    "medium-mazes-seed-0007"
+  ],
+  "val_maps": [
+    "medium-mazes-seed-0008",
+    "medium-mazes-seed-0009"
+  ],
+  "validation": {
+    "accuracy": 0.800000011920929,
+    "cost_mae_seconds": 0.04711318388581276,
+    "delta_mae": 0.8546386957168579,
+    "positive_rate": 0.22857142984867096,
+    "precision": 0.6,
+    "recall": 0.375,
+    "samples": 105
+  }
+}

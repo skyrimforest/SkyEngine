@@ -1,0 +1,148 @@
+import copy
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+from sky_executor.grid_factory.factory.Component.RouteSolver.http_solver.http_route_solver import (
+    RollingMAPFHTTPRouteSolver,
+)
+
+
+class _Response:
+    def __init__(self, data):
+        self._data = data
+
+    def raise_for_status(self):
+        return None
+
+    def json(self):
+        return self._data
+
+
+class RollingMAPFHTTPRouteSolverTest(unittest.TestCase):
+    def test_active_agent_keeps_duplicate_dock(self):
+        obstacles = np.zeros((5, 5), dtype=np.int8)
+        starts = [(2, 1), (1, 2), (4, 4)]
+        goals = [(2, 2), (2, 2), (4, 4)]
+
+        assigned = RollingMAPFHTTPRouteSolver._make_goals_unique(
+            obstacles,
+            starts,
+            goals,
+            active_mask=[True, False, False],
+        )
+
+        self.assertEqual(assigned[0], (2, 2))
+        self.assertEqual(len(set(assigned)), len(assigned))
+        self.assertNotIn(assigned[1], starts)
+        self.assertGreaterEqual(
+            RollingMAPFHTTPRouteSolver._free_degree(obstacles, assigned[1]),
+            3,
+        )
+
+    def test_idle_agent_clears_single_width_dock_approach(self):
+        obstacles = np.ones((7, 7), dtype=np.int8)
+        obstacles[3, 1:6] = 0
+        obstacles[2, 1] = 0
+        obstacles[4, 1] = 0
+        starts = [(3, 5), (3, 2)]
+        goals = [(3, 3), (3, 2)]
+
+        assigned = RollingMAPFHTTPRouteSolver._make_goals_unique(
+            obstacles,
+            starts,
+            goals,
+            active_mask=[True, False],
+        )
+
+        self.assertEqual(assigned[0], (3, 3))
+        self.assertEqual(assigned[1], (3, 1))
+
+    def test_counterfactual_probe_does_not_advance_solver_seed(self):
+        solver = RollingMAPFHTTPRouteSolver(
+            seed=42,
+            max_init_retries=0,
+            refine_plan_threshold=100,
+            probe_refinement_rate=1.0,
+        )
+        calls = []
+
+        def post(url, json, timeout):
+            calls.append((url.rsplit("/", 1)[-1], copy.deepcopy(json)))
+            if url.endswith("/probe"):
+                return _Response({"total_timesteps": 8})
+            return _Response({"total_timesteps": 10})
+
+        obstacles = np.zeros((3, 3), dtype=np.int8)
+        with patch(
+            "sky_executor.grid_factory.factory.Component.RouteSolver."
+            "http_solver.http_route_solver.requests.post",
+            side_effect=post,
+        ):
+            solver._initialize_plan(
+                obstacles,
+                starts=[(0, 0)],
+                desired_goals=[(2, 2)],
+                active_mask=[True],
+            )
+            self.assertEqual(solver._solver_seed_count, 1)
+            solver.probe_refinement_rate = 0.0
+            solver._initialize_plan(
+                obstacles,
+                starts=[(0, 0)],
+                desired_goals=[(2, 2)],
+                active_mask=[True],
+            )
+
+        self.assertEqual([kind for kind, _ in calls], ["init", "probe", "init"])
+        self.assertEqual(
+            [payload["config"]["seed"] for _, payload in calls],
+            [42, 42, 43],
+        )
+        self.assertEqual(solver._solver_seed_count, 2)
+
+    def test_longer_refinement_candidate_is_not_selected(self):
+        solver = RollingMAPFHTTPRouteSolver(
+            seed=42,
+            max_init_retries=0,
+            refine_plan_threshold=5,
+        )
+
+        def post(url, json, timeout):
+            if json["config"]["flg_star"]:
+                return _Response(
+                    {
+                        "total_timesteps": 10,
+                        "candidate_total_timesteps": 12,
+                        "refinement_accepted": False,
+                    }
+                )
+            return _Response(
+                {
+                    "total_timesteps": 10,
+                    "candidate_total_timesteps": 10,
+                    "refinement_accepted": True,
+                }
+            )
+
+        with patch(
+            "sky_executor.grid_factory.factory.Component.RouteSolver."
+            "http_solver.http_route_solver.requests.post",
+            side_effect=post,
+        ):
+            solver._initialize_plan(
+                np.zeros((3, 3), dtype=np.int8),
+                starts=[(0, 0)],
+                desired_goals=[(2, 2)],
+                active_mask=[True],
+            )
+
+        self.assertEqual(solver.last_plan_length, 10)
+        self.assertEqual(solver.query_events[-1]["refined_plan_length"], 12)
+        self.assertEqual(solver.query_events[-1]["refinement_benefit_steps"], -2)
+        self.assertEqual(solver.refinement_improved_count, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

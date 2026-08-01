@@ -88,6 +88,8 @@ class Coordinator:
         assign_decision = self.assigner.plan(task_observation)
     
         # 3 获取 Route 层动作
+        if hasattr(self.route_solver, "set_context"):
+            self.route_solver.set_context(task_observation)
         route_decision = self.route_solver.plan(agent_observation)
 
         # 4 任务结算层,确定当前已经完成的任务,交付给协调器

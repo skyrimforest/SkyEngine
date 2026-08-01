@@ -1,0 +1,68 @@
+services:
+  mapf:
+    build:
+      context: ../SkyEngine-MAPF
+      dockerfile: dockerfiles/lacam.dockerfile
+    image: ${MAPF_IMAGE:-skyengine-mapf-lacam:latest}
+    expose:
+      - "8001"
+    environment:
+      TIME_LIMIT: ${MAPF_TIME_LIMIT_SECONDS:-30}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')",
+        ]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    networks:
+      - control-net
+
+  engine:
+    build:
+      context: .
+      dockerfile: dockerfile
+    image: ${SKYENGINE_IMAGE:-skyengine:latest}
+    working_dir: /app
+    depends_on:
+      mapf:
+        condition: service_healthy
+    volumes:
+      - ${FJSP_DATA_DIR:-../SkyEngine-FJSP/data/fjsp-master}:/dataset/fjsp:ro
+      - ./dataset/mapf:/dataset/mapf:ro
+      - ./run.py:/app/run.py:ro
+      - ./sky_logs:/app/sky_logs
+      - ./config:/app/config:ro
+      - ./sky_executor:/app/sky_executor:ro
+      - ./sky_logs/logger.py:/app/sky_logs/logger.py:ro
+      - ./experiment:/app/experiment:ro
+    environment:
+      SKY_LOG_LEVEL: INFO
+      SKY_LOG_DIR: /app/sky_logs
+      DATA_DIR: /dataset
+      FJSP_INSTANCE: ${FJSP_INSTANCE:-J10P5M6.json}
+      MAPF_INSTANCE: ${MAPF_INSTANCE:-medium-mazes-seed-0000@medium_maps.yaml}
+      NUM_AGV: ${NUM_AGV:-4}
+      NUM_RADIUS: ${NUM_RADIUS:-5}
+      NUM_EPOCH: ${NUM_EPOCH:-500}
+      NUM_STEPS: ${NUM_STEPS:-500}
+      SEED: ${SEED:-42}
+      SOLVER_JOB: greedy
+      SOLVER_ROUTE: rolling_mapf_http
+      SOLVER_ASSIGN: random
+      MAPF_SERVICE_URL: http://mapf:8001
+      MAPF_TIME_LIMIT_MS: ${MAPF_TIME_LIMIT_MS:-1000}
+      MAPF_REFINE_PLAN_THRESHOLD: ${MAPF_REFINE_PLAN_THRESHOLD:-40}
+      MAPF_REFINE_TIME_LIMIT_MS: ${MAPF_REFINE_TIME_LIMIT_MS:-500}
+      TRANSPORT_AWARE: ${TRANSPORT_AWARE:-0}
+    command: ["uv", "run", "python", "-u", "run.py"]
+    networks:
+      - control-net
+
+networks:
+  control-net:
+    driver: bridge
