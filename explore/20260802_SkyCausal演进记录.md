@@ -20,6 +20,23 @@
 
 - `explore/20260802_SkyCausal实验优先推进与文档规划.md`
 
+## 2026-08-02：MAPF 基线与论文图审计
+
+本轮只完成调研，未下载新 solver，也未修改实验图片。
+
+主要结论：
+
+- 完成率图的柱顶标注、legend 和顶部空间相互挤压；
+- 当前 query-success 图只有三个聚合点，不足以称为 Pareto frontier；
+- 正式 Pareto 需要多算法、多预算点、paired interval 和显式 non-dominated set；
+- 第一批候选基线为 EECBS、PBS、MAPF-LNS2 和 LaCAM3；
+- RHCR、CBSH2-RTC、LG-LaCAM 作为第二批结构性基线；
+- USC Research License 与 MIT solver 必须分别保留完整许可和 upstream commit。
+
+详细调研、许可证和集成顺序见：
+
+- `explore/20260802_MAPF基线与论文图重构调研.md`
+
 ## 2026-08-02：首轮路由系统预验证
 
 ### 分支与提交
