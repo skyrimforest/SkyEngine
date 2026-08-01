@@ -1,0 +1,305 @@
+# SkyCausal 演进记录
+
+> 状态：持续维护
+> 代码分支：`trae/skycausal-evolution`
+> 研究目标：在真实路径执行约束下联合评估 FJSP 与 MAPF，并学习何时值得调用昂贵路径优化。
+
+## 维护约定
+
+后续发生以下变化时，应在本文追加记录：
+
+1. 修复会改变环境语义、终止性或指标口径的问题；
+2. 增加求解器、网络、数据管线或实验能力；
+3. 完成一组可复现实验或发现重要负结果；
+4. 生成论文可用图表、checkpoint 或数据集；
+5. 提交与 SkyCausal 相关的里程碑 commit。
+
+实验数字必须来自落盘结果，不使用估算值。预验证、最终主实验和未验证设想应明确区分。
+
+## 2026-08-02：首轮路由系统预验证
+
+### 分支与提交
+
+| 仓库 | 基线 | 演进分支 | 本轮实现提交 |
+|---|---|---|---|
+| SkyEngine | `origin/0704insert@527bc18` | `trae/skycausal-evolution` | `4f41785` |
+| SkyEngine-MAPF | `origin/main@e06fe8e` | `trae/skycausal-evolution` | `08fe161` |
+| SkyEngine-FJSP | `origin/main@3d476b2` | `trae/skycausal-evolution` | 暂无代码变更 |
+
+上述分支目前均为本地演进分支，未设置 upstream。
+
+### 错误修正
+
+#### 1. Pogema 坐标重复偏移
+
+机器和运输目标已经使用带 `obs_radius` padding 的内部坐标，原执行器再次增加 radius，导致 AGV 到达真实机器后无法交货。
+
+修正：
+
+- 删除 `_to_internal_xy()` 二次转换；
+- 交货判断和 `finishes_xy` 写入统一使用内部坐标；
+- 同机器瞬时交货使用相同坐标口径。
+
+涉及文件：
+
+- `sky_executor/grid_factory/factory/assign_env.py`
+
+#### 2. LaCAM 请求类型与栅格语义错误
+
+初次调用存在两个独立问题：
+
+- `starts/goals` 使用普通 list，LaCAM 内部需要可哈希的 `Config`；
+- SkyEngine 使用 `1=obstacle`，pycam 使用 `True=traversable`。
+
+修正：
+
+- 服务端显式构造 `pycam.mapf_utils.Config`；
+- API 增加 `grid_encoding`，对 obstacle encoding 做逻辑反转；
+- 空 solution 不再被误报为成功。
+
+#### 3. PIBT 部分轨迹误报成功
+
+PIBT 原服务只检查 plan 非空，没有验证最后一个 configuration 是否到达全部 goals。
+
+修正：
+
+- 强制验证 `plan[-1] == goals`；
+- 无完整路径时显式返回失败。
+
+该修正暴露了真实负结果：当前窄通道迷宫中 PIBT 仅完成 1/30 episode。
+
+#### 4. Pogema 与标准 MAPF 的同步语义不一致
+
+Pogema `priority` 模式按 agent 顺序执行，会拒绝标准 MAPF 合法的 convoy follow，导致规划轨迹和实际执行偏离。
+
+修正：
+
+- 正式 MAPF 实验使用 `collision_system=soft`；
+- `run.py` 在选择 `rolling_mapf_http` 时自动设置全局 MAPF observation 和 soft collision；
+- 保留 `forbid_follow` 作为兼容旧 priority 模式的诊断选项。
+
+#### 5. 多 AGV 共享机器 dock 导致静态无解
+
+标准 MAPF 要求唯一终点，但多个运输任务可能同时指向同一台机器。空闲 AGV 还可能长期占据 dock 或单宽通道。
+
+修正：
+
+- active AGV 优先保留真实 dock；
+- 其他 AGV 分配唯一 waiting cell；
+- waiting cell 优先选择 degree 大于等于 3 的 junction；
+- 空闲 AGV 若阻塞 active dock approach，则移动到安全 junction；
+- active/idle mask 纳入目标签名，状态变化会触发重规划。
+
+#### 6. Counterfactual probe 污染后续 solver seed
+
+`/probe` 虽不覆盖活动轨迹，但旧客户端使用总查询次数生成未来 LaCAM seed，导致 probe 间接改变后续执行结果。
+
+修正：
+
+- 单独维护 `_solver_seed_count`；
+- base planning 推进 solver seed；
+- counterfactual probe 不推进 solver seed；
+- 相同 case 在无 probe 和 50% probe 下均得到 makespan 315。
+
+#### 7. 更差 refinement 覆盖较短活动轨迹
+
+时间受限的 LaCAM* candidate 偶尔比 base plan 更长，旧服务仍会覆盖活动缓存。
+
+修正：
+
+- refinement 返回 candidate 长度和最终 selected 长度；
+- 只有更短 candidate 才替换活动轨迹；
+- 更差 candidate 继续作为负训练 outcome；
+- 最终实验中拒绝 5 个更长 candidate。
+
+#### 8. macOS/ARM64 运行与依赖问题
+
+原 compose 强制 NVIDIA reservation，且挂载整个仓库会覆盖容器内 `.venv`。
+
+修正：
+
+- 新增 `docker-compose.cpu.yaml`；
+- 只挂载需要热更新的代码和数据目录；
+- LaCAM/PIBT 镜像使用 `pip install --no-deps`，避免安装 notebook 等运行无关依赖；
+- 新增独立 ARM64 CPU PyTorch 训练镜像。
+
+### 新增能力
+
+#### Rolling MAPF HTTP 路由器
+
+新增 `rolling_mapf_http`：
+
+- 消费 LaCAM/PIBT 返回的完整联合轨迹；
+- 目标、任务 active mask 或执行偏差变化时滚动重规划；
+- 将 task observation 传入路由层；
+- 支持 duplicate dock reservation、junction waiting 和 dock clearance；
+- 记录 plan length、query count、失败数、wall-clock 和 refinement 统计。
+
+主要实现：
+
+- `sky_executor/grid_factory/factory/Component/RouteSolver/http_solver/http_route_solver.py`
+- `sky_executor/grid_factory/factory/Component/Coordinator/coordinator.py`
+
+#### Adaptive LaCAM
+
+当前启发式策略：
+
+1. 先运行低成本 LaCAM；
+2. 初始轨迹超过 40 steps 时，追加 500ms LaCAM*；
+3. 仅接受更短 candidate；
+4. 记录未接受 candidate 作为干预负样本。
+
+#### OPD 风格 counterfactual probe
+
+LaCAM 服务新增 `/probe`：
+
+- 在学生实际访问状态上调用教师；
+- 返回反事实轨迹长度；
+- 不修改活动轨迹和时间步；
+- 支持随机 probe rate 和独立查询预算；
+- 输出 JSONL 训练事件。
+
+这对应 On-Policy Distillation 中“在学生状态分布上获取教师监督”的核心思想，但当前仍是监督学习数据管线，不宣称为 RL 结果。
+
+#### PyTorch 干预预测网络
+
+新增 `BudgetedInterventionNet`，包含共享 MLP encoder 和三个 head：
+
+- refinement 是否有正收益；
+- 轨迹缩短量 P10/P50/P90；
+- 查询 wall-clock 成本。
+
+输入为 16 个查询前特征，包括地图密度、active agents、duplicate goals、BFS 距离、junction 比例、初始轨迹长度和 base query 时间。
+
+主要产物：
+
+- `experiment/skycausal/intervention_net.py`
+- `experiment/skycausal/models/intervention_mlp_opd_v1.pt`
+- `experiment/skycausal/models/intervention_mlp_opd_v1_metrics.json`
+
+#### 实验与论文图管线
+
+新增：
+
+- 真实 `GridFactoryEnv` 批量基准入口；
+- JSON、CSV、query JSONL 结果输出；
+- 完成率、查询成本 Pareto 和 paired makespan 热图；
+- CPU Compose 复现入口；
+- rolling MAPF 单元测试。
+
+入口文档：
+
+- `experiment/skycausal/README.md`
+
+### 实验协议
+
+- FJSP：`J10P5M6`
+- 地图：10 张 `medium-mazes`，maze seed `0000` 至 `0009`
+- 系统 seed：`40, 41, 42`
+- AGV：4
+- 每方法：30 episodes
+- horizon：500
+- 未完成 episode 保留在分母，capped makespan 记为 500
+- 所有方法共享 greedy job solver 和 seeded random assigner
+
+### 路由预验证结果
+
+| 方法 | 完成 | Job 完成率 | Operation 完成率 | Capped makespan | Stationary | 查询时间/episode |
+|---|---:|---:|---:|---:|---:|---:|
+| Local A* | 1/30 | 67.3% | 81.6% | 495.8 | 267.9 | 0.00s |
+| Rolling LaCAM | 27/30 | 96.0% | 98.5% | 321.4 | 57.0 | 0.27s |
+| Adaptive LaCAM | 30/30 | 100.0% | 100.0% | 303.5 | 51.1 | 1.96s |
+
+Adaptive LaCAM 相对 Local A*：
+
+- capped makespan 降低 38.79%；
+- tasked stationary 降低 80.94%；
+- 成功率从 3.3% 提升到 100%。
+
+Adaptive LaCAM 相对 Rolling LaCAM：
+
+- capped makespan 进一步降低 5.58%；
+- 成功率从 90% 提升到 100%；
+- 平均增加约 1.68 秒 MAPF 查询时间。
+
+103 次 refinement 中，89 次缩短轨迹，5 个更差 candidate 被拒绝；18/30 episodes 触发至少一次昂贵查询。
+
+### PyTorch 预验证结果
+
+最终 OPD 数据：
+
+- 学生访问状态：2528；
+- observed outcomes：600；
+- 成功随机 probe outcomes：490；
+- 正收益：208；
+- 零或负收益：392。
+
+按地图划分训练和验证：
+
+- 训练地图：`0000` 至 `0007`；
+- 未见验证地图：`0008`、`0009`；
+- validation samples：105。
+
+| 指标 | v0，无随机 probe | v1，加入随机 probe |
+|---|---:|---:|
+| Accuracy | 65.2% | 80.0% |
+| Precision | 65.2% | 60.0% |
+| Recall | 100.0% | 37.5% |
+| Delta MAE | 5.20 steps | 0.85 steps |
+| Query-cost MAE | 0.153s | 0.047s |
+
+v0 退化为全部查询。v1 能拒绝多数无收益查询，但其 accuracy 只略高于未见地图的多数类基线，且尚未在线替代 40-step threshold。
+
+### 验证状态
+
+已通过：
+
+- 4 个 `rolling_mapf_http` 回归测试；
+- LaCAM `/init`、`/probe` 和 keep-shorter API 验证；
+- 30/30 adaptive 完成性实验；
+- probe seed 隔离复跑；
+- Python 编译检查；
+- `docker-compose.cpu.yaml` 配置解析；
+- staged diff whitespace 检查。
+
+### Beam Search 与 RL 决策
+
+Beam search 不替代底层 MAPF 安全求解器。后续只考虑用于：
+
+- 高层机器选择和工序候选；
+- duplicate dock winner 与 waiting junction 候选；
+- 不同 refinement budget 的候选组合。
+
+每个 beam candidate 仍由 LaCAM/PBS/ECBS 验证可行性。
+
+当前不急于引入 RL。先用监督网络完成在线查询门控；只有预算跨时序分配确实需要长期信用分配时，再引入 IQL、distributional critic 或 CBQ-IQL。
+
+### 当前证据边界
+
+可以支持：
+
+- 局部 A* 在当前拥堵迷宫中存在严重活锁；
+- 显式联合 MAPF 显著改善完成率和 capped makespan；
+- 选择性 LaCAM* 存在明确的计算成本与执行质量 trade-off；
+- 学生状态上的随机教师 probe 能缓解固定阈值数据的选择偏差。
+
+暂不能支持：
+
+- learned policy 优于固定阈值；
+- 跨 FJSP 规模、AGV 数量和地图拓扑的稳定泛化；
+- CATE、DR/AIPW 或因果图已经识别真实干预效应；
+- CBQ-IQL、CVaR 或 Offline RL 已带来端到端收益；
+- 当前结果达到论文最终主实验标准。
+
+`transport_delay_ratio` 和 `transport_blocking_delay_mean` 仍存在负值口径问题，当前论文结果不使用这两个指标。
+
+### 下一阶段
+
+1. 将 PyTorch checkpoint 接入在线 query gate；
+2. 比较 never、always、40-step threshold、learned gate 和 outcome oracle；
+3. 增加 query budget 与 refinement time 消融；
+4. 扩展多个 FJSP family、AGV 数量和 held-out map topology；
+5. 加入插单、机器故障、动态障碍和加工时间不确定性；
+6. 生成随机干预数据并验证 CATE、DR/AIPW；
+7. 完成尾部 makespan、P90/P95 和 CVaR 实验；
+8. 在高层机器选择与 dock reservation 上验证 beam search。
