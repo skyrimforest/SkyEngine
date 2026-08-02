@@ -2,6 +2,8 @@
 
 状态：`PASSED_FOR_R1`
 
+执行 commit：`94bafa226fee5f53836a80cb72c08d2e6f3fe49d`
+
 ## 1. 目标
 
 R0 只验证测量和反事实基础设施，不验证任何恢复策略收益：
@@ -65,12 +67,12 @@ Rolling MAPF 恢复时重新执行保存的 `/init`，seek 到保存帧，并逐
 
 `experiment/skycausal/validate_r0_counterfactual.py`
 
-| FJSP | Topology | RouteSolver | Branch/Horizon | Event count | 结果 |
+| FJSP | Topology | RouteSolver | Branch/Horizon | Events | Trace SHA256 |
 |---|---|---|---:|---:|---|
-| J10P5M6 | maze-0000 | local A* | 20/40 | 10 | exact |
-| J10P5M6 | random-000 | local A* | 15/30 | 4 | exact |
-| J20P10M10 | maze-0001 | local A* | 15/30 | 6 | exact |
-| J10P5M6 | maze-0000 | LG-LaCAM HTTP | 5/15 | 6 | exact |
+| J10P5M6 | maze-0000 | local A* | 20/40 | 10 | `4b3e518c...f4cc` |
+| J10P5M6 | random-000 | local A* | 15/30 | 4 | `d5b1b4d6...8d5d` |
+| J20P10M10 | maze-0001 | local A* | 15/30 | 6 | `ac01da67...1f3` |
+| J10P5M6 | maze-0000 | LG-LaCAM HTTP | 5/15 | 6 | `339e7675...76a` |
 
 每一对均满足：
 
@@ -79,6 +81,13 @@ Rolling MAPF 恢复时重新执行保存的 `/init`，seek 到保存帧，并逐
 - terminal hash 相同；
 - full trace hash 相同；
 - resource outage area 可由 event log 重算。
+
+正式结果与 clean manifests：
+
+`experiment/skycausal/results/r0_counterfactual_20260802/`
+
+所有 manifest 均记录 `dirty=false`。LG-LaCAM case 在 branch point 的远端
+cache 非空并已消费 3 帧。
 
 单元与回归测试：
 

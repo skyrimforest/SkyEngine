@@ -33,6 +33,8 @@ It does not yet contain the final causal or offline-RL policy evaluation.
   twin-replay acceptance protocol.
 - `reproducibility.py`: metric/state schemas and hashed run manifests.
 - `validate_r0_counterfactual.py`: branch-state twin replay validator.
+- `results/r0_counterfactual_20260802/`: four exact twin-replay results and
+  clean run manifests from commit `94bafa2`.
 
 Unfinished episodes stay in the denominator and receive the configured capped
 makespan. The paper prevalidation uses one J10P5M6 instance, 10 maze layouts,

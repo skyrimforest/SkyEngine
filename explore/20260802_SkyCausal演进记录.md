@@ -651,3 +651,5 @@ Gate 状态更新为 `B0_B1_SUPPORTED__B3_PENDING`，整体 Gate 1 仍
 area 可由 event log 重算。R0 状态更新为 `PASSED_FOR_R1`。
 
 证据边界：尚未证明扰动级联和任一恢复动作收益；下一阶段只能进入 R1。
+
+实现提交：SkyEngine `94bafa2`。

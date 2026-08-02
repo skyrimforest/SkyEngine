@@ -1,0 +1,33 @@
+{
+  "branch_timeline": 20,
+  "exact_match": true,
+  "exogenous_seed": 1042,
+  "protocol": "R0-no-intervention-twin-replay",
+  "r0_twin_replay_passed": true,
+  "solver_state_audit": {
+    "remote_cache_payload_present": false,
+    "remote_steps_consumed": 0,
+    "route_solver": "astar"
+  },
+  "state_schema_version": "skycausal.counterfactual-state.v1",
+  "twin_a": {
+    "action_hash": "dad8694b92219a4d16ac19bfc8b9a4b9aff305ce6264a2c145774caf80d98182",
+    "done": false,
+    "event_count": 10,
+    "event_hash": "8995cde52ff602e7be3444394b66442f7f839c4df88770459dc78c71535c1c25",
+    "resource_loss_recompute_matches": true,
+    "steps": 40,
+    "terminal_hash": "af7c506d3c59e360dd082bcba21b364a2186960ab36d7de06787368783bb185b",
+    "trace_hash": "4b3e518c4de391b76457e8e2e744849439a076fae350e775d8a6b8ffce20f4cc"
+  },
+  "twin_b": {
+    "action_hash": "dad8694b92219a4d16ac19bfc8b9a4b9aff305ce6264a2c145774caf80d98182",
+    "done": false,
+    "event_count": 10,
+    "event_hash": "8995cde52ff602e7be3444394b66442f7f839c4df88770459dc78c71535c1c25",
+    "resource_loss_recompute_matches": true,
+    "steps": 40,
+    "terminal_hash": "af7c506d3c59e360dd082bcba21b364a2186960ab36d7de06787368783bb185b",
+    "trace_hash": "4b3e518c4de391b76457e8e2e744849439a076fae350e775d8a6b8ffce20f4cc"
+  }
+}
