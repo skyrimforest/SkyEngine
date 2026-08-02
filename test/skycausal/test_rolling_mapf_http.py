@@ -3,8 +3,10 @@ import unittest
 from unittest.mock import patch
 
 import numpy as np
+import requests
 
 from sky_executor.grid_factory.factory.Component.RouteSolver.http_solver.http_route_solver import (
+    MAPFPlanningError,
     RollingMAPFHTTPRouteSolver,
 )
 
@@ -18,6 +20,13 @@ class _Response:
 
     def json(self):
         return self._data
+
+
+class _FailingResponse(_Response):
+    status_code = 503
+
+    def raise_for_status(self):
+        raise requests.HTTPError("503 solver failure", response=self)
 
 
 class RollingMAPFHTTPRouteSolverTest(unittest.TestCase):
@@ -183,6 +192,44 @@ class RollingMAPFHTTPRouteSolverTest(unittest.TestCase):
         self.assertEqual(calls, ["init", "plan", "init", "plan"])
         self.assertEqual(solver.plan_count, 2)
         self.assertEqual(solver.solver_runtime_ms_total, 4.0)
+
+    def test_failed_initialization_records_replayable_diagnostics(self):
+        solver = RollingMAPFHTTPRouteSolver(
+            seed=42,
+            max_init_retries=1,
+        )
+        response = _FailingResponse(
+            {
+                "status": "solver_failure",
+                "failure_type": "no_solution",
+                "error": "pbs returned no path file",
+            }
+        )
+        with patch(
+            "sky_executor.grid_factory.factory.Component.RouteSolver."
+            "http_solver.http_route_solver.requests.post",
+            return_value=response,
+        ):
+            with self.assertRaisesRegex(MAPFPlanningError, "no_solution"):
+                solver._initialize_plan(
+                    np.zeros((3, 3), dtype=np.int8),
+                    starts=[(0, 0)],
+                    desired_goals=[(2, 2)],
+                    active_mask=[True],
+                )
+
+        self.assertEqual(solver.failure_count, 2)
+        self.assertEqual(solver.failure_type_counts["no_solution"], 2)
+        event = solver.query_events[-1]
+        self.assertFalse(event["query_succeeded"])
+        self.assertEqual(event["grid"], [[0, 0, 0], [0, 0, 0], [0, 0, 0]])
+        self.assertEqual(event["starts"], [[0, 0]])
+        self.assertEqual(event["assigned_goals"], [[2, 2]])
+        self.assertEqual(len(event["failure_attempts"]), 2)
+        self.assertEqual(
+            event["failure_attempts"][-1]["response_error"],
+            "pbs returned no path file",
+        )
 
 
 if __name__ == "__main__":

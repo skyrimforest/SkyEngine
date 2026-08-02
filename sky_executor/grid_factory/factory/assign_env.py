@@ -504,6 +504,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 if assignments.get(agent_idx) is not None:
                     new_transfer = assignments[agent_idx]
                     new_transfer.assign_time = self.env_timeline
+                    new_transfer.assigned_from = agv_pos
 
                     self.agv_current_task[agent_idx] = new_transfer
                     self.active_transfers.append(new_transfer)

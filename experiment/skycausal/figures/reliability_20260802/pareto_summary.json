@@ -1,0 +1,279 @@
+{
+  "configurations": [
+    {
+      "capped_makespan": {
+        "ci_high": 260.435,
+        "ci_low": 230.9,
+        "mean": 245.63333333333333
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "configuration": "EECBS-w1.2-AStar-b200-10maps",
+      "episode_error_count": 0,
+      "episodes": 30,
+      "execution_window": 0,
+      "failure_count": 0,
+      "family": "EECBS",
+      "maps": 10,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "paired_units": 30,
+      "pareto_nondominated": true,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.35888447414103813,
+        "ci_low": 0.3214552970066628,
+        "mean": 0.3401301253315372
+      },
+      "reliable_pareto_nondominated": true,
+      "solver_runtime_seconds": {
+        "ci_high": 0.12106392593685691,
+        "ci_low": 0.10846326130199789,
+        "mean": 0.11448186842802291
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 200
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 280.7341666666667,
+        "ci_low": 238.0,
+        "mean": 257.3
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.9,
+        "mean": 0.9666666666666667
+      },
+      "configuration": "EECBS-w1.2-b200-10maps",
+      "episode_error_count": 1,
+      "episodes": 30,
+      "execution_window": 0,
+      "failure_count": 4,
+      "family": "EECBS",
+      "maps": 10,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.952,
+        "mean": 0.984
+      },
+      "paired_units": 30,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.5210948320446186,
+        "ci_low": 0.36408708299112424,
+        "mean": 0.4276157497311942
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.15607195682193076,
+        "ci_low": 0.11103937754543343,
+        "mean": 0.12877573393052444
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 200
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 273.2008333333333,
+        "ci_low": 233.8325,
+        "mean": 253.06666666666666
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "configuration": "LG-LaCAM-b200-10maps",
+      "episode_error_count": 0,
+      "episodes": 30,
+      "execution_window": 0,
+      "failure_count": 0,
+      "family": "LG-LaCAM",
+      "maps": 10,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "paired_units": 30,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.5977304869765067,
+        "ci_low": 0.4648317558704487,
+        "mean": 0.5123053251959694
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.27054065311686526,
+        "ci_low": 0.21071099424996645,
+        "mean": 0.23310487680137157
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 200
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 281.8,
+        "ci_low": 237.96583333333334,
+        "mean": 258.43333333333334
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.9,
+        "mean": 0.9666666666666667
+      },
+      "configuration": "LaCAM3-b1000-10maps",
+      "episode_error_count": 0,
+      "episodes": 30,
+      "execution_window": 0,
+      "failure_count": 0,
+      "family": "LaCAM3",
+      "maps": 10,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.998,
+        "mean": 0.9993333333333333
+      },
+      "paired_units": 30,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.859354943849224,
+        "ci_low": 0.6696793177449338,
+        "mean": 0.7431995312528064
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.5323498736208421,
+        "ci_low": 0.41610411968906796,
+        "mean": 0.4652567805877576
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 1000
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 269.76666666666665,
+        "ci_low": 236.23333333333332,
+        "mean": 252.46666666666667
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "configuration": "MAPF-LNS2-EECBSinit-AStar-b200-10maps",
+      "episode_error_count": 0,
+      "episodes": 30,
+      "execution_window": 0,
+      "failure_count": 0,
+      "family": "MAPF-LNS2",
+      "maps": 10,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "mean": 1.0
+      },
+      "paired_units": 30,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.4467748072279695,
+        "ci_low": 0.41283909549994857,
+        "mean": 0.42890534151423104
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.22274482407849666,
+        "ci_low": 0.20339978665714928,
+        "mean": 0.21230627801657345
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 200
+    },
+    {
+      "capped_makespan": {
+        "ci_high": 281.9,
+        "ci_low": 238.4325,
+        "mean": 258.1666666666667
+      },
+      "completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.9,
+        "mean": 0.9666666666666667
+      },
+      "configuration": "MAPF-LNS2-EECBSinit-b200-10maps",
+      "episode_error_count": 1,
+      "episodes": 30,
+      "execution_window": 0,
+      "failure_count": 4,
+      "family": "MAPF-LNS2",
+      "maps": 10,
+      "operation_completion": {
+        "ci_high": 1.0,
+        "ci_low": 0.9919999999999999,
+        "mean": 0.9973333333333334
+      },
+      "paired_units": 30,
+      "pareto_nondominated": false,
+      "planning_horizon": 0,
+      "query_time_seconds": {
+        "ci_high": 0.6345493040027212,
+        "ci_low": 0.43558608045297054,
+        "mean": 0.5120257888610165
+      },
+      "reliable_pareto_nondominated": false,
+      "solver_runtime_seconds": {
+        "ci_high": 0.228238552804105,
+        "ci_low": 0.18950413641995206,
+        "mean": 0.20435254080221057
+      },
+      "suboptimality": 1.2,
+      "time_limit_ms": 200
+    }
+  ],
+  "metadata": {
+    "bootstrap_samples": 5000,
+    "bootstrap_unit": "(map, seed) episode",
+    "configurations": 6,
+    "episodes": 180,
+    "maps": [
+      "medium-mazes-seed-0000",
+      "medium-mazes-seed-0001",
+      "medium-mazes-seed-0002",
+      "medium-mazes-seed-0003",
+      "medium-mazes-seed-0004",
+      "medium-mazes-seed-0005",
+      "medium-mazes-seed-0006",
+      "medium-mazes-seed-0007",
+      "medium-mazes-seed-0008",
+      "medium-mazes-seed-0009"
+    ],
+    "pareto_objectives": [
+      "minimize mean MAPF query time",
+      "minimize mean capped makespan",
+      "maximize episode completion"
+    ],
+    "reliable_frontier_min_completion": 0.95,
+    "seeds": [
+      40,
+      41,
+      42
+    ]
+  },
+  "pareto_nondominated": [
+    "EECBS-w1.2-AStar-b200-10maps"
+  ],
+  "reliable_pareto_nondominated": [
+    "EECBS-w1.2-AStar-b200-10maps"
+  ]
+}

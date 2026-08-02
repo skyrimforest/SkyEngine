@@ -45,8 +45,14 @@ class GreedyJobSolver(JobSolver):
     - 只做时间推进，不再动态重新规划。
     """
 
-    def __init__(self):
+    def __init__(
+        self,
+        transfer_time_estimator=None,
+        priority_rule: str = "SPT",
+    ):
         super().__init__()
+        self.transfer_time_estimator = transfer_time_estimator
+        self.priority_rule = priority_rule
         self.initialized = False
         self.fixed_plan: JobSolverResult | None = None
         self.transfer_requests = []  # 待触发的转运请求
@@ -128,6 +134,12 @@ class GreedyJobSolver(JobSolver):
             self.fixed_plan = priority_greedy(
                 jobs,
                 machines,
+                priority_rule=self.priority_rule,
+                transfer_time_estimator=(
+                    self.transfer_time_estimator
+                    if self.transfer_time_estimator is not None
+                    else (lambda _from, _to: 0.0)
+                ),
             )
             print(
                 f"[JobSolver] Generated {len(self.fixed_plan.transfer_requests)} transfer requests"
@@ -151,6 +163,25 @@ class GreedyJobSolver(JobSolver):
 
         return {
             "transfer_requests": ready_transfers,
+        }
+
+    def get_schedule_audit(self) -> dict:
+        if self.fixed_plan is None:
+            return {
+                "initialized": False,
+                "machine_assignments": {},
+                "planned_makespan": None,
+            }
+        assignments = {
+            f"{job_id}:{op_id}": metadata["assigned_machine"]
+            for (job_id, op_id), metadata in sorted(self.fixed_plan.op_meta.items())
+        }
+        return {
+            "initialized": True,
+            "priority_rule": self.priority_rule,
+            "transport_aware": self.transfer_time_estimator is not None,
+            "machine_assignments": assignments,
+            "planned_makespan": self.fixed_plan.stats.get("makespan"),
         }
 
     def _trigger_ready_transfers(self, current_time: float) -> List[RoutingTask]:

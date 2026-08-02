@@ -20,6 +20,10 @@ It does not yet contain the final causal or offline-RL policy evaluation.
   Pareto projection with bootstrap confidence intervals.
 - `figures/pareto_summary.{json,csv}`: machine-readable aggregate and explicit
   non-dominated set.
+- `results/diagnostics_20260802/`: replayable PBS/LNS2/CBSH2 failure states.
+- `results/reliability_20260802/`: 10-map paired reliability expansion.
+- `figures/reliability_20260802/`: reliability-expanded Pareto figures.
+- `protocols/G1_coupling_value.md`: falsifiable Gate 1 protocol and blockers.
 
 Unfinished episodes stay in the denominator and receive the configured capped
 makespan. The paper prevalidation uses one J10P5M6 instance, 10 maze layouts,
@@ -77,10 +81,35 @@ with `MAPF_BACKEND`. SkyEngine's rolling client accepts:
 - `planning_horizon` and `execution_window`: RHCR-style rolling execution.
 - `lg_window`: LG-LaCAM guide window.
 - `lns_neighbor_size`: MAPF-LNS2 neighborhood.
+- `lns_init_algo` / `lns_replan_algo`: MAPF-LNS2 initialization and repair.
+- `eecbs_sipp`, `lns_sipp`, `cbsh2_sipp`: explicit low-level search switches.
 
 The service records native solver runtime, SOC, path makespan, objective name,
-and bound in every query event. RHCR-style results use PBS plus a client-side
-execution window and must not be labeled as native RHCR.
+bound, and structured failure attempts in every query event. Failed events
+include the grid, starts, assigned goals, HTTP response, failure type, seed,
+and attempted budget. RHCR-style results use PBS plus a client-side execution
+window and must not be labeled as native RHCR.
+
+The verified robust defaults are:
+
+- EECBS: Space-Time A* low-level search (`SIPP=0`);
+- MAPF-LNS2: `EECBS` initialization, `PP` repair, `SIPP=0`;
+- CBSH2-RTC: `SIPP=0`, while retaining no-solution outcomes as failures.
+
+On 10 maps x 3 paired seeds, EECBS and the robust MAPF-LNS2 configuration both
+completed 30/30 episodes. LG-LaCAM also completed 30/30; LaCAM3 completed
+29/30 without a solver exception.
+
+## Gate 0/1 boundary
+
+`--transport-mode bfs` now injects the BFS estimator into the fixed greedy
+schedule and stores `schedule_audit.machine_assignments`. This is diagnostic
+support, not a completed coupling method. Current execution routes an AGV from
+its assignment cell directly to the destination and does not yet execute a
+source pickup leg. Gate 1 remains blocked until the two-stage transport
+semantics in `protocols/G1_coupling_value.md` are implemented. Feedback samples
+whose assignment origin differs from the declared material source are rejected
+instead of being attributed to the wrong machine pair.
 
 Example paired run:
 

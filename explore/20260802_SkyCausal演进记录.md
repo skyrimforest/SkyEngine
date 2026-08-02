@@ -462,3 +462,63 @@ PBS 全路径加客户端 execution window，不标为原生 RHCR。
 compute-quality-reliability trade-off。它仍然不是论文最终主实验：只有一个
 FJSP 实例、两张地图、五个 seed 和四台 AGV。需要扩大规模、拓扑和动态扰动，
 并解释 PBS/LNS/CBS 类 solver 在滚动 dock 状态上的无解/无输出失败。
+
+## 2026-08-02 自主推进：可靠性修复与 Gate 0/1 审计
+
+### MAPF 失败可观测性
+
+新增 replayable failure event。此前最终 503 不进入 query JSONL，现在会记录
+grid、starts/goals、active mask、三次重试参数和上游诊断。真实复验表明：
+
+- PBS 的失败状态可被 EECBS 快速求解，但 PBS 2s 仍无解；
+- LNS2 的 PP initializer 会卡在一个 conflict，EECBS initializer 可修复；
+- CBSH2-RTC 的 SIPP 路径会触发 SIGSEGV，Space-Time A* 可修复崩溃；
+- EECBS 自身也存在输入相关 SIPP 无解，Space-Time A* 可修复。
+
+没有给 PBS/CBS baseline 静默加入 EECBS fallback。
+
+### 可靠 backend 复验
+
+扩展到 10 maps × 3 paired seeds：
+
+| 配置 | Completion | Capped makespan | Query time |
+|---|---:|---:|---:|
+| EECBS, SIPP=0 | 100% | 245.6 | 0.340s |
+| LNS2, EECBS init + PP + SIPP=0 | 100% | 252.5 | 0.429s |
+| LG-LaCAM | 100% | 253.1 | 0.512s |
+| LaCAM3 | 96.7% | 258.4 | 0.743s |
+
+EECBS + Space-Time A* 是扩展集上唯一三目标 non-dominated 配置。
+
+### Gate 0 错误修正
+
+1. `TransferTimeEstimator` 和 coupling metrics 将机器 `(row,col)` 错当成
+   `(x,y)`；非方形地图会得到错误或不可达距离。现已统一为 row/col。
+2. `Coordinator` 会注入 transfer estimator，但 `GreedyJobSolver.__init__`
+   不接收参数，`TRANSPORT_AWARE=1` 实际会失败。现已修复并增加
+   `get_schedule_audit()`。
+3. 路由延迟原来用 `task.source -> destination` BFS 比较
+   `finish_time - assign_time`，但当前执行从 AGV 分配位置直接去 destination，
+   会产生负延迟。新增 `assigned_from`，指标改为实际执行起点基线。
+4. 当前 one-leg 样本不能校正 machine source/destination pair；估计器现会跳过
+   origin 不匹配样本，主循环也不再重复消费同一 finished task。
+
+修复后 Gate 0 smoke 的 transport delay ratio 和 blocking delay 均为正。
+
+### Gate 1 反证 smoke
+
+在相同 J10P5M6、地图和 seed 上：
+
+- zero-transfer schedule：terminal makespan 227；
+- static BFS schedule：terminal makespan 283；
+- 35/50 operations 改变 machine assignment。
+
+这证明调度器会响应运输代价，但方向是负收益。更重要的是，执行器目前没有
+执行 `AGV -> source -> destination` 两段运输，只执行
+`AGV assignment position -> destination`。因此该结果不能作为 Gate 1
+联合优化证据。
+
+已创建 `experiment/skycausal/protocols/G1_coupling_value.md`，将两段运输、
+pickup/loaded 时间戳、decision audit 和 starvation critical-path linkage
+列为 Gate 1 硬前置条件。在这些条件满足前，Gate 1 状态保持
+`IMPLEMENTATION_BLOCKED`，不扩写 causal/RL 结论。

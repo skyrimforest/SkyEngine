@@ -21,6 +21,17 @@ from sky_executor.grid_factory.factory.Component.RouteSolver.template_solver.rou
 )
 
 
+class MAPFPlanningError(RuntimeError):
+    """All attempts to initialize a rolling MAPF plan failed."""
+
+    def __init__(self, attempts: list[dict]):
+        self.attempts = attempts
+        last = attempts[-1] if attempts else {}
+        detail = last.get("response_error") or last.get("exception")
+        failure_type = last.get("failure_type", "request_error")
+        super().__init__(f"MAPF initialization failed: {failure_type}: {detail}")
+
+
 @RouteSolverFactory.register_solver("http")
 class HTTPRouteSolver(RouteSolver):
     """通过 HTTP 调用 MAPF 服务的在线路由求解器"""
@@ -92,6 +103,11 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         execution_window: int = 0,
         lg_window: int = 20,
         lns_neighbor_size: int = 8,
+        lns_init_algo: str = "EECBS",
+        lns_replan_algo: str = "PP",
+        eecbs_sipp: bool = False,
+        lns_sipp: bool = False,
+        cbsh2_sipp: bool = False,
         **kwargs,
     ):
         super().__init__(service_url=service_url, timeout=timeout)
@@ -109,6 +125,11 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         self.execution_window = int(execution_window)
         self.lg_window = int(lg_window)
         self.lns_neighbor_size = int(lns_neighbor_size)
+        self.lns_init_algo = str(lns_init_algo)
+        self.lns_replan_algo = str(lns_replan_algo)
+        self.eecbs_sipp = bool(eecbs_sipp)
+        self.lns_sipp = bool(lns_sipp)
+        self.cbsh2_sipp = bool(cbsh2_sipp)
         self._probe_rng = np.random.RandomState(self.seed + 991)
         self._solver_seed_count = 0
         self._steps_since_replan = 0
@@ -130,6 +151,7 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         self.path_sum_of_costs_total = 0
         self.last_solver_name = None
         self.last_native_objective = None
+        self.failure_type_counts = defaultdict(int)
         self.query_events = []
 
     def set_context(self, task_observation):
@@ -422,14 +444,21 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
                 "planning_horizon": self.planning_horizon,
                 "lg_window": self.lg_window,
                 "lns_neighbor_size": self.lns_neighbor_size,
+                "lns_init_algo": self.lns_init_algo,
+                "lns_replan_algo": self.lns_replan_algo,
+                "eecbs_sipp": self.eecbs_sipp,
+                "lns_sipp": self.lns_sipp,
+                "cbsh2_sipp": self.cbsh2_sipp,
             },
         }
         last_error = None
+        failure_attempts = []
         successful_seed = None
         for attempt in range(self.max_init_retries + 1):
             payload["config"]["seed"] = self.seed + self._solver_seed_count
             payload["config"]["time_limit_ms"] = self.time_limit_ms * (attempt + 1)
             started = perf_counter()
+            resp = None
             try:
                 resp = requests.post(
                     f"{self.service_url}/init",
@@ -447,12 +476,55 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
             except Exception as exc:
                 self.failure_count += 1
                 last_error = exc
+                response_data_failure = {}
+                if resp is not None:
+                    try:
+                        response_data_failure = resp.json()
+                    except Exception:
+                        response_data_failure = {}
+                failure_type = response_data_failure.get(
+                    "failure_type",
+                    "http_error" if resp is not None else "request_error",
+                )
+                self.failure_type_counts[failure_type] += 1
+                failure_attempts.append(
+                    {
+                        "attempt": attempt,
+                        "seed": payload["config"]["seed"],
+                        "time_limit_ms": payload["config"]["time_limit_ms"],
+                        "http_status": getattr(resp, "status_code", None),
+                        "response_status": response_data_failure.get("status"),
+                        "failure_type": failure_type,
+                        "response_error": response_data_failure.get("error"),
+                        "exception": f"{type(exc).__name__}: {exc}",
+                    }
+                )
             finally:
                 self._solver_seed_count += 1
                 self.query_count += 1
                 self.query_time_seconds += perf_counter() - started
         if last_error is not None:
-            raise last_error
+            event.update(
+                {
+                    "query_succeeded": False,
+                    "base_query_seconds": (
+                        self.query_time_seconds - base_query_started
+                    ),
+                    "base_failure_count": (
+                        self.failure_count - failures_before
+                    ),
+                    "grid": obstacles.tolist(),
+                    "starts": [list(position) for position in starts],
+                    "desired_goals": [
+                        list(position) for position in desired_goals
+                    ],
+                    "assigned_goals": [list(position) for position in goals],
+                    "active_mask": [bool(value) for value in active_mask],
+                    "failure_attempts": failure_attempts,
+                }
+            )
+            self.query_events.append(event)
+            raise MAPFPlanningError(failure_attempts) from last_error
 
         initial_plan_length = int(response_data.get("total_timesteps", 0))
         base_solver_runtime_ms = float(response_data.get("runtime_ms", 0.0))
@@ -536,6 +608,7 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         self.max_plan_length = max(self.max_plan_length, self.last_plan_length)
         event.update(
             {
+                "query_succeeded": True,
                 "initial_plan_length": initial_plan_length,
                 "selected_plan_length": self.last_plan_length,
                 "base_query_seconds": base_query_seconds,
@@ -618,6 +691,7 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
             "path_sum_of_costs_total": self.path_sum_of_costs_total,
             "last_solver_name": self.last_solver_name,
             "last_native_objective": self.last_native_objective,
+            "failure_type_counts": dict(self.failure_type_counts),
         }
 
     def get_query_events(self):

@@ -20,6 +20,9 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from run import create_env_from_instance
 from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import Coordinator
+from sky_executor.grid_factory.factory.Utils.transfer_estimator import (
+    TransferTimeEstimator,
+)
 
 
 def parse_csv(value: str, cast=str):
@@ -55,6 +58,13 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
         obs_type=obs_type,
     )
     obs, _ = env.reset(seed=seed)
+    transfer_estimator = None
+    if args.transport_mode != "none":
+        transfer_estimator = TransferTimeEstimator(
+            env.pogema_env.machines,
+            env.pogema_env.grid.get_obstacles(),
+            use_feedback=args.transport_mode == "bfs_feedback",
+        )
 
     if solver == "astar":
         route_kwargs = {
@@ -76,6 +86,11 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
             "execution_window": args.mapf_execution_window,
             "lg_window": args.mapf_lg_window,
             "lns_neighbor_size": args.mapf_lns_neighbor_size,
+            "lns_init_algo": args.mapf_lns_init_algo,
+            "lns_replan_algo": args.mapf_lns_replan_algo,
+            "eecbs_sipp": args.mapf_eecbs_sipp,
+            "lns_sipp": args.mapf_lns_sipp,
+            "cbsh2_sipp": args.mapf_cbsh2_sipp,
             "seed": seed,
         }
     else:
@@ -86,6 +101,7 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
         route_solver=solver,
         assigner=args.assigner,
         route_solver_kwargs=route_kwargs,
+        transfer_time_estimator=transfer_estimator,
     )
 
     done = False
@@ -93,10 +109,17 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
     started = perf_counter()
     error = None
     steps = 0
+    updated_transfer_ids = set()
     try:
         for step in range(args.max_steps):
             actions = coordinator.decide(obs)
             obs, _, terminations, _, last_infos = env.step(actions)
+            if transfer_estimator is not None and transfer_estimator.use_feedback:
+                for tasks in env.pogema_env.agv_finished_tasks:
+                    for task in tasks:
+                        if task.task_id not in updated_transfer_ids:
+                            transfer_estimator.update_from_task(task)
+                            updated_transfer_ids.add(task.task_id)
             steps = step + 1
             if terminations.get("job_done", False):
                 done = True
@@ -114,6 +137,11 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
     route_stats = (
         coordinator.route_solver.get_stats()
         if hasattr(coordinator.route_solver, "get_stats")
+        else {}
+    )
+    schedule_audit = (
+        coordinator.job_solver.get_schedule_audit()
+        if hasattr(coordinator.job_solver, "get_schedule_audit")
         else {}
     )
 
@@ -173,6 +201,9 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
         ),
         "mapf_backend": route_stats.get("last_solver_name"),
         "mapf_native_objective": route_stats.get("last_native_objective"),
+        "mapf_failure_type_counts": route_stats.get(
+            "failure_type_counts", {}
+        ),
         "mapf_time_limit_ms": (
             args.mapf_time_limit_ms if solver == "rolling_mapf_http" else None
         ),
@@ -185,6 +216,29 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
         "mapf_execution_window": (
             args.mapf_execution_window if solver == "rolling_mapf_http" else None
         ),
+        "mapf_lns_init_algo": (
+            args.mapf_lns_init_algo if solver == "rolling_mapf_http" else None
+        ),
+        "mapf_lns_replan_algo": (
+            args.mapf_lns_replan_algo if solver == "rolling_mapf_http" else None
+        ),
+        "mapf_eecbs_sipp": (
+            args.mapf_eecbs_sipp if solver == "rolling_mapf_http" else None
+        ),
+        "mapf_lns_sipp": (
+            args.mapf_lns_sipp if solver == "rolling_mapf_http" else None
+        ),
+        "mapf_cbsh2_sipp": (
+            args.mapf_cbsh2_sipp if solver == "rolling_mapf_http" else None
+        ),
+        "transport_mode": args.transport_mode,
+        "transport_feedback_updates": len(updated_transfer_ids),
+        "transport_estimator_stats": (
+            transfer_estimator.get_stats()
+            if transfer_estimator is not None
+            else {}
+        ),
+        "schedule_audit": schedule_audit,
         "error": error,
         "final_metrics": last_infos.get("metrics", {}),
         "query_events": (
@@ -266,6 +320,23 @@ def main():
     parser.add_argument("--mapf-execution-window", type=int, default=0)
     parser.add_argument("--mapf-lg-window", type=int, default=20)
     parser.add_argument("--mapf-lns-neighbor-size", type=int, default=8)
+    parser.add_argument("--mapf-lns-init-algo", default="EECBS")
+    parser.add_argument("--mapf-lns-replan-algo", default="PP")
+    parser.add_argument(
+        "--mapf-eecbs-sipp",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+    )
+    parser.add_argument(
+        "--mapf-lns-sipp",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+    )
+    parser.add_argument(
+        "--mapf-cbsh2-sipp",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+    )
     parser.add_argument(
         "--forbid-follow",
         action=argparse.BooleanOptionalAction,
@@ -274,6 +345,11 @@ def main():
     parser.add_argument("--collision-system", default="soft")
     parser.add_argument("--job-solver", default="greedy")
     parser.add_argument("--assigner", default="random")
+    parser.add_argument(
+        "--transport-mode",
+        choices=("none", "bfs", "bfs_feedback"),
+        default="none",
+    )
     parser.add_argument(
         "--output",
         type=Path,

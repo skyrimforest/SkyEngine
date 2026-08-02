@@ -746,3 +746,14 @@ model
 experiment/skycausal/results/pareto_20260802/*_queries.jsonl
 !experiment/skycausal/figures/mapf_pareto_frontier.png
 !experiment/skycausal/figures/pareto_summary.json
+
+# Follow-up diagnostics keep compact episode data; large query streams stay local.
+!experiment/skycausal/results/diagnostics_20260802/*.json
+!experiment/skycausal/results/robustness_20260802/*.json
+!experiment/skycausal/results/reliability_20260802/*.json
+!experiment/skycausal/results/gate0_20260802/*.json
+experiment/skycausal/results/robustness_20260802/*_queries.jsonl
+experiment/skycausal/results/reliability_20260802/*_queries.jsonl
+experiment/skycausal/results/gate0_20260802/*_queries.jsonl
+!experiment/skycausal/figures/reliability_20260802/*.png
+!experiment/skycausal/figures/reliability_20260802/*.json

@@ -275,6 +275,11 @@ if __name__ == "__main__":
             "lns_neighbor_size": int(
                 os.getenv("MAPF_LNS_NEIGHBOR_SIZE", "8")
             ),
+            "lns_init_algo": os.getenv("MAPF_LNS_INIT_ALGO", "EECBS"),
+            "lns_replan_algo": os.getenv("MAPF_LNS_REPLAN_ALGO", "PP"),
+            "eecbs_sipp": os.getenv("MAPF_EECBS_SIPP", "0") == "1",
+            "lns_sipp": os.getenv("MAPF_LNS_SIPP", "0") == "1",
+            "cbsh2_sipp": os.getenv("MAPF_CBSH2_SIPP", "0") == "1",
             "seed": int(os.getenv("SEED", "42")),
         }
 
@@ -332,6 +337,7 @@ if __name__ == "__main__":
     # 测试多次步进
     num_steps = int(os.getenv("NUM_STEPS", 1000))
     print_interval = int(os.getenv("PRINT_INTERVAL", 50))  # 每 N 步打印一次指标
+    feedback_task_ids = set()
 
     for i in range(num_steps):
         actions = coordinator.decide(obs)
@@ -343,7 +349,9 @@ if __name__ == "__main__":
             for agent in obs.get("task_observation", {}).get("agents", []):
                 if agent.finished_tasks:
                     for task in agent.finished_tasks:
-                        transfer_estimator.update_from_task(task)
+                        if task.task_id not in feedback_task_ids:
+                            transfer_estimator.update_from_task(task)
+                            feedback_task_ids.add(task.task_id)
 
         # --- 指标打印 ---
         if (i + 1) % print_interval == 0 or terminations["job_done"]:

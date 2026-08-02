@@ -19,18 +19,24 @@ def _mean(values: list) -> float:
 # ---------------------------------------------------------------------------
 
 def _bfs(obstacles, start) -> dict:
-    """从 start 做 BFS，返回 {(x,y): dist}（只走空地）。"""
+    """从 (row, col) 做 BFS，返回 {(row, col): dist}。"""
     h, w = obstacles.shape
     dist = {start: 0}
     q = deque([start])
     while q:
-        x, y = q.popleft()
-        d = dist[(x, y)]
-        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            nx, ny = x + dx, y + dy
-            if 0 <= nx < w and 0 <= ny < h and obstacles[ny, nx] == 0 and (nx, ny) not in dist:
-                dist[(nx, ny)] = d + 1
-                q.append((nx, ny))
+        row, col = q.popleft()
+        d = dist[(row, col)]
+        for d_row, d_col in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            next_row, next_col = row + d_row, col + d_col
+            next_pos = (next_row, next_col)
+            if (
+                0 <= next_row < h
+                and 0 <= next_col < w
+                and obstacles[next_row, next_col] == 0
+                and next_pos not in dist
+            ):
+                dist[next_pos] = d + 1
+                q.append(next_pos)
     return dist
 
 
@@ -46,19 +52,22 @@ def _get_bfs_cache(penv) -> dict:
     machine_locs = [tuple(m.location) for m in penv.machines]
     cache = {}
     for loc in machine_locs:
-        dist_map = _bfs(obstacles, loc)
-        cache[loc] = {other: dist_map[other] for other in machine_locs if other in dist_map}
+        cache[loc] = _bfs(obstacles, loc)
 
     penv._bfs_cache_obstacles = obstacles
     penv._bfs_cache = cache
     return cache
 
 
-def _bfs_distance(cache, source, destination) -> int:
+def _bfs_distance(cache, obstacles, source, destination) -> int:
     """查表获取两位置间的 BFS 最短路，不可达返回 0。"""
     if source is None or destination is None:
         return 0
-    return cache.get(tuple(source), {}).get(tuple(destination), 0)
+    source = tuple(source)
+    destination = tuple(destination)
+    if source not in cache:
+        cache[source] = _bfs(obstacles, source)
+    return cache[source].get(destination, 0)
 
 
 def collect(penv, t: int) -> dict:
@@ -73,8 +82,8 @@ def collect(penv, t: int) -> dict:
     # --- Transport Delay ---
     # shortest 使用 BFS 在网格上计算无冲突最短路（考虑障碍物），
     # 比 Manhattan 更精确，跨地图可比。
-    # actual = finish_time - assign_time 包含 AGV 空驶接货时间，
-    # 真正的运输延迟仅是 source → destination 段。
+    # 当前执行语义是 AGV 从分配位置直接驶向 destination，因此最短路基线
+    # 必须从 assigned_from 计算，不能使用尚未执行 pickup 的物料 source。
     delay_ratios = []
     delay_absolutes = []
     for agent_tasks in penv.agv_finished_tasks:
@@ -84,7 +93,13 @@ def collect(penv, t: int) -> dict:
                     and task.create_time >= 0 and task.finish_time >= 0
                     and task.assign_time >= 0):
                 actual = task.finish_time - task.assign_time
-                shortest = _bfs_distance(bfs_cache, task.source, task.destination)
+                origin = getattr(task, "assigned_from", None) or task.source
+                shortest = _bfs_distance(
+                    bfs_cache,
+                    penv.grid.obstacles,
+                    origin,
+                    task.destination,
+                )
                 if shortest > 0:
                     delay_ratios.append((actual - shortest) / shortest)
                     delay_absolutes.append(actual - shortest)

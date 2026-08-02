@@ -32,7 +32,7 @@ import numpy as np
 def bfs_shortest_path(obstacles: np.ndarray, start: Tuple[int, int], end: Tuple[int, int]) -> float:
     """
     在栅格地图上用 BFS 计算两点之间的最短路径长度。
-    obstacles[y][x] = 1 表示障碍，0 表示可通行。
+    位置和栅格均使用 (row, col)，obstacles[row][col] = 1 表示障碍。
 
     Returns:
         最短路径步数，不可达时返回 float('inf')
@@ -41,31 +41,35 @@ def bfs_shortest_path(obstacles: np.ndarray, start: Tuple[int, int], end: Tuple[
         return 0.0
 
     h, w = obstacles.shape
-    sy, sx = start[1], start[0]  # 注意: location 是 (x, y)，grid 是 [y][x]
-    ey, ex = end[1], end[0]
+    sr, sc = start
+    er, ec = end
 
     # 边界检查
-    if not (0 <= sy < h and 0 <= sx < w and 0 <= ey < h and 0 <= ex < w):
+    if not (0 <= sr < h and 0 <= sc < w and 0 <= er < h and 0 <= ec < w):
         return float('inf')
-    if obstacles[sy][sx] or obstacles[ey][ex]:
+    if obstacles[sr][sc] or obstacles[er][ec]:
         return float('inf')
 
     from collections import deque
-    queue = deque([(sx, sy, 0)])
-    visited = {(sx, sy)}
+    queue = deque([(sr, sc, 0)])
+    visited = {(sr, sc)}
     directions = [(0, 1), (0, -1), (1, 0), (-1, 0)]
 
     while queue:
-        x, y, dist = queue.popleft()
-        for dx, dy in directions:
-            nx, ny = x + dx, y + dy
-            if 0 <= nx < w and 0 <= ny < h and (nx, ny) not in visited:
-                if obstacles[ny][nx]:
+        row, col, dist = queue.popleft()
+        for d_row, d_col in directions:
+            next_row, next_col = row + d_row, col + d_col
+            if (
+                0 <= next_row < h
+                and 0 <= next_col < w
+                and (next_row, next_col) not in visited
+            ):
+                if obstacles[next_row][next_col]:
                     continue
-                if nx == ex and ny == ey:
+                if next_row == er and next_col == ec:
                     return float(dist + 1)
-                visited.add((nx, ny))
-                queue.append((nx, ny, dist + 1))
+                visited.add((next_row, next_col))
+                queue.append((next_row, next_col, dist + 1))
 
     return float('inf')
 
@@ -107,6 +111,8 @@ class TransferTimeEstimator:
         # Level 2: 历史反馈
         self._actual_times: Dict[Tuple[int, int], list] = defaultdict(list)
         self._correction_ratios: Dict[Tuple[int, int], float] = {}
+        self._feedback_update_count = 0
+        self._feedback_origin_mismatch_count = 0
 
     def _precompute_distances(self):
         """预计算所有机器对之间的 BFS 最短路径"""
@@ -161,6 +167,15 @@ class TransferTimeEstimator:
             return
         if task.source is None or task.destination is None:
             return
+        assigned_from = getattr(task, "assigned_from", None)
+        if (
+            assigned_from is not None
+            and tuple(assigned_from) != tuple(task.source)
+        ):
+            # Current one-leg execution does not measure source->destination
+            # travel unless the assigned AGV is already at the material source.
+            self._feedback_origin_mismatch_count += 1
+            return
 
         actual_time = task.finish_time - task.assign_time
         if actual_time <= 0:
@@ -173,6 +188,7 @@ class TransferTimeEstimator:
         if from_id is not None and to_id is not None and from_id != to_id:
             key = (from_id, to_id)
             self._actual_times[key].append(actual_time)
+            self._feedback_update_count += 1
             # 滑动窗口
             if len(self._actual_times[key]) > self.feedback_window:
                 self._actual_times[key] = self._actual_times[key][-self.feedback_window:]
@@ -196,6 +212,10 @@ class TransferTimeEstimator:
             "avg_base_distance": 0.0,
             "num_corrected_pairs": len(self._correction_ratios),
             "correction_ratios": dict(self._correction_ratios),
+            "feedback_update_count": self._feedback_update_count,
+            "feedback_origin_mismatch_count": (
+                self._feedback_origin_mismatch_count
+            ),
         }
         valid_dists = [v for v in self._base_distances.values() if v < float('inf') and v > 0]
         if valid_dists:

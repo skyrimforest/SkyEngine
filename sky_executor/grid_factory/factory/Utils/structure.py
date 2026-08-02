@@ -160,6 +160,10 @@ class RoutingTask(BaseModel):
     create_time: float = Field(default=-1, description="任务生成时间")
     assign_time: float = Field(default=-1, description="分配给AGV的时间")
     finish_time: float = Field(default=-1, description="AGV送达目的地的时间")
+    assigned_from: Optional[Tuple[int, int]] = Field(
+        default=None,
+        description="任务分配瞬间的 AGV (row, col)，用于路由延迟基线",
+    )
 
     # 预留给 Monitor 计算
     # wait_time = assign_time - create_time (等待分配时间)
