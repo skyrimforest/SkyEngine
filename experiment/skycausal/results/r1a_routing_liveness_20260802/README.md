@@ -8,12 +8,15 @@ the frozen maze topology, high-severity R1 branches, and four AGVs.
 
 | Solver | Seed | Clean done | Makespan | Clean fallback | Branches done | Errors |
 |---|---:|---|---:|---:|---:|---:|
+| fixed local A* | 0 | yes | 1102 | none | 10/12 | 0 |
 | liveness_guard | 0 | yes | 752 | 12 guard activations | 12/12 | 0 |
 | reservation_astar | 1 | yes | 578 | 2 PIBT activations | 12/12 | 0 |
 | reservation_astar | 2 | yes | 480 | 1 PIBT activation | 12/12 | 0 |
 | reservation_astar | 4 | yes | 573 | 2 PIBT activations | 12/12 | 0 |
 
 The local-A* guard used 383 coordinated fallback steps in its clean run.
+The two incomplete plain-local-A* branches were AGV-breakdown U2/U3; both
+stopped at 90% job completion.
 Across the reservation disturbance branches, seeds 1/2/4 used 16/12/29 PIBT
 activations respectively and all reached terminal completion.
 

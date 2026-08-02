@@ -77,7 +77,10 @@ Pogema grid 完全一致。
 
 Brandimarte mk01、maze、seed 0：
 
-- 原 local A*：1500 步后 clean reference 未完成，job completion 为 0；
+- R1A 前的 local A*：1500 步后 clean reference 未完成，job completion 为 0；
+- 只加入方向偏置和同帧状态修复后，plain local A* clean makespan 为 1102，
+  但 12 个 high-severity 分支只完成 10 个；AGV breakdown 的 U2/U3 分支均
+  在 90% job completion 停止；
 - liveness guard：752 makespan 完成 clean run；
 - 12 次 fallback activation，共接管 383 步；
 - 同一 case 的 12 个 high-severity R1 分支全部 terminal completion。

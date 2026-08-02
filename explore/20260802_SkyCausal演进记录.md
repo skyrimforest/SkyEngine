@@ -729,7 +729,9 @@ trade-off。
 
 ### 端到端证据
 
-- Brandimarte/maze seed 0：原 local A* 1500 步仍为 0% job completion；
+- Brandimarte/maze seed 0：R1A 前 local A* 1500 步仍为 0% job completion；
+- 修复随机方向和同帧状态后，plain local A* clean makespan 为 1102，但 12 个
+  high-severity 分支只完成 10 个；
 - 加 liveness guard 后 clean makespan 752，55/55 运输合法完成；
 - 同一 case 的 12 个 high-severity R1 分支全部完成；
 - 原 reservation failure seeds 1/2/4 均完成，clean makespan 分别为
