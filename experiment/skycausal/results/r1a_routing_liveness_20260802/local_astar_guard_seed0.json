@@ -1,0 +1,3681 @@
+{
+  "cases": [
+    {
+      "clean_reference": {
+        "completion_times": {
+          "0": 730.0,
+          "1": 550.0,
+          "2": 701.0,
+          "3": 616.0,
+          "4": 733.0,
+          "5": 493.0,
+          "6": 677.0,
+          "7": 504.0,
+          "8": 752.0,
+          "9": 727.0
+        },
+        "critical_path": [
+          "4:0",
+          "1:0",
+          "3:1",
+          "2:0",
+          "2:1",
+          "0:2",
+          "9:3",
+          "3:4",
+          "8:4",
+          "8:5"
+        ],
+        "done": true,
+        "event_history": [],
+        "job_completion_rate": 1.0,
+        "makespan": 752.0,
+        "on_time_delivery_rate": 0.0,
+        "recovery_audit": {
+          "actions": [],
+          "agv_reassignment_count": 0,
+          "lost_processing_steps": 0.0,
+          "machine_reassignment_count": 0,
+          "migrated_operation_count": 0,
+          "route_replan_count": 0,
+          "strategy": "U0"
+        },
+        "resource_metrics": {
+          "agv_down_steps_total": 0,
+          "agv_failure_count": 0,
+          "agv_recovery_count": 0,
+          "event_count_total": 0,
+          "machine_down_steps_total": 0,
+          "machine_failure_count": 0,
+          "machine_recovery_count": 0,
+          "obstacle_blocked_steps_total": 0,
+          "obstacle_clear_count": 0,
+          "temporary_obstacle_count": 0
+        },
+        "route_liveness": {
+          "fallback_activation_count": 12,
+          "fallback_active": false,
+          "fallback_reason": null,
+          "fallback_step_count": 383,
+          "pibt_fallback_count": 0,
+          "pibt_step_count": 0,
+          "progress_events": [
+            {
+              "agent_id": 0,
+              "stall_steps": 12,
+              "timeline": 82,
+              "type": "fallback_activated"
+            },
+            {
+              "timeline": 113,
+              "type": "fallback_released"
+            },
+            {
+              "agent_id": 2,
+              "stall_steps": 12,
+              "timeline": 137,
+              "type": "fallback_activated"
+            },
+            {
+              "timeline": 168,
+              "type": "fallback_released"
+            },
+            {
+              "agent_id": 0,
+              "stall_steps": 12,
+              "timeline": 209,
+              "type": "fallback_activated"
+            },
+            {
+              "timeline": 240,
+              "type": "fallback_released"
+            },
+            {
+              "agent_id": 3,
+              "stall_steps": 12,
+              "timeline": 260,
+              "type": "fallback_activated"
+            },
+            {
+              "timeline": 291,
+              "type": "fallback_released"
+            },
+            {
+              "agent_id": 3,
+              "stall_steps": 12,
+              "timeline": 300,
+              "type": "fallback_activated"
+            },
+            {
+              "timeline": 331,
+              "type": "fallback_released"
+            },
+            {
+              "agent_id": 0,
+              "stall_steps": 12,
+              "timeline": 341,
+              "type": "fallback_activated"
+            },
+            {
+              "timeline": 372,
+              "type": "fallback_released"
+            },
+            {
+              "agent_id": 2,
+              "stall_steps": 12,
+              "timeline": 460,
+              "type": "fallback_activated"
+            },
+            {
+              "timeline": 491,
+              "type": "fallback_released"
+            },
+            {
+              "agent_id": 2,
+              "stall_steps": 12,
+              "timeline": 530,
+              "type": "fallback_activated"
+            },
+            {
+              "timeline": 561,
+              "type": "fallback_released"
+            },
+            {
+              "agent_id": 2,
+              "stall_steps": 12,
+              "timeline": 599,
+              "type": "fallback_activated"
+            },
+            {
+              "timeline": 630,
+              "type": "fallback_released"
+            },
+            {
+              "agent_id": 2,
+              "stall_steps": 12,
+              "timeline": 641,
+              "type": "fallback_activated"
+            },
+            {
+              "timeline": 672,
+              "type": "fallback_released"
+            },
+            {
+              "agent_id": 3,
+              "stall_steps": 13,
+              "timeline": 673,
+              "type": "fallback_activated"
+            },
+            {
+              "timeline": 704,
+              "type": "fallback_released"
+            },
+            {
+              "agent_id": 2,
+              "stall_steps": 12,
+              "timeline": 717,
+              "type": "fallback_activated"
+            },
+            {
+              "timeline": 747,
+              "type": "fallback_released"
+            }
+          ],
+          "reservation_planning_failure_count": 0
+        },
+        "schedule_nervousness": {
+          "changed_operation_count": 0,
+          "machine_assignment_change_count": 0,
+          "operation_sequence_change_count": 0,
+          "schedule_revision_count": 0,
+          "schedule_revision_events": [],
+          "start_time_shift_max": 0.0,
+          "start_time_shift_total": 0.0
+        },
+        "starvation_area": 1835.0,
+        "timeline": 753,
+        "total_weighted_tardiness": 0.0,
+        "transport_delay_area": 6523.069568705648
+      },
+      "due_dates": {
+        "0": 804,
+        "1": 605,
+        "2": 772,
+        "3": 678,
+        "4": 807,
+        "5": 543,
+        "6": 745,
+        "7": 555,
+        "8": 828,
+        "9": 800
+      },
+      "experiments": [
+        {
+          "baseline_twin_hash": "35b88557d0c9252e42d52c53a0cc1636927d1160206a7c8f71871f8cff5d02bb",
+          "branch_step": 661,
+          "cascade": {
+            "affected_operations": [
+              "8:4"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "8:4",
+              "8:5"
+            ],
+            "delayed_operations": [
+              "8:4",
+              "8:5"
+            ],
+            "downstream_operations": [
+              "8:4",
+              "8:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "8:4": 30.0,
+              "8:5": 48.0
+            },
+            "makespan_loss_vs_twin": 48.0,
+            "material_lateness_by_operation": {
+              "8:4": 0.0,
+              "8:5": 48.0
+            },
+            "processing_interrupted": true,
+            "starvation_area_delta": 33.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "duration_steps": 30,
+            "machine_id": 5,
+            "reason": "r1_high",
+            "type": "machine_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "machine_breakdown",
+          "exogenous_seed": 51000,
+          "fork": {
+            "exogenous_seed": 51000,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 744.0,
+              "1": 550.0,
+              "2": 714.0,
+              "3": 616.0,
+              "4": 724.0,
+              "5": 493.0,
+              "6": 677.0,
+              "7": 504.0,
+              "8": 800.0,
+              "9": 690.0
+            },
+            "critical_path": [
+              "4:0",
+              "1:0",
+              "3:1",
+              "2:0",
+              "2:1",
+              "0:2",
+              "9:3",
+              "3:4",
+              "8:4",
+              "8:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "current_op": {
+                    "job_id": 8,
+                    "op_id": 4
+                  },
+                  "duration_steps": 30,
+                  "machine_id": 5,
+                  "reason": "r1_high"
+                },
+                "step": 661,
+                "type": "machine_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "machine_id": 5
+                },
+                "step": 691,
+                "type": "machine_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 800.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 0,
+              "strategy": "U0"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 2,
+              "machine_down_steps_total": 30,
+              "machine_failure_count": 1,
+              "machine_recovery_count": 1,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "route_liveness": {
+              "fallback_activation_count": 13,
+              "fallback_active": false,
+              "fallback_reason": null,
+              "fallback_step_count": 393,
+              "pibt_fallback_count": 0,
+              "pibt_step_count": 0,
+              "progress_events": [
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 82,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 113,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 137,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 168,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 209,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 240,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 260,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 291,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 300,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 331,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 341,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 372,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 460,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 491,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 530,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 561,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 599,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 630,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 641,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 672,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 13,
+                  "timeline": 673,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 704,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 710,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 741,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 787,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 795,
+                  "type": "fallback_released"
+                }
+              ],
+              "reservation_planning_failure_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 227.0,
+            "timeline": 801,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 1246.4803629592955
+          },
+          "outcome_hash": "8b3d06cbb9094d781a515c63b9d12779d31254fe13420cff6775a9640c69a720",
+          "severity": "high",
+          "strategy": "U0"
+        },
+        {
+          "baseline_twin_hash": "35b88557d0c9252e42d52c53a0cc1636927d1160206a7c8f71871f8cff5d02bb",
+          "branch_step": 661,
+          "cascade": {
+            "affected_operations": [
+              "8:4"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "8:4",
+              "8:5"
+            ],
+            "delayed_operations": [
+              "8:4",
+              "8:5"
+            ],
+            "downstream_operations": [
+              "8:4",
+              "8:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "8:4": 30.0,
+              "8:5": 48.0
+            },
+            "makespan_loss_vs_twin": 48.0,
+            "material_lateness_by_operation": {
+              "8:4": 0.0,
+              "8:5": 48.0
+            },
+            "processing_interrupted": true,
+            "starvation_area_delta": 33.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "duration_steps": 30,
+            "machine_id": 5,
+            "reason": "r1_high",
+            "type": "machine_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "machine_breakdown",
+          "exogenous_seed": 51000,
+          "fork": {
+            "exogenous_seed": 51000,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 744.0,
+              "1": 550.0,
+              "2": 714.0,
+              "3": 616.0,
+              "4": 724.0,
+              "5": 493.0,
+              "6": 677.0,
+              "7": 504.0,
+              "8": 800.0,
+              "9": 690.0
+            },
+            "critical_path": [
+              "4:0",
+              "1:0",
+              "3:1",
+              "2:0",
+              "2:1",
+              "0:2",
+              "9:3",
+              "3:4",
+              "8:4",
+              "8:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "current_op": {
+                    "job_id": 8,
+                    "op_id": 4
+                  },
+                  "duration_steps": 30,
+                  "machine_id": 5,
+                  "reason": "r1_high"
+                },
+                "step": 661,
+                "type": "machine_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "machine_id": 5
+                },
+                "step": 691,
+                "type": "machine_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 800.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                }
+              ],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U1"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 2,
+              "machine_down_steps_total": 30,
+              "machine_failure_count": 1,
+              "machine_recovery_count": 1,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "route_liveness": {
+              "fallback_activation_count": 13,
+              "fallback_active": false,
+              "fallback_reason": null,
+              "fallback_step_count": 393,
+              "pibt_fallback_count": 0,
+              "pibt_step_count": 0,
+              "progress_events": [
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 82,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 113,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 137,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 168,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 209,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 240,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 260,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 291,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 300,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 331,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 341,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 372,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 460,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 491,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 530,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 561,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 599,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 630,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 641,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 672,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 13,
+                  "timeline": 673,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 704,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 710,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 741,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 787,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 795,
+                  "type": "fallback_released"
+                }
+              ],
+              "reservation_planning_failure_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 227.0,
+            "timeline": 801,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 1246.4803629592955
+          },
+          "outcome_hash": "752e608fc4fb097c0f8f3f9c4ce2b69522dba9fcf2b91a854ea4e909c839a7e0",
+          "severity": "high",
+          "strategy": "U1"
+        },
+        {
+          "baseline_twin_hash": "35b88557d0c9252e42d52c53a0cc1636927d1160206a7c8f71871f8cff5d02bb",
+          "branch_step": 661,
+          "cascade": {
+            "affected_operations": [
+              "8:4"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "8:4",
+              "8:5"
+            ],
+            "delayed_operations": [
+              "8:4",
+              "8:5"
+            ],
+            "downstream_operations": [
+              "8:4",
+              "8:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "8:4": 30.0,
+              "8:5": 48.0
+            },
+            "makespan_loss_vs_twin": 48.0,
+            "material_lateness_by_operation": {
+              "8:4": 0.0,
+              "8:5": 48.0
+            },
+            "processing_interrupted": true,
+            "starvation_area_delta": 33.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "duration_steps": 30,
+            "machine_id": 5,
+            "reason": "r1_high",
+            "type": "machine_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "machine_breakdown",
+          "exogenous_seed": 51000,
+          "fork": {
+            "exogenous_seed": 51000,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 744.0,
+              "1": 550.0,
+              "2": 714.0,
+              "3": 616.0,
+              "4": 724.0,
+              "5": 493.0,
+              "6": 677.0,
+              "7": 504.0,
+              "8": 800.0,
+              "9": 690.0
+            },
+            "critical_path": [
+              "4:0",
+              "1:0",
+              "3:1",
+              "2:0",
+              "2:1",
+              "0:2",
+              "9:3",
+              "3:4",
+              "8:4",
+              "8:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "current_op": {
+                    "job_id": 8,
+                    "op_id": 4
+                  },
+                  "duration_steps": 30,
+                  "machine_id": 5,
+                  "reason": "r1_high"
+                },
+                "step": 661,
+                "type": "machine_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "machine_id": 5
+                },
+                "step": 691,
+                "type": "machine_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 800.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                }
+              ],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U2"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 2,
+              "machine_down_steps_total": 30,
+              "machine_failure_count": 1,
+              "machine_recovery_count": 1,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "route_liveness": {
+              "fallback_activation_count": 13,
+              "fallback_active": false,
+              "fallback_reason": null,
+              "fallback_step_count": 393,
+              "pibt_fallback_count": 0,
+              "pibt_step_count": 0,
+              "progress_events": [
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 82,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 113,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 137,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 168,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 209,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 240,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 260,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 291,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 300,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 331,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 341,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 372,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 460,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 491,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 530,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 561,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 599,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 630,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 641,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 672,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 13,
+                  "timeline": 673,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 704,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 710,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 741,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 787,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 795,
+                  "type": "fallback_released"
+                }
+              ],
+              "reservation_planning_failure_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 227.0,
+            "timeline": 801,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 1246.4803629592955
+          },
+          "outcome_hash": "edd6c55a0fe2b9a12d2888af782417aba842e16642d6ebb924c1f1c73fd75eb7",
+          "severity": "high",
+          "strategy": "U2"
+        },
+        {
+          "baseline_twin_hash": "35b88557d0c9252e42d52c53a0cc1636927d1160206a7c8f71871f8cff5d02bb",
+          "branch_step": 661,
+          "cascade": {
+            "affected_operations": [
+              "8:4"
+            ],
+            "auditable_cascade": false,
+            "critical_delayed_operations": [],
+            "delayed_operations": [
+              "8:4"
+            ],
+            "downstream_operations": [
+              "8:4",
+              "8:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "8:4": 49.0,
+              "8:5": 0.0
+            },
+            "makespan_loss_vs_twin": -1.0,
+            "material_lateness_by_operation": {
+              "8:4": 51.0,
+              "8:5": 0.0
+            },
+            "processing_interrupted": true,
+            "starvation_area_delta": 0.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "duration_steps": 30,
+            "machine_id": 5,
+            "reason": "r1_high",
+            "type": "machine_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "machine_breakdown",
+          "exogenous_seed": 51000,
+          "fork": {
+            "exogenous_seed": 51000,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 751.0,
+              "1": 550.0,
+              "2": 701.0,
+              "3": 616.0,
+              "4": 738.0,
+              "5": 493.0,
+              "6": 677.0,
+              "7": 504.0,
+              "8": 742.0,
+              "9": 738.0
+            },
+            "critical_path": [
+              "4:0",
+              "1:0",
+              "3:1",
+              "2:0",
+              "2:1",
+              "0:2",
+              "9:3",
+              "9:4",
+              "9:5",
+              "0:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "current_op": {
+                    "job_id": 8,
+                    "op_id": 4
+                  },
+                  "duration_steps": 30,
+                  "machine_id": 5,
+                  "reason": "r1_high"
+                },
+                "step": 661,
+                "type": "machine_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "machine_id": 5
+                },
+                "step": 691,
+                "type": "machine_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 751.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                },
+                {
+                  "from_machine": 5,
+                  "lost_processing_steps": 1.0,
+                  "operation": [
+                    8,
+                    4
+                  ],
+                  "to_machine": 2,
+                  "type": "operation_restart_migration"
+                }
+              ],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 1.0,
+              "machine_reassignment_count": 1,
+              "migrated_operation_count": 1,
+              "route_replan_count": 1,
+              "strategy": "U3"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 2,
+              "machine_down_steps_total": 30,
+              "machine_failure_count": 1,
+              "machine_recovery_count": 1,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "route_liveness": {
+              "fallback_activation_count": 12,
+              "fallback_active": false,
+              "fallback_reason": null,
+              "fallback_step_count": 384,
+              "pibt_fallback_count": 0,
+              "pibt_step_count": 0,
+              "progress_events": [
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 82,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 113,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 137,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 168,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 209,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 240,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 260,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 291,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 300,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 331,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 341,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 372,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 460,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 491,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 530,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 561,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 599,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 630,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 641,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 672,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 13,
+                  "timeline": 673,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 704,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 717,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 748,
+                  "type": "fallback_released"
+                }
+              ],
+              "reservation_planning_failure_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 2,
+              "machine_assignment_change_count": 1,
+              "operation_sequence_change_count": 2,
+              "schedule_revision_count": 1,
+              "schedule_revision_events": [
+                {
+                  "changed_operation_count": 2,
+                  "machine_assignment_change_count": 1,
+                  "operation_sequence_change_count": 2,
+                  "start_time_shift_max": 642.0,
+                  "start_time_shift_total": 642.0,
+                  "timeline": 661
+                }
+              ],
+              "start_time_shift_max": 642.0,
+              "start_time_shift_total": 642.0
+            },
+            "starvation_area": 161.0,
+            "timeline": 752,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 802.5740310473982
+          },
+          "outcome_hash": "d6325681b833fc6e80c4330aefea32d7c296bf505008d5a1d7b9425f4c74d51e",
+          "severity": "high",
+          "strategy": "U3"
+        },
+        {
+          "baseline_twin_hash": "e07ac1fc0bbd2d56fda28c0718533ffc5217d964a8d8cdb24388a3962f32e296",
+          "branch_step": 746,
+          "cascade": {
+            "affected_operations": [
+              "8:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "8:5"
+            ],
+            "delayed_operations": [
+              "8:5"
+            ],
+            "downstream_operations": [
+              "8:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "8:5": 30.0
+            },
+            "makespan_loss_vs_twin": 30.0,
+            "material_lateness_by_operation": {
+              "8:5": 30.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 30.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 1,
+            "duration_steps": 30,
+            "reason": "r1_high",
+            "type": "agv_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "agv_breakdown",
+          "exogenous_seed": 51001,
+          "fork": {
+            "exogenous_seed": 51001,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 730.0,
+              "1": 550.0,
+              "2": 701.0,
+              "3": 616.0,
+              "4": 733.0,
+              "5": 493.0,
+              "6": 677.0,
+              "7": 504.0,
+              "8": 782.0,
+              "9": 727.0
+            },
+            "critical_path": [
+              "4:0",
+              "1:0",
+              "3:1",
+              "2:0",
+              "2:1",
+              "0:2",
+              "9:3",
+              "3:4",
+              "8:4",
+              "8:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "agv_id": 1,
+                  "current_task_id": 49,
+                  "duration_steps": 30,
+                  "position": [
+                    11,
+                    23
+                  ],
+                  "reason": "r1_high"
+                },
+                "step": 746,
+                "type": "agv_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "agv_id": 1
+                },
+                "step": 776,
+                "type": "agv_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 782.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 0,
+              "strategy": "U0"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 30,
+              "agv_failure_count": 1,
+              "agv_recovery_count": 1,
+              "event_count_total": 2,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "route_liveness": {
+              "fallback_activation_count": 12,
+              "fallback_active": false,
+              "fallback_reason": null,
+              "fallback_step_count": 382,
+              "pibt_fallback_count": 0,
+              "pibt_step_count": 0,
+              "progress_events": [
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 82,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 113,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 137,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 168,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 209,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 240,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 260,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 291,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 300,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 331,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 341,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 372,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 460,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 491,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 530,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 561,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 599,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 630,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 641,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 672,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 13,
+                  "timeline": 673,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 704,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 717,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 746,
+                  "type": "fallback_released"
+                }
+              ],
+              "reservation_planning_failure_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 30.0,
+            "timeline": 783,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 328.4542815674892
+          },
+          "outcome_hash": "f29372b808c84cd6154baa8320336c2e5036a720c4d4560808feab56da614018",
+          "severity": "high",
+          "strategy": "U0"
+        },
+        {
+          "baseline_twin_hash": "e07ac1fc0bbd2d56fda28c0718533ffc5217d964a8d8cdb24388a3962f32e296",
+          "branch_step": 746,
+          "cascade": {
+            "affected_operations": [
+              "8:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "8:5"
+            ],
+            "delayed_operations": [
+              "8:5"
+            ],
+            "downstream_operations": [
+              "8:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "8:5": 30.0
+            },
+            "makespan_loss_vs_twin": 30.0,
+            "material_lateness_by_operation": {
+              "8:5": 30.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 30.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 1,
+            "duration_steps": 30,
+            "reason": "r1_high",
+            "type": "agv_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "agv_breakdown",
+          "exogenous_seed": 51001,
+          "fork": {
+            "exogenous_seed": 51001,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 730.0,
+              "1": 550.0,
+              "2": 701.0,
+              "3": 616.0,
+              "4": 733.0,
+              "5": 493.0,
+              "6": 677.0,
+              "7": 504.0,
+              "8": 782.0,
+              "9": 727.0
+            },
+            "critical_path": [
+              "4:0",
+              "1:0",
+              "3:1",
+              "2:0",
+              "2:1",
+              "0:2",
+              "9:3",
+              "3:4",
+              "8:4",
+              "8:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "agv_id": 1,
+                  "current_task_id": 49,
+                  "duration_steps": 30,
+                  "position": [
+                    11,
+                    23
+                  ],
+                  "reason": "r1_high"
+                },
+                "step": 746,
+                "type": "agv_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "agv_id": 1
+                },
+                "step": 776,
+                "type": "agv_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 782.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                }
+              ],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U1"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 30,
+              "agv_failure_count": 1,
+              "agv_recovery_count": 1,
+              "event_count_total": 2,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "route_liveness": {
+              "fallback_activation_count": 12,
+              "fallback_active": false,
+              "fallback_reason": null,
+              "fallback_step_count": 382,
+              "pibt_fallback_count": 0,
+              "pibt_step_count": 0,
+              "progress_events": [
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 82,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 113,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 137,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 168,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 209,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 240,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 260,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 291,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 300,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 331,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 341,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 372,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 460,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 491,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 530,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 561,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 599,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 630,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 641,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 672,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 13,
+                  "timeline": 673,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 704,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 717,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 746,
+                  "type": "fallback_released"
+                }
+              ],
+              "reservation_planning_failure_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 30.0,
+            "timeline": 783,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 328.4542815674892
+          },
+          "outcome_hash": "d94bca7b28b2ea5c8509f6ec2758b5b81f260ea904b057811c2f3fb86c5c07bd",
+          "severity": "high",
+          "strategy": "U1"
+        },
+        {
+          "baseline_twin_hash": "e07ac1fc0bbd2d56fda28c0718533ffc5217d964a8d8cdb24388a3962f32e296",
+          "branch_step": 746,
+          "cascade": {
+            "affected_operations": [
+              "8:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "8:5"
+            ],
+            "delayed_operations": [
+              "8:5"
+            ],
+            "downstream_operations": [
+              "8:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "8:5": 31.0
+            },
+            "makespan_loss_vs_twin": 31.0,
+            "material_lateness_by_operation": {
+              "8:5": 31.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 31.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 1,
+            "duration_steps": 30,
+            "reason": "r1_high",
+            "type": "agv_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "agv_breakdown",
+          "exogenous_seed": 51001,
+          "fork": {
+            "exogenous_seed": 51001,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 730.0,
+              "1": 550.0,
+              "2": 701.0,
+              "3": 616.0,
+              "4": 733.0,
+              "5": 493.0,
+              "6": 677.0,
+              "7": 504.0,
+              "8": 783.0,
+              "9": 727.0
+            },
+            "critical_path": [
+              "4:0",
+              "1:0",
+              "3:1",
+              "2:0",
+              "2:1",
+              "0:2",
+              "9:3",
+              "3:4",
+              "8:4",
+              "8:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "agv_id": 1,
+                  "current_task_id": 49,
+                  "duration_steps": 30,
+                  "position": [
+                    11,
+                    23
+                  ],
+                  "reason": "r1_high"
+                },
+                "step": 746,
+                "type": "agv_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "agv_id": 1
+                },
+                "step": 776,
+                "type": "agv_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 783.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                },
+                {
+                  "agv_id": 1,
+                  "handoff_cell": [
+                    11,
+                    23
+                  ],
+                  "task": [
+                    8,
+                    5
+                  ],
+                  "type": "agv_material_handoff",
+                  "was_loaded": true
+                }
+              ],
+              "agv_reassignment_count": 1,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U2"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 30,
+              "agv_failure_count": 1,
+              "agv_recovery_count": 1,
+              "event_count_total": 2,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "route_liveness": {
+              "fallback_activation_count": 13,
+              "fallback_active": false,
+              "fallback_reason": null,
+              "fallback_step_count": 402,
+              "pibt_fallback_count": 0,
+              "pibt_step_count": 0,
+              "progress_events": [
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 82,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 113,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 137,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 168,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 209,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 240,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 260,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 291,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 300,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 331,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 341,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 372,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 460,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 491,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 530,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 561,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 599,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 630,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 641,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 672,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 13,
+                  "timeline": 673,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 704,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 717,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 746,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 759,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 778,
+                  "type": "fallback_released"
+                }
+              ],
+              "reservation_planning_failure_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 31.0,
+            "timeline": 784,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 333.23076923076934
+          },
+          "outcome_hash": "968b8d50d05ae0f412e8f363d05f50efcb1b12a976733867450fde7810c33934",
+          "severity": "high",
+          "strategy": "U2"
+        },
+        {
+          "baseline_twin_hash": "e07ac1fc0bbd2d56fda28c0718533ffc5217d964a8d8cdb24388a3962f32e296",
+          "branch_step": 746,
+          "cascade": {
+            "affected_operations": [
+              "8:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "8:5"
+            ],
+            "delayed_operations": [
+              "8:5"
+            ],
+            "downstream_operations": [
+              "8:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "8:5": 31.0
+            },
+            "makespan_loss_vs_twin": 31.0,
+            "material_lateness_by_operation": {
+              "8:5": 31.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 31.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 1,
+            "duration_steps": 30,
+            "reason": "r1_high",
+            "type": "agv_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "agv_breakdown",
+          "exogenous_seed": 51001,
+          "fork": {
+            "exogenous_seed": 51001,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 730.0,
+              "1": 550.0,
+              "2": 701.0,
+              "3": 616.0,
+              "4": 733.0,
+              "5": 493.0,
+              "6": 677.0,
+              "7": 504.0,
+              "8": 783.0,
+              "9": 727.0
+            },
+            "critical_path": [
+              "4:0",
+              "1:0",
+              "3:1",
+              "2:0",
+              "2:1",
+              "0:2",
+              "9:3",
+              "3:4",
+              "8:4",
+              "8:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "agv_id": 1,
+                  "current_task_id": 49,
+                  "duration_steps": 30,
+                  "position": [
+                    11,
+                    23
+                  ],
+                  "reason": "r1_high"
+                },
+                "step": 746,
+                "type": "agv_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "agv_id": 1
+                },
+                "step": 776,
+                "type": "agv_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 783.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                },
+                {
+                  "agv_id": 1,
+                  "handoff_cell": [
+                    11,
+                    23
+                  ],
+                  "task": [
+                    8,
+                    5
+                  ],
+                  "type": "agv_material_handoff",
+                  "was_loaded": true
+                }
+              ],
+              "agv_reassignment_count": 1,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U3"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 30,
+              "agv_failure_count": 1,
+              "agv_recovery_count": 1,
+              "event_count_total": 2,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "route_liveness": {
+              "fallback_activation_count": 13,
+              "fallback_active": false,
+              "fallback_reason": null,
+              "fallback_step_count": 402,
+              "pibt_fallback_count": 0,
+              "pibt_step_count": 0,
+              "progress_events": [
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 82,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 113,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 137,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 168,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 209,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 240,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 260,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 291,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 300,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 331,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 341,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 372,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 460,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 491,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 530,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 561,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 599,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 630,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 641,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 672,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 13,
+                  "timeline": 673,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 704,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 717,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 746,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 759,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 778,
+                  "type": "fallback_released"
+                }
+              ],
+              "reservation_planning_failure_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 31.0,
+            "timeline": 784,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 333.23076923076934
+          },
+          "outcome_hash": "e03079deb71a01355dc24c73d22b42793747df099c6327768d608b0d301050a9",
+          "severity": "high",
+          "strategy": "U3"
+        },
+        {
+          "baseline_twin_hash": "35b4123315201a82beb154daf0dd04c3206ebd25ea415d8f652d05b2a9fb9b10",
+          "branch_step": 744,
+          "cascade": {
+            "affected_operations": [
+              "8:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "8:5"
+            ],
+            "delayed_operations": [
+              "8:5"
+            ],
+            "downstream_operations": [
+              "8:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "8:5": 17.0
+            },
+            "makespan_loss_vs_twin": 17.0,
+            "material_lateness_by_operation": {
+              "8:5": 17.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 17.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 1,
+            "cell": [
+              11,
+              24
+            ],
+            "duration_steps": 24,
+            "reason": "r1_high",
+            "type": "temporary_obstacle"
+          },
+          "event_applied": true,
+          "event_type": "temporary_obstacle",
+          "exogenous_seed": 51002,
+          "fork": {
+            "exogenous_seed": 51002,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 730.0,
+              "1": 550.0,
+              "2": 701.0,
+              "3": 616.0,
+              "4": 733.0,
+              "5": 493.0,
+              "6": 677.0,
+              "7": 504.0,
+              "8": 769.0,
+              "9": 727.0
+            },
+            "critical_path": [
+              "4:0",
+              "1:0",
+              "3:1",
+              "2:0",
+              "2:1",
+              "0:2",
+              "9:3",
+              "3:4",
+              "8:4",
+              "8:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "cell": [
+                    11,
+                    24
+                  ],
+                  "duration_steps": 24
+                },
+                "step": 744,
+                "type": "temporary_obstacle"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "cell": [
+                    11,
+                    24
+                  ]
+                },
+                "step": 768,
+                "type": "obstacle_clear"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 769.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 0,
+              "strategy": "U0"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 2,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 24,
+              "obstacle_clear_count": 1,
+              "temporary_obstacle_count": 1
+            },
+            "route_liveness": {
+              "fallback_activation_count": 13,
+              "fallback_active": false,
+              "fallback_reason": null,
+              "fallback_step_count": 400,
+              "pibt_fallback_count": 0,
+              "pibt_step_count": 0,
+              "progress_events": [
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 82,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 113,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 137,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 168,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 209,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 240,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 260,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 291,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 300,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 331,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 341,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 372,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 460,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 491,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 530,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 561,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 599,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 630,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 641,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 672,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 13,
+                  "timeline": 673,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 704,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 717,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 748,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 1,
+                  "stall_steps": 13,
+                  "timeline": 749,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 764,
+                  "type": "fallback_released"
+                }
+              ],
+              "reservation_planning_failure_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 19.0,
+            "timeline": 770,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 230.27576197387526
+          },
+          "outcome_hash": "13eb6238838787deafa32de064524f4662cd37797d75c343e9a796ecfb42680d",
+          "severity": "high",
+          "strategy": "U0"
+        },
+        {
+          "baseline_twin_hash": "35b4123315201a82beb154daf0dd04c3206ebd25ea415d8f652d05b2a9fb9b10",
+          "branch_step": 744,
+          "cascade": {
+            "affected_operations": [
+              "8:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "8:5"
+            ],
+            "delayed_operations": [
+              "8:5"
+            ],
+            "downstream_operations": [
+              "8:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "8:5": 16.0
+            },
+            "makespan_loss_vs_twin": 16.0,
+            "material_lateness_by_operation": {
+              "8:5": 16.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 16.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 1,
+            "cell": [
+              11,
+              24
+            ],
+            "duration_steps": 24,
+            "reason": "r1_high",
+            "type": "temporary_obstacle"
+          },
+          "event_applied": true,
+          "event_type": "temporary_obstacle",
+          "exogenous_seed": 51002,
+          "fork": {
+            "exogenous_seed": 51002,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 730.0,
+              "1": 550.0,
+              "2": 701.0,
+              "3": 616.0,
+              "4": 733.0,
+              "5": 493.0,
+              "6": 677.0,
+              "7": 504.0,
+              "8": 768.0,
+              "9": 727.0
+            },
+            "critical_path": [
+              "4:0",
+              "1:0",
+              "3:1",
+              "2:0",
+              "2:1",
+              "0:2",
+              "9:3",
+              "3:4",
+              "8:4",
+              "8:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "cell": [
+                    11,
+                    24
+                  ],
+                  "duration_steps": 24
+                },
+                "step": 744,
+                "type": "temporary_obstacle"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "cell": [
+                    11,
+                    24
+                  ]
+                },
+                "step": 768,
+                "type": "obstacle_clear"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 768.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                }
+              ],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U1"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 2,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 24,
+              "obstacle_clear_count": 1,
+              "temporary_obstacle_count": 1
+            },
+            "route_liveness": {
+              "fallback_activation_count": 13,
+              "fallback_active": false,
+              "fallback_reason": null,
+              "fallback_step_count": 399,
+              "pibt_fallback_count": 0,
+              "pibt_step_count": 0,
+              "progress_events": [
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 82,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 113,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 137,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 168,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 209,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 240,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 260,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 291,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 300,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 331,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 341,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 372,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 460,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 491,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 530,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 561,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 599,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 630,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 641,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 672,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 13,
+                  "timeline": 673,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 704,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 717,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 748,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 1,
+                  "stall_steps": 13,
+                  "timeline": 749,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 763,
+                  "type": "fallback_released"
+                }
+              ],
+              "reservation_planning_failure_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 18.0,
+            "timeline": 769,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 221.37445573294633
+          },
+          "outcome_hash": "55f88087aa2be0dc02a9d8e023cb95e664daf7c9e3cfdc199e55f6e8e9c355af",
+          "severity": "high",
+          "strategy": "U1"
+        },
+        {
+          "baseline_twin_hash": "35b4123315201a82beb154daf0dd04c3206ebd25ea415d8f652d05b2a9fb9b10",
+          "branch_step": 744,
+          "cascade": {
+            "affected_operations": [
+              "8:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "8:5"
+            ],
+            "delayed_operations": [
+              "8:5"
+            ],
+            "downstream_operations": [
+              "8:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "8:5": 16.0
+            },
+            "makespan_loss_vs_twin": 16.0,
+            "material_lateness_by_operation": {
+              "8:5": 16.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 16.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 1,
+            "cell": [
+              11,
+              24
+            ],
+            "duration_steps": 24,
+            "reason": "r1_high",
+            "type": "temporary_obstacle"
+          },
+          "event_applied": true,
+          "event_type": "temporary_obstacle",
+          "exogenous_seed": 51002,
+          "fork": {
+            "exogenous_seed": 51002,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 730.0,
+              "1": 550.0,
+              "2": 701.0,
+              "3": 616.0,
+              "4": 733.0,
+              "5": 493.0,
+              "6": 677.0,
+              "7": 504.0,
+              "8": 768.0,
+              "9": 727.0
+            },
+            "critical_path": [
+              "4:0",
+              "1:0",
+              "3:1",
+              "2:0",
+              "2:1",
+              "0:2",
+              "9:3",
+              "3:4",
+              "8:4",
+              "8:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "cell": [
+                    11,
+                    24
+                  ],
+                  "duration_steps": 24
+                },
+                "step": 744,
+                "type": "temporary_obstacle"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "cell": [
+                    11,
+                    24
+                  ]
+                },
+                "step": 768,
+                "type": "obstacle_clear"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 768.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                }
+              ],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U2"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 2,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 24,
+              "obstacle_clear_count": 1,
+              "temporary_obstacle_count": 1
+            },
+            "route_liveness": {
+              "fallback_activation_count": 13,
+              "fallback_active": false,
+              "fallback_reason": null,
+              "fallback_step_count": 399,
+              "pibt_fallback_count": 0,
+              "pibt_step_count": 0,
+              "progress_events": [
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 82,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 113,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 137,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 168,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 209,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 240,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 260,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 291,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 300,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 331,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 341,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 372,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 460,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 491,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 530,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 561,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 599,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 630,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 641,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 672,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 13,
+                  "timeline": 673,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 704,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 717,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 748,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 1,
+                  "stall_steps": 13,
+                  "timeline": 749,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 763,
+                  "type": "fallback_released"
+                }
+              ],
+              "reservation_planning_failure_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 18.0,
+            "timeline": 769,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 221.37445573294633
+          },
+          "outcome_hash": "4b6b0e4ea1541519d0bc829c111e63077ba20fa870a89f931ff141c245f0991c",
+          "severity": "high",
+          "strategy": "U2"
+        },
+        {
+          "baseline_twin_hash": "35b4123315201a82beb154daf0dd04c3206ebd25ea415d8f652d05b2a9fb9b10",
+          "branch_step": 744,
+          "cascade": {
+            "affected_operations": [
+              "8:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "8:5"
+            ],
+            "delayed_operations": [
+              "8:5"
+            ],
+            "downstream_operations": [
+              "8:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "8:5": 16.0
+            },
+            "makespan_loss_vs_twin": 16.0,
+            "material_lateness_by_operation": {
+              "8:5": 16.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 16.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 1,
+            "cell": [
+              11,
+              24
+            ],
+            "duration_steps": 24,
+            "reason": "r1_high",
+            "type": "temporary_obstacle"
+          },
+          "event_applied": true,
+          "event_type": "temporary_obstacle",
+          "exogenous_seed": 51002,
+          "fork": {
+            "exogenous_seed": 51002,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 730.0,
+              "1": 550.0,
+              "2": 701.0,
+              "3": 616.0,
+              "4": 733.0,
+              "5": 493.0,
+              "6": 677.0,
+              "7": 504.0,
+              "8": 768.0,
+              "9": 727.0
+            },
+            "critical_path": [
+              "4:0",
+              "1:0",
+              "3:1",
+              "2:0",
+              "2:1",
+              "0:2",
+              "9:3",
+              "3:4",
+              "8:4",
+              "8:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "cell": [
+                    11,
+                    24
+                  ],
+                  "duration_steps": 24
+                },
+                "step": 744,
+                "type": "temporary_obstacle"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "cell": [
+                    11,
+                    24
+                  ]
+                },
+                "step": 768,
+                "type": "obstacle_clear"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 768.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                }
+              ],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U3"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 2,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 24,
+              "obstacle_clear_count": 1,
+              "temporary_obstacle_count": 1
+            },
+            "route_liveness": {
+              "fallback_activation_count": 13,
+              "fallback_active": false,
+              "fallback_reason": null,
+              "fallback_step_count": 399,
+              "pibt_fallback_count": 0,
+              "pibt_step_count": 0,
+              "progress_events": [
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 82,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 113,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 137,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 168,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 209,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 240,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 260,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 291,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 12,
+                  "timeline": 300,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 331,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 0,
+                  "stall_steps": 12,
+                  "timeline": 341,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 372,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 460,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 491,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 530,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 561,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 599,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 630,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 641,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 672,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 3,
+                  "stall_steps": 13,
+                  "timeline": 673,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 704,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 2,
+                  "stall_steps": 12,
+                  "timeline": 717,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 748,
+                  "type": "fallback_released"
+                },
+                {
+                  "agent_id": 1,
+                  "stall_steps": 13,
+                  "timeline": 749,
+                  "type": "fallback_activated"
+                },
+                {
+                  "timeline": 763,
+                  "type": "fallback_released"
+                }
+              ],
+              "reservation_planning_failure_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 18.0,
+            "timeline": 769,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 221.37445573294633
+          },
+          "outcome_hash": "139ef54e1b881cdeb96797c46a189a8bf8693a51bc548cbefa4125f0d51b86b3",
+          "severity": "high",
+          "strategy": "U3"
+        }
+      ],
+      "family": "brandimarte",
+      "fjsp_path": "/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine-FJSP/data/fjsp-instances-main/brandimarte/mk01.json",
+      "mapf_spec": "medium-mazes-seed-0000@/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/dataset/mapf/medium_maps.yaml",
+      "route_solver": "liveness_guard",
+      "seed": 0,
+      "target_discovery": {
+        "missing_event_types": [],
+        "targets": {
+          "agv_breakdown": {
+            "affected_operations": [
+              [
+                8,
+                5
+              ]
+            ],
+            "agv_id": 1,
+            "branch_step": 746,
+            "loaded_at_branch": true,
+            "task_id": 49,
+            "type": "agv_breakdown"
+          },
+          "machine_breakdown": {
+            "affected_operations": [
+              [
+                8,
+                4
+              ]
+            ],
+            "branch_step": 661,
+            "machine_id": 5,
+            "type": "machine_breakdown"
+          },
+          "temporary_obstacle": {
+            "affected_operations": [
+              [
+                8,
+                5
+              ]
+            ],
+            "agv_id": 1,
+            "branch_step": 744,
+            "cell": [
+              11,
+              24
+            ],
+            "task_id": 49,
+            "type": "temporary_obstacle"
+          }
+        }
+      },
+      "topology": "maze"
+    }
+  ],
+  "config": {
+    "due_factor": 1.1,
+    "exogenous_seed_base": 51000,
+    "fjsp": {
+      "brandimarte": "/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine-FJSP/data/fjsp-instances-main/brandimarte/mk01.json"
+    },
+    "mapf_time_limit_ms": 200,
+    "maps": {
+      "maze": "medium-mazes-seed-0000@/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/dataset/mapf/medium_maps.yaml"
+    },
+    "max_steps": 1500,
+    "num_agv": 4,
+    "route_solver": "liveness_guard",
+    "seeds": [
+      0
+    ],
+    "service_url": "http://localhost:18107",
+    "severities": [
+      "high"
+    ]
+  },
+  "errors": [],
+  "schema_version": "skycausal.r1-cascade.v1"
+}

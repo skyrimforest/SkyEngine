@@ -730,7 +730,7 @@ trade-off。
 ### 端到端证据
 
 - Brandimarte/maze seed 0：原 local A* 1500 步仍为 0% job completion；
-- 加 liveness guard 后 clean makespan 834，55/55 运输合法完成；
+- 加 liveness guard 后 clean makespan 752，55/55 运输合法完成；
 - 同一 case 的 12 个 high-severity R1 分支全部完成；
 - 原 reservation failure seeds 1/2/4 均完成，clean makespan 分别为
   578/480/573；

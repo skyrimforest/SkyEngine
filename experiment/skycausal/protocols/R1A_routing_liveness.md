@@ -2,6 +2,8 @@
 
 状态：`INFRASTRUCTURE_ACCEPTED__R1_STILL_NOT_PASSED`
 
+执行提交：`b4ed45d10efb1512af2e3124fe809e60a7897b1c`
+
 ## 1. 执行边界
 
 R1 主 screening 不同时拉起 FJSP 和 MAPF 镜像：
@@ -76,8 +78,8 @@ Pogema grid 完全一致。
 Brandimarte mk01、maze、seed 0：
 
 - 原 local A*：1500 步后 clean reference 未完成，job completion 为 0；
-- liveness guard：834 makespan 完成 clean run；
-- 13 次 fallback activation，共接管 416 步；
+- liveness guard：752 makespan 完成 clean run；
+- 12 次 fallback activation，共接管 383 步；
 - 同一 case 的 12 个 high-severity R1 分支全部 terminal completion。
 
 ### 原 reservation failure seeds
