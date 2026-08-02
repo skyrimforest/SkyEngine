@@ -137,6 +137,7 @@ def build_run_manifest(
         },
         "images": {
             "skyengine": os.getenv("SKYENGINE_IMAGE_DIGEST"),
+            "fjsp": os.getenv("FJSP_IMAGE_DIGEST"),
             "mapf": os.getenv("MAPF_IMAGE_DIGEST"),
         },
         "metric_schema": METRIC_SCHEMA,

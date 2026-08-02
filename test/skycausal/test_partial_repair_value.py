@@ -77,6 +77,13 @@ def _cases(level3_makespan: float) -> list[dict]:
                         "topology": topology,
                         "seed": seed,
                         "target_found": True,
+                        "target": {
+                            "machine_id": 0,
+                            "current_operation_on_critical_path": True,
+                        },
+                        "no_event_twin": {
+                            "capped_makespan": 95.0,
+                        },
                         "experiments": experiments,
                     }
                 )

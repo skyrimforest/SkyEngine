@@ -710,6 +710,7 @@ def main() -> None:
         "--fjsp-service-url",
         default="http://localhost:18120",
     )
+    parser.add_argument("--fjsp-image-digest")
     parser.add_argument("--fail-fast", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -721,6 +722,8 @@ def main() -> None:
     ]
     args.fjsp_cases = _parse_named(args.fjsp, "--fjsp")
     args.map_cases = _parse_named(args.map, "--map")
+    if args.fjsp_image_digest:
+        os.environ["FJSP_IMAGE_DIGEST"] = args.fjsp_image_digest
 
     health_before = requests.get(
         f"{args.fjsp_service_url.rstrip('/')}/health",
@@ -741,6 +744,7 @@ def main() -> None:
             "assigner": "nearest",
             "fjsp_solver": "online_fjsp_cp_sat",
             "fjsp_service_url": args.fjsp_service_url,
+            "fjsp_image_digest": args.fjsp_image_digest,
             "cp_time_limit": args.cp_time_limit,
             "cp_num_workers": 1,
         },

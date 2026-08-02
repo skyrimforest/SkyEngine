@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import random
 from collections import defaultdict
 from pathlib import Path
@@ -26,6 +27,23 @@ def _percentile(values: list[float], quantile: float) -> float:
         max(0, int(round(quantile * (len(ordered) - 1)))),
     )
     return float(ordered[index])
+
+
+def _pearson(rows: list[dict], x_key: str, y_key: str) -> float:
+    if len(rows) < 2:
+        return 0.0
+    xs = [float(row[x_key]) for row in rows]
+    ys = [float(row[y_key]) for row in rows]
+    mean_x = _mean(xs)
+    mean_y = _mean(ys)
+    numerator = sum(
+        (x - mean_x) * (y - mean_y) for x, y in zip(xs, ys)
+    )
+    denominator = math.sqrt(
+        sum((x - mean_x) ** 2 for x in xs)
+        * sum((y - mean_y) ** 2 for y in ys)
+    )
+    return numerator / denominator if denominator > 0 else 0.0
 
 
 def _cluster_bootstrap(
@@ -199,8 +217,26 @@ def analyze(
     ]
 
     indexed = {}
+    case_context = {}
     duplicate_keys = []
     for case in eligible_cases:
+        case_key = (
+            case["family"],
+            case["topology"],
+            int(case["seed"]),
+        )
+        case_context[case_key] = {
+            "no_event_capped_makespan": float(
+                case["no_event_twin"]["capped_makespan"]
+            ),
+            "current_operation_on_critical_path": bool(
+                case["target"].get(
+                    "current_operation_on_critical_path",
+                    False,
+                )
+            ),
+            "target_machine_id": int(case["target"]["machine_id"]),
+        }
         for row in case.get("experiments", []):
             key = (
                 case["family"],
@@ -250,6 +286,7 @@ def analyze(
             baseline_makespan = float(baseline["capped_makespan"])
             repaired_makespan = float(repaired["capped_makespan"])
             improvement = baseline_makespan - repaired_makespan
+            context = case_context[(family, topology, seed)]
             comparisons[name].append(
                 {
                     "family": family,
@@ -260,6 +297,16 @@ def analyze(
                     "baseline_level": baseline_level,
                     "baseline_capped_makespan": baseline_makespan,
                     "level3_capped_makespan": repaired_makespan,
+                    "no_event_capped_makespan": context[
+                        "no_event_capped_makespan"
+                    ],
+                    "level1_disturbance_loss_vs_twin": (
+                        float(levels[1]["outcome"]["capped_makespan"])
+                        - context["no_event_capped_makespan"]
+                    ),
+                    "current_operation_on_critical_path": context[
+                        "current_operation_on_critical_path"
+                    ],
                     "makespan_improvement": improvement,
                     "relative_improvement": (
                         improvement / baseline_makespan
@@ -305,6 +352,10 @@ def analyze(
                 "topology": topology,
                 "seed": seed,
                 "severity": severity,
+                "makespan_improvement": (
+                    float(levels[1]["outcome"]["capped_makespan"])
+                    - float(levels[3]["outcome"]["capped_makespan"])
+                ),
                 "changed_operation_count": float(
                     nervousness.get("changed_operation_count", 0)
                 ),
@@ -352,6 +403,75 @@ def analyze(
             str(group): _comparison_summary(records)
             for group, records in sorted(groups.items())
         }
+
+    disturbance_groups = {
+        "positive_level1_loss": [
+            record
+            for record in main_records
+            if record["level1_disturbance_loss_vs_twin"] > 0
+        ],
+        "nonpositive_level1_loss": [
+            record
+            for record in main_records
+            if record["level1_disturbance_loss_vs_twin"] <= 0
+        ],
+        "current_operation_on_critical_path": [
+            record
+            for record in main_records
+            if record["current_operation_on_critical_path"]
+        ],
+        "current_operation_off_critical_path": [
+            record
+            for record in main_records
+            if not record["current_operation_on_critical_path"]
+        ],
+    }
+    posthoc_diagnostics = {
+        "disturbance_groups": {
+            name: _comparison_summary(records)
+            for name, records in disturbance_groups.items()
+        },
+        "correlations": {
+            "disturbance_loss_vs_repair_improvement": _pearson(
+                main_records,
+                "level1_disturbance_loss_vs_twin",
+                "makespan_improvement",
+            ),
+            "scope_size_vs_repair_improvement": _pearson(
+                nervousness_rows,
+                "repair_scope_size",
+                "makespan_improvement",
+            ),
+            "changed_operations_vs_repair_improvement": _pearson(
+                nervousness_rows,
+                "changed_operation_count",
+                "makespan_improvement",
+            ),
+            "start_shift_vs_repair_improvement": _pearson(
+                nervousness_rows,
+                "start_time_shift_total",
+                "makespan_improvement",
+            ),
+        },
+        "mean_repair_scope_size": _mean(
+            [row["repair_scope_size"] for row in nervousness_rows]
+        ),
+        "mean_changed_operation_count": _mean(
+            [
+                row["changed_operation_count"]
+                for row in nervousness_rows
+            ]
+        ),
+        "mean_machine_assignment_change_count": _mean(
+            [
+                row["machine_assignment_change_count"]
+                for row in nervousness_rows
+            ]
+        ),
+        "mean_start_time_shift_total": _mean(
+            [row["start_time_shift_total"] for row in nervousness_rows]
+        ),
+    }
 
     level3_completion = _mean(
         [float(value) for value in completion[3]]
@@ -437,6 +557,7 @@ def analyze(
         },
         "comparisons": comparison_summaries,
         "subgroups": subgroup_summaries,
+        "posthoc_diagnostics": posthoc_diagnostics,
         "paired_records": main_records,
         "nervousness_records": nervousness_rows,
         "level3_invariants": level3_invariants,
