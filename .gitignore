@@ -757,3 +757,37 @@ experiment/skycausal/results/reliability_20260802/*_queries.jsonl
 experiment/skycausal/results/gate0_20260802/*_queries.jsonl
 !experiment/skycausal/figures/reliability_20260802/*.png
 !experiment/skycausal/figures/reliability_20260802/*.json
+
+# Two-stage transport exploration. Keep superseded/raw streams locally.
+experiment/skycausal/results/diagnostics_twostage_20260802/
+experiment/skycausal/results/gate0_depot_20260802/
+experiment/skycausal/results/gate0_twostage_20260802/
+experiment/skycausal/results/gate1_random_smoke_20260802/
+experiment/skycausal/results/gate1_static_20260802/
+experiment/skycausal/results/gate1_static_depot_20260802/
+experiment/skycausal/results/gate1_static_depot_lg_20260802/
+experiment/skycausal/results/gate1_static_random_lg_20260802/
+experiment/skycausal/results/gate1_static_current_lg_20260802/
+experiment/skycausal/results/gate1_j20_smoke_20260802/
+experiment/skycausal/figures/gate1_static_coloaded_20260802/
+experiment/skycausal/figures/gate1_static_depot_20260802/
+experiment/skycausal/figures/gate1_static_depot_lg_20260802/
+experiment/skycausal/figures/gate1_static_depot_lg_signaturefix_20260802/
+experiment/skycausal/figures/gate1_static_random_lg_20260802/
+experiment/skycausal/figures/gate1_static_current_lg_20260802/
+
+# Formal corrected static-coupling evidence and auditable replacements.
+experiment/skycausal/results/gate1_static_current_corrections_20260802/*_queries.jsonl
+experiment/skycausal/results/gate1_static_current_corrections_20260802/*.csv
+!experiment/skycausal/results/gate1_static_current_corrections_20260802/*.json
+!experiment/skycausal/results/gate1_static_current_corrected_20260802/*.json
+!experiment/skycausal/figures/gate1_static_current_corrected_20260802/*.png
+!experiment/skycausal/figures/gate1_static_current_corrected_20260802/*.json
+
+# J20 scale check keeps compact episodes and generated summaries only.
+experiment/skycausal/results/gate1_static_j20_lg_20260802/*_queries.jsonl
+!experiment/skycausal/results/gate1_static_j20_lg_20260802/*.json
+!experiment/skycausal/figures/gate1_static_j20_lg_20260802/*.png
+!experiment/skycausal/figures/gate1_static_j20_lg_20260802/*.json
+!experiment/skycausal/figures/gate1_static_multiscale_lg_20260802/*.png
+!experiment/skycausal/figures/gate1_static_multiscale_lg_20260802/*.json

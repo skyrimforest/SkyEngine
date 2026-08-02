@@ -170,17 +170,28 @@ class GreedyJobSolver(JobSolver):
             return {
                 "initialized": False,
                 "machine_assignments": {},
+                "operation_order": {},
                 "planned_makespan": None,
             }
         assignments = {
             f"{job_id}:{op_id}": metadata["assigned_machine"]
             for (job_id, op_id), metadata in sorted(self.fixed_plan.op_meta.items())
         }
+        operation_order = {
+            str(machine_id): [
+                f"{job_id}:{op_id}"
+                for _, _, job_id, op_id in sorted(tasks)
+            ]
+            for machine_id, tasks in sorted(
+                self.fixed_plan.machine_schedule.items()
+            )
+        }
         return {
             "initialized": True,
             "priority_rule": self.priority_rule,
             "transport_aware": self.transfer_time_estimator is not None,
             "machine_assignments": assignments,
+            "operation_order": operation_order,
             "planned_makespan": self.fixed_plan.stats.get("makespan"),
         }
 

@@ -186,14 +186,28 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         for agent_idx, start in enumerate(starts):
             agent = agents_by_id.get(agent_idx)
             task = getattr(agent, "current_task", None) if agent is not None else None
-            if task is not None and getattr(task, "destination", None) is not None:
-                goals.append(tuple(int(v) for v in task.destination))
+            current_goal = (
+                getattr(task, "current_goal", None)
+                if task is not None
+                else None
+            )
+            if current_goal is not None:
+                goals.append(tuple(int(v) for v in current_goal))
                 active_mask.append(True)
             else:
                 # An idle AGV should release its previous machine dock.
                 goals.append(start)
                 active_mask.append(False)
         return goals, active_mask
+
+    @staticmethod
+    def _task_goal_signature(desired_goals, active_mask):
+        """Ignore moving idle hold positions when deciding whether to replan."""
+        return tuple(
+            (agent_idx, tuple(desired_goals[agent_idx]))
+            for agent_idx, is_active in enumerate(active_mask)
+            if is_active
+        )
 
     @staticmethod
     def _manhattan(a, b):
@@ -620,6 +634,12 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
                 "sum_of_costs": response_data.get("sum_of_costs"),
                 "suboptimality_bound": response_data.get("suboptimality_bound"),
                 "planning_horizon": response_data.get("planning_horizon"),
+                "starts": [list(position) for position in starts],
+                "desired_goals": [
+                    list(position) for position in desired_goals
+                ],
+                "assigned_goals": [list(position) for position in goals],
+                "active_mask": [bool(value) for value in active_mask],
                 "refinement_invoked": should_refine,
                 "probe_invoked": should_probe,
                 "outcome_observed": refinement_succeeded,
@@ -634,14 +654,20 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
             }
         )
         self.query_events.append(event)
-        self._goal_signature = (tuple(desired_goals), tuple(active_mask))
+        self._goal_signature = self._task_goal_signature(
+            desired_goals,
+            active_mask,
+        )
         self._expected_positions = list(starts)
         self._steps_since_replan = 0
 
     def plan(self, obs) -> list:
         obstacles, starts, observation_goals = self._extract_global_state(obs)
         desired_goals, active_mask = self._task_aware_goals(starts, observation_goals)
-        current_signature = (tuple(desired_goals), tuple(active_mask))
+        current_signature = self._task_goal_signature(
+            desired_goals,
+            active_mask,
+        )
         goals_changed = current_signature != self._goal_signature
         execution_diverged = (
             self._expected_positions is not None
@@ -671,6 +697,20 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
                 f"MAPF service returned {len(actions)} actions for {len(starts)} agents"
             )
         self._expected_positions = self._apply_actions(starts, actions)
+        if self.query_events:
+            self.query_events[-1].setdefault(
+                "execution_attempts",
+                [],
+            ).append(
+                {
+                    "starts": [list(position) for position in starts],
+                    "actions": actions,
+                    "expected_positions": [
+                        list(position)
+                        for position in self._expected_positions
+                    ],
+                }
+            )
         self._steps_since_replan += 1
         return actions
 

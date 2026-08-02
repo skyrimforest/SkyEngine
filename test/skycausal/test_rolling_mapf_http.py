@@ -1,5 +1,6 @@
 import copy
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
@@ -9,6 +10,7 @@ from sky_executor.grid_factory.factory.Component.RouteSolver.http_solver.http_ro
     MAPFPlanningError,
     RollingMAPFHTTPRouteSolver,
 )
+from sky_executor.grid_factory.factory.Utils.structure import RoutingTask
 
 
 class _Response:
@@ -30,6 +32,40 @@ class _FailingResponse(_Response):
 
 
 class RollingMAPFHTTPRouteSolverTest(unittest.TestCase):
+    def test_task_goal_switches_from_pickup_to_delivery(self):
+        task = RoutingTask(
+            task_id=0,
+            job_id=0,
+            op_id=1,
+            source=(1, 1),
+            destination=(3, 3),
+            ready_time=0,
+        )
+        solver = RollingMAPFHTTPRouteSolver()
+        solver.set_context(
+            {"agents": [SimpleNamespace(id=0, current_task=task)]}
+        )
+
+        goals, active = solver._task_aware_goals([(0, 0)], [(4, 4)])
+        self.assertEqual(goals, [(1, 1)])
+        self.assertEqual(active, [True])
+
+        task.pickup_time = 2
+        goals, active = solver._task_aware_goals([(1, 1)], [(4, 4)])
+        self.assertEqual(goals, [(3, 3)])
+        self.assertEqual(active, [True])
+
+    def test_idle_clearance_motion_does_not_change_task_signature(self):
+        before = RollingMAPFHTTPRouteSolver._task_goal_signature(
+            [(5, 15), (5, 13)],
+            [True, False],
+        )
+        after = RollingMAPFHTTPRouteSolver._task_goal_signature(
+            [(5, 15), (5, 14)],
+            [True, False],
+        )
+        self.assertEqual(before, after)
+
     def test_active_agent_keeps_duplicate_dock(self):
         obstacles = np.zeros((5, 5), dtype=np.int8)
         starts = [(2, 1), (1, 2), (4, 4)]

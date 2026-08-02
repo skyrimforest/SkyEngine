@@ -113,6 +113,7 @@ class TransferTimeEstimator:
         self._correction_ratios: Dict[Tuple[int, int], float] = {}
         self._feedback_update_count = 0
         self._feedback_origin_mismatch_count = 0
+        self._feedback_missing_pickup_count = 0
 
     def _precompute_distances(self):
         """预计算所有机器对之间的 BFS 最短路径"""
@@ -167,17 +168,11 @@ class TransferTimeEstimator:
             return
         if task.source is None or task.destination is None:
             return
-        assigned_from = getattr(task, "assigned_from", None)
-        if (
-            assigned_from is not None
-            and tuple(assigned_from) != tuple(task.source)
-        ):
-            # Current one-leg execution does not measure source->destination
-            # travel unless the assigned AGV is already at the material source.
-            self._feedback_origin_mismatch_count += 1
+        if getattr(task, "pickup_time", -1) < 0:
+            self._feedback_missing_pickup_count += 1
             return
 
-        actual_time = task.finish_time - task.assign_time
+        actual_time = task.finish_time - task.pickup_time
         if actual_time <= 0:
             return
 
@@ -215,6 +210,9 @@ class TransferTimeEstimator:
             "feedback_update_count": self._feedback_update_count,
             "feedback_origin_mismatch_count": (
                 self._feedback_origin_mismatch_count
+            ),
+            "feedback_missing_pickup_count": (
+                self._feedback_missing_pickup_count
             ),
         }
         valid_dists = [v for v in self._base_distances.values() if v < float('inf') and v > 0]

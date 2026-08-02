@@ -522,3 +522,81 @@ EECBS + Space-Time A* 是扩展集上唯一三目标 non-dominated 配置。
 pickup/loaded 时间戳、decision audit 和 starvation critical-path linkage
 列为 Gate 1 硬前置条件。在这些条件满足前，Gate 1 状态保持
 `IMPLEMENTATION_BLOCKED`，不扩写 causal/RL 结论。
+
+## 2026-08-02 自主推进：两段运输与 static coupling 证据
+
+### 语义改造
+
+旧执行器把 AGV 从 assignment position 直接送到 destination，未访问 source。
+现已改为：
+
+1. AGV 空驶到 `task.source`；
+2. 记录 `pickup_time` 和 `pickup_at`；
+3. loaded travel 到 `task.destination`；
+4. 分别统计 empty pickup 与 loaded transport；
+5. feedback 只消费 `finish_time - pickup_time`。
+
+第一工序不再随机伪造 previous machine。每个 job 的原料 source 使用固定 depot；
+depot、AGV starts 和 machines 从 raw map 最大自由连通分量确定性采样。结果中
+记录 machine assignment、operation order 和 AGV assignment。
+
+同一 B1/LG-LaCAM map/seed/config 顺序重跑两次，除 wall-clock 和 native
+runtime 外的完整 episode JSON 一致；两次均 makespan 263、92 plans、
+path SOC total 2756。
+
+因此前一节 one-leg smoke 的 `227 vs 283` 只保留为定位语义错误的负结果，
+不能继续用于生产性能比较。
+
+### 新发现并修复的执行错误
+
+1. **Idle clearance replan oscillation**
+   - idle AGV 从 dock 附近移开后，其当前位置进入 goal signature；
+   - client 每步误判 goal changed，丢弃剩余 plan；
+   - 两台 AGV 在两状态间往返，LG-LaCAM plan count 达 699；
+   - signature 改为只包含 active task goals 后，同 case 430 step 完成，
+     plan count 降至 111。
+2. **Random-map disconnected placement**
+   - Pogema starts 和 MachineGenerator 可落在不同自由分量；
+   - LG-LaCAM 对跨分量 goal 正确返回 process error；
+   - 入口现在先在 raw map 最大分量采样 starts，再从剩余格采样 machines，
+     并按 `obs_radius` 转为内部坐标。
+3. **并发基础设施超时**
+   - 四个 Docker benchmark 同时运行产生 3 个 `/plan` ConnectTimeout；
+   - 这三条不是 solver failure；
+   - 保留原记录，并以完全相同配置顺序重跑；
+   - replacement policy 和来源写入 `correction_manifest.json`。
+
+### B0 versus B1 正式结果
+
+B0 是 zero-transfer fixed schedule，B1 是 static BFS-aware fixed schedule。
+两者都使用真实两段运输和 LG-LaCAM。
+
+| Matrix | Pairs | Completion | Mean relative improvement | 95% CI | Wins |
+|---|---:|---:|---:|---:|---:|
+| J10，10 maze + 8 random maps | 54 | 100% / 100% | 29.17% | [27.27%, 31.39%] | 54/54 |
+| J20，3 maze maps | 9 | 100% / 100% | 32.22% | [29.80%, 34.58%] | 9/9 |
+| Combined | 63 | 100% / 100% | 29.61% | [27.89%, 31.51%] | 63/63 |
+
+Combined matrix 还显示：
+
+- machine assignment change：72.84%；
+- operation-order changed case：100%；
+- AGV assignment change：65.67%；
+- mean inter-machine tasks：62.14 降到 27.25；
+- invalid pickup / timestamp violation：0 / 0。
+
+### 当前证据边界
+
+这组结果首次证明“运输代价进入生产层决策”可以稳定改变机器选择并改善 terminal
+makespan，且方向在 maze/random 两类拓扑和 J10/J20 两个规模上一致。
+
+它仍然没有证明 SkyCausal 的核心 route-feedback claim：
+
+- B1 只使用静态 BFS，不使用 executed congestion feedback；
+- B3 尚未对未开始工序做 repair；
+- J20 是同一生成器的规模外推，不是独立 benchmark family；
+- starvation 和 realized critical path 尚未建立因果归因；
+- Causal、OPD、RL 仍不得写成已验证贡献。
+
+Gate 状态更新为 `B0_B1_SUPPORTED__B3_PENDING`，整体 Gate 1 仍
+`NOT_PASSED`。

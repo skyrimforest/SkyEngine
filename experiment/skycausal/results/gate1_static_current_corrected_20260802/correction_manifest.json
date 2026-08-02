@@ -1,0 +1,45 @@
+{
+  "created_at": "2026-08-02",
+  "policy": "Preserve the four-way concurrent run and replace only episodes that ended with infrastructure-level HTTP connect timeouts. Each replacement used the same code, map, system seed, solver, budget, episode cap, and transport mode in a sequential run.",
+  "formal_files": {
+    "b0_maze.json": "Unchanged from gate1_static_current_lg_20260802/b0_maze.json",
+    "b0_random.json": "One sequential correction applied",
+    "b1_maze.json": "One sequential correction applied",
+    "b1_random.json": "One sequential correction applied"
+  },
+  "replacements": [
+    {
+      "condition": "B0-current-LG-random",
+      "map": "validation-random-seed-003",
+      "seed": 40,
+      "original_error": "ConnectTimeout on /plan during four-way host load",
+      "replacement_source": "gate1_static_current_corrections_20260802/b0_random_map3_seed40.json",
+      "replacement_done": true,
+      "replacement_capped_makespan": 379
+    },
+    {
+      "condition": "B1-current-LG-maze",
+      "map": "medium-mazes-seed-0002",
+      "seed": 41,
+      "original_error": "ConnectTimeout on /plan during four-way host load",
+      "replacement_source": "gate1_static_current_corrections_20260802/b1_maze_map2_seed41.json",
+      "replacement_done": true,
+      "replacement_capped_makespan": 354
+    },
+    {
+      "condition": "B1-current-LG-random",
+      "map": "validation-random-seed-004",
+      "seed": 40,
+      "original_error": "ConnectTimeout on /plan during four-way host load",
+      "replacement_source": "gate1_static_current_corrections_20260802/b1_random_map4_seed40.json",
+      "replacement_done": true,
+      "replacement_capped_makespan": 241
+    }
+  ],
+  "corrected_matrix": {
+    "paired_units": 54,
+    "baseline_completed": 54,
+    "treatment_completed": 54,
+    "semantic_violations": 0
+  }
+}

@@ -82,18 +82,23 @@ def collect(penv, t: int) -> dict:
     # --- Transport Delay ---
     # shortest 使用 BFS 在网格上计算无冲突最短路（考虑障碍物），
     # 比 Manhattan 更精确，跨地图可比。
-    # 当前执行语义是 AGV 从分配位置直接驶向 destination，因此最短路基线
-    # 必须从 assigned_from 计算，不能使用尚未执行 pickup 的物料 source。
+    # Fixed-schedule tasks use loaded source->destination time. The assignment
+    # origin is only a fallback for external preloaded tasks without a source.
     delay_ratios = []
     delay_absolutes = []
+    empty_pickup_times = []
+    loaded_transport_times = []
     for agent_tasks in penv.agv_finished_tasks:
         for task in agent_tasks:
             if (task.create_time is not None and task.finish_time is not None
                     and task.assign_time is not None
+                    and task.pickup_time is not None
                     and task.create_time >= 0 and task.finish_time >= 0
-                    and task.assign_time >= 0):
-                actual = task.finish_time - task.assign_time
-                origin = getattr(task, "assigned_from", None) or task.source
+                    and task.assign_time >= 0 and task.pickup_time >= 0):
+                empty_pickup_times.append(task.pickup_time - task.assign_time)
+                actual = task.finish_time - task.pickup_time
+                loaded_transport_times.append(actual)
+                origin = task.source or getattr(task, "assigned_from", None)
                 shortest = _bfs_distance(
                     bfs_cache,
                     penv.grid.obstacles,
@@ -123,6 +128,8 @@ def collect(penv, t: int) -> dict:
     return {
         "transport_delay_ratio": _mean(delay_ratios),
         "transport_blocking_delay_mean": _mean(delay_absolutes),
+        "empty_pickup_time_mean": _mean(empty_pickup_times),
+        "loaded_transport_time_mean": _mean(loaded_transport_times),
         "machine_waiting_for_inbound_transfer_ratio": waiting_count / max(len(machines), 1),
     }
 

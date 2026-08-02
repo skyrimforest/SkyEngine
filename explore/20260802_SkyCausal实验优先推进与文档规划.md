@@ -8,6 +8,11 @@
 
 当前项目处于“系统预验证完成，核心论文命题尚未验证”的阶段。
 
+2026-08-02 checkpoint：Gate 0 的两段 pickup/delivery 语义和决策审计已
+完成；B0 zero-transfer 与 B1 static BFS-aware 的 63-pair multiscale
+comparison 得到稳定正结果。该结果支持 static coupling value，但尚未验证
+B3 executed route-feedback repair，因此核心 SkyCausal 命题仍未通过。
+
 已经完成：
 
 - 修复坐标、碰撞语义、共享 dock、终止性和 probe 隔离问题；
@@ -225,16 +230,17 @@ YYYYMMDD_<Gate编号>_<主题>实验报告.md
 
 ### 当前状态
 
-大部分完成，但指标口径尚未完全冻结。
+运输语义和指标口径已修正；run manifest、image digest 和 deterministic
+replay 尚未完全冻结。
 
 ### 剩余任务
 
-1. 修复负 `transport_delay_ratio` 和 `transport_blocking_delay_mean`；
-2. 固化 FJSP、MAPF 和日志数据 schema；
-3. 为每个 run 输出完整 manifest；
-4. 记录 Git commit、Docker image digest、命令和环境变量；
-5. 验证同 seed 重跑的轨迹和指标一致性；
-6. 区分 solver timeout、无解、执行偏差和系统异常。
+1. [done] 修复负 transport 指标并拆分 empty/loaded 时间；
+2. [done] 结构化 solver timeout、无解、执行偏差和系统异常；
+3. [partial] 固化 FJSP、MAPF 和日志数据 schema；
+4. [pending] 为每个正式 run 输出完整 manifest 和 image digest；
+5. [done] 顺序同 seed 重跑的决策、运输 audit、最终 metrics 和路径统计一致；
+   wall-clock/runtime 排除在确定性比较外。
 
 ### 必须新增的 run manifest
 
@@ -283,9 +289,9 @@ YYYYMMDD_<Gate编号>_<主题>实验报告.md
 
 | ID | 方法 | 路径模型 | 是否允许生产重调度 |
 |---|---|---|---|
-| B0 | Static-FJSP | 静态 BFS 时间 | 否 |
-| B1 | Fixed-Schedule + LaCAM | 显式 MAPF 执行 | 否 |
-| B2 | Transport-Aware FJSP | 历史/预测运输时间 | 初始调度时允许 |
+| B0 | Zero-Transfer FJSP | 生产层忽略运输，执行层显式 MAPF | 否 |
+| B1 | Static BFS-Aware FJSP | 静态 BFS + 显式 MAPF | 初始调度时允许 |
+| B2 | Conflict-Aware FJSP | 历史/预测运输时间 | 初始调度时允许 |
 | B3 | Route-Feedback Repair | MAPF 执行反馈 | 仅修复未开始工序 |
 | B4 | Joint Rolling Repair | MAPF 执行反馈 | 机器、顺序、AGV 联合修复 |
 | O1 | High-Budget Oracle | 高预算 MAPF + CP-SAT/LNS | 允许 |
@@ -709,6 +715,7 @@ experiment/skycausal/runs/<experiment_id>/
 | Local A* 在当前迷宫中存在活锁 | 10 maps × 3 seeds | E3 | SUPPORTED | 扩展其他地图 |
 | Joint LaCAM 提高路由执行完成率 | 30 paired episodes | E3 | SUPPORTED | 多 FJSP/AGV |
 | Adaptive refinement 存在成本收益 trade-off | 103 queries | E3 | SUPPORTED | budget ablation |
+| 静态运输代价会改变生产决策并改善 makespan | 63 paired episodes，两拓扑、两规模 | E4 candidate | SUPPORTED | 独立 FJSP family |
 | 路径反馈会改变生产决策 | 无直接实验 | E0 | PLANNED | Gate 1 |
 | Learned gate 在线优于阈值 | 只有离线预测 | E1 | PLANNED | Gate 2 |
 | Causal estimator 优于预测模型 | 无终端效应实验 | E0 | PLANNED | Gate 3 |
@@ -725,16 +732,17 @@ experiment/skycausal/runs/<experiment_id>/
 
 ### P1：完成 Gate 0 剩余项
 
-- 修复 transport delay 负值；
 - 加入 run manifest 和 metric schema version；
 - 做 deterministic replay 检查。
 
-### P2：实现 Gate 1 最小闭环
+### P2：实现 Gate 1 route-feedback 闭环
 
-- 增加 fixed schedule 与 route-feedback repair 两条明确路径；
-- 记录每次 machine、sequence、AGV decision change；
+- [done] B0/B1 fixed-schedule static coupling；
+- 增加 B2 conflict prediction 与 B3 route-feedback repair；
+- [done] 记录 initial machine、sequence、AGV decision change；
+- 记录每次 repair 的 decision diff；
 - 建立 starvation 和 critical-path event；
-- 先用 3 个 FJSP、3 类地图、4/8 AGV 做小矩阵反证；
+- 使用独立 FJSP family、4/8 AGV 做小矩阵反证；
 - 小矩阵有正信号后再扩展完整实验。
 
 ### P3：根据 Gate 1 决策

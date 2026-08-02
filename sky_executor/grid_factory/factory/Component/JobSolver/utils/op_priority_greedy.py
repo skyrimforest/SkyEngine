@@ -98,8 +98,9 @@ def priority_greedy(
             prev_machine = prev_meta["assigned_machine"]
         else:
             prev_finish = op.release
-            valid_ids = [mid for mid, _pt in candidates]
-            prev_machine = random.choice(valid_ids)
+            # The first operation has no predecessor machine. Its transport
+            # request uses the raw-material depot sentinel below.
+            prev_machine = None
 
         # pick machine among candidates minimizing finish time
         best = None
@@ -132,7 +133,9 @@ def priority_greedy(
             {
                 "job_id": j,
                 "op_id": op.op_id,
-                "from_machine": prev_machine,
+                # -1 is resolved by the environment to a fixed raw-material
+                # depot for the job.
+                "from_machine": -1 if op.op_id == 0 else prev_machine,
                 "to_machine": best,
                 "ready_time": prev_finish,
             }

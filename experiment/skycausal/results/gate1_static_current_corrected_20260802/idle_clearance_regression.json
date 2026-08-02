@@ -1,0 +1,39 @@
+{
+  "case": {
+    "map": "medium-mazes-seed-0009",
+    "seed": 42,
+    "solver": "LG-LaCAM",
+    "condition": "B0 depot zero-transfer"
+  },
+  "pre_fix": {
+    "completed": false,
+    "episode_cap": 1000,
+    "operation_completion_rate": 0.98,
+    "plan_count": 699,
+    "state_cycle": [
+      {
+        "starts": [[24, 17], [9, 19], [6, 13], [5, 13]],
+        "active_goal": [5, 15],
+        "idle_assigned_goal": [7, 13],
+        "actions": [0, 0, 1, 4],
+        "expected_positions": [[24, 17], [9, 19], [5, 13], [5, 14]]
+      },
+      {
+        "starts": [[24, 17], [9, 19], [5, 13], [5, 14]],
+        "active_goal": [5, 15],
+        "idle_assigned_goal": [7, 13],
+        "actions": [0, 0, 2, 3],
+        "expected_positions": [[24, 17], [9, 19], [6, 13], [5, 13]]
+      }
+    ]
+  },
+  "root_cause": "The client included each idle AGV's current cell in the task goal signature. Dock-clearance motion therefore looked like a goal change, discarded the remaining valid plan, and replanned the reverse move.",
+  "fix": "Build the replan signature from active task goals only; idle hold-cell motion does not change production intent.",
+  "post_fix": {
+    "completed": true,
+    "capped_makespan": 430,
+    "operation_completion_rate": 1.0,
+    "plan_count": 111,
+    "mapf_failure_count": 0
+  }
+}

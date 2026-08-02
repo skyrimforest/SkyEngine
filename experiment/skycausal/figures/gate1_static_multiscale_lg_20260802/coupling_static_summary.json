@@ -1,0 +1,87 @@
+{
+  "agv_assignments": {
+    "changed_task_fraction": 0.6566666666666666,
+    "changed_tasks": 2955,
+    "compared_tasks": 4500
+  },
+  "bootstrap_samples": 10000,
+  "capped_makespan": {
+    "baseline_mean": 615.8730158730159,
+    "losses": 0,
+    "paired_mean_improvement": 189.4920634920635,
+    "paired_mean_improvement_ci95": [
+      149.26944444444445,
+      235.65079365079364
+    ],
+    "paired_mean_relative_improvement": 0.29605587700061964,
+    "paired_mean_relative_improvement_ci95": [
+      0.2788826956045226,
+      0.3150730181337976
+    ],
+    "paired_median_relative_improvement": 0.306301652892562,
+    "ties": 0,
+    "treatment_mean": 426.3809523809524,
+    "wins": 63
+  },
+  "completion": {
+    "baseline": 1.0,
+    "treatment": 1.0
+  },
+  "fjsp_instances": [
+    "J10P5M6.json",
+    "J20P10M10.json"
+  ],
+  "gate_assessment": {
+    "reason": "B0-vs-B1 tests static transport-aware scheduling only; B3 route-feedback repair and cross-family/topology replication remain required.",
+    "route_feedback_gate1_passed": false,
+    "static_coupling_support": true
+  },
+  "inter_machine_tasks": {
+    "baseline_mean": 62.142857142857146,
+    "paired_mean_reduction": 34.888888888888886,
+    "treatment_mean": 27.253968253968253
+  },
+  "machine_assignments": {
+    "changed_case_fraction": 1.0,
+    "changed_operation_fraction": 0.7284444444444444,
+    "changed_operations": 3278,
+    "compared_operations": 4500
+  },
+  "maps": [
+    "medium-mazes-seed-0000",
+    "medium-mazes-seed-0001",
+    "medium-mazes-seed-0002",
+    "medium-mazes-seed-0003",
+    "medium-mazes-seed-0004",
+    "medium-mazes-seed-0005",
+    "medium-mazes-seed-0006",
+    "medium-mazes-seed-0007",
+    "medium-mazes-seed-0008",
+    "medium-mazes-seed-0009",
+    "validation-random-seed-000",
+    "validation-random-seed-001",
+    "validation-random-seed-002",
+    "validation-random-seed-003",
+    "validation-random-seed-004",
+    "validation-random-seed-005",
+    "validation-random-seed-006",
+    "validation-random-seed-007"
+  ],
+  "operation_order": {
+    "changed_case_fraction": 1.0
+  },
+  "paired_units": 63,
+  "seeds": [
+    40,
+    41,
+    42
+  ],
+  "semantic_violations": {
+    "invalid_source_pickups": 0,
+    "timestamp_order": 0
+  },
+  "topologies": [
+    "maze",
+    "random-obstacle"
+  ]
+}

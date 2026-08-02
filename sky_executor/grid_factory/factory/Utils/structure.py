@@ -149,7 +149,10 @@ class RoutingTask(BaseModel):
     task_id: int = Field(..., description="任务 ID")  # 不一定有用,可以删了
     job_id: int = Field(..., description="所属 Job 的 ID")
     op_id: int = Field(..., description="操作 Operation 的 ID")
-    source: Tuple[int, int] = Field(..., description="任务起点")
+    source: Optional[Tuple[int, int]] = Field(
+        None,
+        description="物料起点；None 仅表示显式预装载任务",
+    )
     destination: Optional[Tuple[int, int]] = Field(None, description="任务终点")
     candidate_machines: List[int] = Field(default_factory=list)
     ready_time: float = Field(..., description="任务可开始时间")
@@ -159,10 +162,19 @@ class RoutingTask(BaseModel):
     # ----------- 指标记录 (Metrics) -----------
     create_time: float = Field(default=-1, description="任务生成时间")
     assign_time: float = Field(default=-1, description="分配给AGV的时间")
+    pickup_time: float = Field(default=-1, description="AGV 在 source 完成取料的时间")
+    pickup_at: Optional[Tuple[int, int]] = Field(
+        default=None,
+        description="实际取料位置，用于验证 source 语义",
+    )
     finish_time: float = Field(default=-1, description="AGV送达目的地的时间")
     assigned_from: Optional[Tuple[int, int]] = Field(
         default=None,
         description="任务分配瞬间的 AGV (row, col)，用于路由延迟基线",
+    )
+    assigned_agent_id: Optional[int] = Field(
+        default=None,
+        description="执行该运输任务的 AGV ID",
     )
 
     # 预留给 Monitor 计算
@@ -173,6 +185,16 @@ class RoutingTask(BaseModel):
     def dynamic(self) -> bool:
         """是否为动态决策任务（即 destination 尚未确定）"""
         return self.destination is None
+
+    @property
+    def current_goal(self) -> Optional[Tuple[int, int]]:
+        if self.pickup_time < 0 and self.source is not None:
+            return self.source
+        return self.destination
+
+    @property
+    def is_loaded(self) -> bool:
+        return self.pickup_time >= 0 and self.finish_time < 0
 
     def assign_destination(self, dest: Tuple[int, int]):
         """为动态任务分配目标，并更新状态"""

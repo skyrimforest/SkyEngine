@@ -1,0 +1,10 @@
+fjsp_instance,map,topology,seed,baseline_done,treatment_done,baseline_capped_makespan,treatment_capped_makespan,makespan_improvement,relative_improvement,machine_assignment_changes,compared_operations,machine_assignment_change_fraction,operation_order_changed,agv_assignment_changes,compared_agv_tasks,baseline_inter_machine_tasks,treatment_inter_machine_tasks,baseline_invalid_pickups,treatment_invalid_pickups,baseline_timestamp_violations,treatment_timestamp_violations
+J20P10M10.json,medium-mazes-seed-0000,maze,40,True,True,1936.0,1343.0,593.0,0.306301652892562,153,200,0.765,True,128,200,171,72,0,0,0,0
+J20P10M10.json,medium-mazes-seed-0000,maze,41,True,True,2161.0,1513.0,648.0,0.2998611753817677,158,200,0.79,True,147,200,171,65,0,0,0,0
+J20P10M10.json,medium-mazes-seed-0000,maze,42,True,True,1549.0,1081.0,468.0,0.30213040671400904,157,200,0.785,True,136,200,171,68,0,0,0,0
+J20P10M10.json,medium-mazes-seed-0001,maze,40,True,True,1997.0,1226.0,771.0,0.38607911867801703,164,200,0.82,True,139,200,171,63,0,0,0,0
+J20P10M10.json,medium-mazes-seed-0001,maze,41,True,True,1717.0,1285.0,432.0,0.2516016307513104,147,200,0.735,True,131,200,171,82,0,0,0,0
+J20P10M10.json,medium-mazes-seed-0001,maze,42,True,True,1824.0,1207.0,617.0,0.33826754385964913,158,200,0.79,True,138,200,171,65,0,0,0,0
+J20P10M10.json,medium-mazes-seed-0002,maze,40,True,True,1908.0,1224.0,684.0,0.3584905660377358,159,200,0.795,True,142,200,171,68,0,0,0,0
+J20P10M10.json,medium-mazes-seed-0002,maze,41,True,True,1663.0,1137.0,526.0,0.3162958508719182,157,200,0.785,True,146,200,171,72,0,0,0,0
+J20P10M10.json,medium-mazes-seed-0002,maze,42,True,True,1807.0,1192.0,615.0,0.3403431101272828,155,200,0.775,True,148,200,171,70,0,0,0,0

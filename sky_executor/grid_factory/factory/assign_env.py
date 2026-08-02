@@ -156,6 +156,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
     def machine_reset(self, machines: list[Machine]):
         self.machines = machines if machines else []
         self.grid_config.possible_targets_xy = [m.location for m in self.machines]
+        self.raw_material_depots = [
+            tuple(int(value) for value in position)
+            for position in self.grid.positions_xy
+        ]
         self.activated_machines = []
         self.machine_process_time = {m.id: 0 for m in self.machines}
 
@@ -351,22 +355,30 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             if 0 <= mid < len(self.machines):
                 fields["destination"] = self.machines[mid].location
 
-        # source: [machine_id, 0] → 机器的实际 location; [-1, 0] = depot 保持不变
+        # source: [machine_id, 0] → 机器坐标；[-1, 0] → job 固定原料仓。
         src = fields.get("source")
-        if src and len(src) == 2 and src[0] >= 0 and src[1] == 0:
-            mid = src[0]
-            if 0 <= mid < len(self.machines):
-                fields["source"] = self.machines[mid].location
+        if src and len(src) == 2 and src[1] == 0:
+            if src[0] == -1:
+                fields["source"] = self._raw_material_depot(
+                    int(fields["job_id"])
+                )
+            elif src[0] >= 0:
+                mid = src[0]
+                if 0 <= mid < len(self.machines):
+                    fields["source"] = self.machines[mid].location
 
         return RoutingTask(**fields)
 
     def _resolve_routing_task(self, task: RoutingTask) -> RoutingTask:
         """将本地 solver 生成的 RoutingTask 中的 (machine_id, 0) 解析为实际坐标"""
         src = task.source
-        if src and isinstance(src, tuple) and len(src) == 2 and src[0] >= 0 and src[1] == 0:
-            mid = src[0]
-            if 0 <= mid < len(self.machines):
-                task.source = self.machines[mid].location
+        if src and isinstance(src, tuple) and len(src) == 2 and src[1] == 0:
+            if src[0] == -1:
+                task.source = self._raw_material_depot(task.job_id)
+            elif src[0] >= 0:
+                mid = src[0]
+                if 0 <= mid < len(self.machines):
+                    task.source = self.machines[mid].location
 
         dst = task.destination
         if dst and isinstance(dst, tuple) and len(dst) == 2 and dst[0] >= 0 and dst[1] == 0:
@@ -375,6 +387,12 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 task.destination = self.machines[mid].location
 
         return task
+
+    def _raw_material_depot(self, job_id: int) -> tuple[int, int]:
+        depots = getattr(self, "raw_material_depots", [])
+        if not depots:
+            raise RuntimeError("raw material depots are unavailable before reset")
+        return depots[job_id % len(depots)]
 
     def _reserve_for_urgent_transfer(self, task: RoutingTask) -> None:
         """优先级 200 的运输任务可暂停目标机器上的非特急加工。"""
@@ -483,14 +501,16 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 infos[agent_idx]["repair_remaining"] = self.agv_repair_remaining[agent_idx]
                 continue
 
-            # --- Case A: AGV 到达目标 (卸货) ---
-            # 直接比较 AGV 位置与任务目标，不用 on_goal
-            # 因为 pogema on_target="restart" 会自动改 finishes_xy 为随机目标
+            # --- Case A: AGV 到达当前运输阶段目标 ---
             if (
                 current_transfer is not None
-                and agv_pos == current_transfer.destination
+                and agv_pos == current_transfer.current_goal
             ):
-                self._deliver(agent_idx, current_transfer)
+                self._advance_transfer_at_position(
+                    agent_idx,
+                    current_transfer,
+                    agv_pos,
+                )
 
             # --- Case B: AGV 空闲分配新任务 ---
             if self.agv_current_task[agent_idx] is None:
@@ -505,15 +525,23 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                     new_transfer = assignments[agent_idx]
                     new_transfer.assign_time = self.env_timeline
                     new_transfer.assigned_from = agv_pos
+                    new_transfer.assigned_agent_id = agent_idx
+                    if new_transfer.source is None:
+                        new_transfer.pickup_time = self.env_timeline
+                        new_transfer.pickup_at = agv_pos
 
                     self.agv_current_task[agent_idx] = new_transfer
                     self.active_transfers.append(new_transfer)
-                    self.grid.finishes_xy[agent_idx] = new_transfer.destination
+                    self.grid.finishes_xy[agent_idx] = new_transfer.current_goal
 
-                    # 同机器瞬时卸货: 分配后如果 AGV 已在目标位置，立即卸货
+                    # 分配时已在 source/destination 时立即推进当前阶段。
                     agv_pos_now = tuple(self.grid.positions_xy[agent_idx])
-                    if agv_pos_now == new_transfer.destination:
-                        self._deliver(agent_idx, new_transfer)
+                    if agv_pos_now == new_transfer.current_goal:
+                        self._advance_transfer_at_position(
+                            agent_idx,
+                            new_transfer,
+                            agv_pos_now,
+                        )
 
             infos[agent_idx]["is_active"] = self.grid.is_active[agent_idx]
 
@@ -563,12 +591,12 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             stats = self.agv_stats[idx]
             stats["dist"] += dist
 
-            has_task = self.agv_current_task[idx] is not None
+            current_task = self.agv_current_task[idx]
             is_moving = dist > 0
 
-            if has_task and is_moving:
+            if current_task is not None and current_task.is_loaded and is_moving:
                 stats["loaded"] += 1
-            elif not has_task and is_moving:
+            elif is_moving:
                 stats["empty"] += 1
             else:
                 stats["idle"] += 1
@@ -747,3 +775,20 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         if transfer in self.active_transfers:
             self.active_transfers.remove(transfer)
         self.agv_current_task[agent_idx] = None
+
+    def _advance_transfer_at_position(
+        self,
+        agent_idx: int,
+        transfer: RoutingTask,
+        agv_pos: tuple[int, int],
+    ) -> None:
+        """Advance pickup/delivery without conflating empty and loaded travel."""
+        if transfer.pickup_time < 0:
+            if transfer.source is None or agv_pos != transfer.source:
+                return
+            transfer.pickup_time = self.env_timeline
+            transfer.pickup_at = agv_pos
+            self.grid.finishes_xy[agent_idx] = transfer.destination
+
+        if agv_pos == transfer.destination:
+            self._deliver(agent_idx, transfer)

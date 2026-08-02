@@ -24,6 +24,11 @@ It does not yet contain the final causal or offline-RL policy evaluation.
 - `results/reliability_20260802/`: 10-map paired reliability expansion.
 - `figures/reliability_20260802/`: reliability-expanded Pareto figures.
 - `protocols/G1_coupling_value.md`: falsifiable Gate 1 protocol and blockers.
+- `results/gate1_static_current_corrected_20260802/`: corrected J10 B0/B1
+  two-stage transport matrix and replacement manifest.
+- `results/gate1_static_j20_lg_20260802/`: J20 scale-check episodes.
+- `figures/gate1_static_multiscale_lg_20260802/`: 63-pair multiscale
+  static-coupling summary.
 
 Unfinished episodes stay in the denominator and receive the configured capped
 makespan. The paper prevalidation uses one J10P5M6 instance, 10 maze layouts,
@@ -102,14 +107,18 @@ completed 30/30 episodes. LG-LaCAM also completed 30/30; LaCAM3 completed
 
 ## Gate 0/1 boundary
 
-`--transport-mode bfs` now injects the BFS estimator into the fixed greedy
-schedule and stores `schedule_audit.machine_assignments`. This is diagnostic
-support, not a completed coupling method. Current execution routes an AGV from
-its assignment cell directly to the destination and does not yet execute a
-source pickup leg. Gate 1 remains blocked until the two-stage transport
-semantics in `protocols/G1_coupling_value.md` are implemented. Feedback samples
-whose assignment origin differs from the declared material source are rejected
-instead of being attributed to the wrong machine pair.
+`--transport-mode bfs` injects the BFS estimator into the fixed greedy
+schedule. Every task now executes empty travel to a declared source followed by
+loaded travel to its destination. First-operation material uses fixed depots;
+depots, AGV starts, and machines are sampled from one connected component.
+Episode output audits machine assignment, operation order, AGV assignment,
+pickup location, and pickup/delivery timestamps.
+
+The corrected J10 matrix has 54 paired units over maze and random-obstacle
+topologies. B1 improves capped makespan by 29.17% on average
+(paired-bootstrap 95% CI 27.27%-31.39%) and wins all 54 pairs. The J20
+scale check improves by 32.22% over nine pairs. These results support static
+coupling value, not B3 route-feedback repair; Gate 1 remains `NOT_PASSED`.
 
 Example paired run:
 
@@ -132,4 +141,20 @@ uv run python experiment/skycausal/analyze_routing_results.py \
   --inputs experiment/skycausal/results/pareto_20260802 \
   --output-dir experiment/skycausal/figures \
   --bootstrap-samples 5000 --seed 20260802
+```
+
+Analyze paired static coupling:
+
+```bash
+uv run python experiment/skycausal/analyze_coupling_results.py \
+  --baseline \
+    experiment/skycausal/results/gate1_static_current_corrected_20260802/b0_maze.json \
+    experiment/skycausal/results/gate1_static_current_corrected_20260802/b0_random.json \
+    experiment/skycausal/results/gate1_static_j20_lg_20260802/b0_j20.json \
+  --treatment \
+    experiment/skycausal/results/gate1_static_current_corrected_20260802/b1_maze.json \
+    experiment/skycausal/results/gate1_static_current_corrected_20260802/b1_random.json \
+    experiment/skycausal/results/gate1_static_j20_lg_20260802/b1_j20.json \
+  --output-dir experiment/skycausal/figures/gate1_static_multiscale_lg_20260802 \
+  --bootstrap-samples 10000 --seed 20260802
 ```

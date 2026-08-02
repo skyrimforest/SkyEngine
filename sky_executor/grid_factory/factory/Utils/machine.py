@@ -7,6 +7,64 @@ from sky_executor.grid_factory.factory.Utils.structure import (
 )
 
 
+def largest_free_region(grid) -> List[Tuple[int, int]]:
+    """Return the largest four-connected component of free grid cells."""
+    height = len(grid)
+    width = len(grid[0]) if height else 0
+    visited = set()
+    regions = []
+    for row in range(height):
+        for col in range(width):
+            if grid[row][col] != 0 or (row, col) in visited:
+                continue
+            region = []
+            queue = deque([(row, col)])
+            visited.add((row, col))
+            while queue:
+                current_row, current_col = queue.popleft()
+                region.append((current_row, current_col))
+                for d_row, d_col in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    next_pos = current_row + d_row, current_col + d_col
+                    if (
+                        0 <= next_pos[0] < height
+                        and 0 <= next_pos[1] < width
+                        and grid[next_pos[0]][next_pos[1]] == 0
+                        and next_pos not in visited
+                    ):
+                        visited.add(next_pos)
+                        queue.append(next_pos)
+            regions.append(region)
+    if not regions:
+        raise ValueError("No free space found in grid")
+    return max(regions, key=len)
+
+
+def largest_connected_subset(
+    cells: List[Tuple[int, int]],
+) -> List[Tuple[int, int]]:
+    allowed = set(cells)
+    visited = set()
+    regions = []
+    for start in sorted(allowed):
+        if start in visited:
+            continue
+        region = []
+        queue = deque([start])
+        visited.add(start)
+        while queue:
+            row, col = queue.popleft()
+            region.append((row, col))
+            for d_row, d_col in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                next_pos = row + d_row, col + d_col
+                if next_pos in allowed and next_pos not in visited:
+                    visited.add(next_pos)
+                    queue.append(next_pos)
+        regions.append(region)
+    if not regions:
+        raise ValueError("No candidate cells available")
+    return max(regions, key=len)
+
+
 class MachineGenerator:
     """多策略机器生成器（带内部区域检测）"""
 
@@ -53,40 +111,11 @@ class MachineGenerator:
 
     def _get_largest_connected_region(self) -> List[Tuple[int, int]]:
         """找到地图中最大的连通0区域（四邻域）"""
-        visited = [[False] * self.width for _ in range(self.height)]
-        regions = []
-        dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
-
-        for r in range(self.height):
-            for c in range(self.width):
-                if self.grid[r][c] == 0 and not visited[r][c]:
-                    region = []
-                    q = deque([(r, c)])
-                    visited[r][c] = True
-                    while q:
-                        x, y = q.popleft()
-                        region.append((x, y))
-                        for dx, dy in dirs:
-                            nx, ny = x + dx, y + dy
-                            if (
-                                    self._is_valid(nx, ny)
-                                    and not visited[nx][ny]
-                                    and self.grid[nx][ny] == 0
-                            ):
-                                visited[nx][ny] = True
-                                q.append((nx, ny))
-                    regions.append(region)
-
-        # ✅ 选择最大的那块区域
-        if not regions:
-            raise ValueError("No free space found in grid!")
-
-        largest = max(regions, key=len)
-        return largest
+        return largest_connected_subset(self.inner_area)
 
     def _get_empty_cells(self) -> List[Tuple[int, int]]:
-        """仅从内部区域中取可用点"""
-        return list(self.inner_area)
+        """只从最大自由连通分量取机器位置。"""
+        return self._get_largest_connected_region()
 
     def _is_inner_cell(self, r: int, c: int) -> bool:
         """是否在内部区域"""

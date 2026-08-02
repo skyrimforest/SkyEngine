@@ -40,6 +40,106 @@ def terminal_capped_makespan(
     return int(summary.get("completed_makespan", steps))
 
 
+def transport_execution_audit(penv) -> dict:
+    tasks = [
+        task
+        for agent_tasks in penv.agv_finished_tasks
+        for task in agent_tasks
+    ]
+    empty_times = [
+        task.pickup_time - task.assign_time
+        for task in tasks
+        if task.pickup_time >= 0 and task.assign_time >= 0
+    ]
+    loaded_times = [
+        task.finish_time - task.pickup_time
+        for task in tasks
+        if task.finish_time >= 0 and task.pickup_time >= 0
+    ]
+    active_details = [
+        {
+            "task_id": task.task_id,
+            "job_id": task.job_id,
+            "op_id": task.op_id,
+            "source": task.source,
+            "destination": task.destination,
+            "current_goal": task.current_goal,
+            "assign_time": task.assign_time,
+            "pickup_time": task.pickup_time,
+            "pickup_at": task.pickup_at,
+            "assigned_from": task.assigned_from,
+            "assigned_agent_id": task.assigned_agent_id,
+        }
+        for task in getattr(penv, "active_transfers", [])
+    ]
+    return {
+        "task_count": len(tasks),
+        "pickup_recorded_count": sum(
+            task.pickup_time >= 0 and task.pickup_at is not None
+            for task in tasks
+        ),
+        "delivery_recorded_count": sum(task.finish_time >= 0 for task in tasks),
+        "first_operation_task_count": sum(task.op_id == 0 for task in tasks),
+        "inter_machine_task_count": sum(
+            task.source is not None and task.source != task.destination
+            for task in tasks
+        ),
+        "invalid_source_pickup_count": sum(
+            task.source is not None and task.pickup_at != task.source
+            for task in tasks
+        ),
+        "timestamp_order_violation_count": sum(
+            not (
+                0 <= task.assign_time <= task.pickup_time <= task.finish_time
+            )
+            for task in tasks
+        ),
+        "empty_pickup_time_mean": (
+            float(np.mean(empty_times)) if empty_times else 0.0
+        ),
+        "loaded_transport_time_mean": (
+            float(np.mean(loaded_times)) if loaded_times else 0.0
+        ),
+        "active_task_count": len(
+            getattr(penv, "active_transfers", [])
+        ),
+        "buffered_task_count": len(
+            getattr(penv, "buffered_tasks", [])
+        ),
+        "unassigned_task_count": len(
+            getattr(penv, "transfers_to_assign", [])
+        ),
+        "pending_task_count": len(
+            getattr(penv, "pending_transfers", [])
+        ),
+        "agent_current_task_count": sum(
+            task is not None
+            for task in getattr(penv, "agv_current_task", [])
+        ),
+        "agv_assignments": {
+            f"{task.job_id}:{task.op_id}": task.assigned_agent_id
+            for task in tasks
+        },
+        "active_task_details": active_details,
+        "agent_positions": [
+            tuple(int(value) for value in position)
+            for position in getattr(
+                getattr(penv, "grid", None),
+                "positions_xy",
+                [],
+            )
+        ],
+        "agent_goals": [
+            tuple(int(value) for value in position)
+            for position in getattr(
+                getattr(penv, "grid", None),
+                "finishes_xy",
+                [],
+            )
+        ],
+    }
+
+
 def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
     random.seed(seed)
     np.random.seed(seed)
@@ -147,8 +247,11 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
 
     result = {
         "solver": args.mapf_label if solver == "rolling_mapf_http" else solver,
+        "fjsp_instance": args.fjsp,
+        "mapf_file": args.mapf_file,
         "map": map_name,
         "seed": seed,
+        "num_agv": args.num_agv,
         "done": done,
         "steps": steps,
         "makespan": summary.get("completed_makespan", 0) if done else None,
@@ -237,6 +340,9 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
             transfer_estimator.get_stats()
             if transfer_estimator is not None
             else {}
+        ),
+        "transport_execution_audit": transport_execution_audit(
+            env.pogema_env
         ),
         "schedule_audit": schedule_audit,
         "error": error,

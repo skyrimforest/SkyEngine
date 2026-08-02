@@ -20,6 +20,7 @@ SkyEngine 标准运行入口
 
 import json
 import os
+import random
 from pathlib import Path
 import yaml
 
@@ -36,6 +37,7 @@ from sky_executor.grid_factory.factory.Utils.pic_drawer import (
 from sky_executor.grid_factory.factory.Utils.transfer_estimator import (
     TransferTimeEstimator,
 )
+from sky_executor.grid_factory.factory.Utils.machine import largest_free_region
 from sky_logs.logger import LOGGER
 
 
@@ -189,23 +191,67 @@ def create_env_from_instance(
         custom_jobs=custom_jobs,
     )
 
+    grid_seed = int(os.getenv("SEED", 42))
+    num_agents = int(os.getenv("NUM_AGV", 4))
+    obs_radius = int(os.getenv("NUM_RADIUS", 5))
+    raw_grid = (
+        [
+            [0 if cell == "." else 1 for cell in line]
+            for line in map.split()
+        ]
+        if isinstance(map, str)
+        else map
+    )
+    connected_cells = sorted(largest_free_region(raw_grid))
+    if len(connected_cells) < num_agents:
+        raise ValueError(
+            "Largest free map component cannot place all AGVs: "
+            f"{len(connected_cells)} cells for {num_agents} agents"
+        )
+    initial_positions = random.Random(grid_seed).sample(
+        connected_cells,
+        num_agents,
+    )
+    machine_candidates = [
+        position
+        for position in connected_cells
+        if position not in initial_positions
+    ]
+    if len(machine_candidates) < machine_num:
+        raise ValueError(
+            "Largest free map component cannot place all machines: "
+            f"{len(machine_candidates)} cells for {machine_num} machines"
+        )
+    raw_machine_positions = random.Random(grid_seed + 100003).sample(
+        machine_candidates,
+        machine_num,
+    )
     machine_cfg = MachineConfig(
         num_machines=machine_num,
-        strategy="random",
-        seed=int(os.getenv("SEED", 42)),
+        strategy="custom",
+        seed=grid_seed,
+        custom_positions=[
+            (row + obs_radius, col + obs_radius)
+            for row, col in raw_machine_positions
+        ],
     )
     grid_cfg = GridConfig(
         map=map,
-        num_agents=int(os.getenv("NUM_AGV", 4)),
-        seed=int(os.getenv("SEED", 42)),
+        num_agents=num_agents,
+        seed=grid_seed,
         max_episode_steps=int(os.getenv("NUM_EPOCH", 256)),
-        obs_radius=int(os.getenv("NUM_RADIUS", 5)),
+        obs_radius=obs_radius,
         on_target="restart",
         collision_system=os.getenv("COLLISION_SYSTEM", "priority"),
         observation_type=obs_type or os.getenv("OBS_TYPE", "default"),  # "default", "MAPF" or "POMAPF"
         agents_xy=None,
         targets_xy=None,
     )
+    # GridConfig validates positions before parsing map dimensions, so set
+    # deterministic connected starts only after map validation has completed.
+    grid_cfg.agents_xy = initial_positions
+    grid_cfg.targets_xy = list(initial_positions)
+    grid_cfg.num_agents = num_agents
     # 3. 设置机器位置由程序接管创建 ，这个是全局machine的位置
 
     print(
