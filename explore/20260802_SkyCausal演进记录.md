@@ -55,7 +55,7 @@
 BN/DBN 用于扰动传播，BNN 或 ensemble 用于校准不确定性，因果推断用于估计
 恢复动作的条件效果。只有 myopic/knapsack 基线不足时，才进入预算化离线 RL。
 
-详细文献、问题-能力映射、方法边界、实验基线和 Gate R0-R6 见：
+详细文献、问题-能力映射、方法边界、实验基线和历史门禁体系见：
 
 - `../../research/20260802_柔性制造实际问题与SkyCausal科研机会调研.md`
 
@@ -611,7 +611,7 @@ Gate 状态更新为 `B0_B1_SUPPORTED__B3_PENDING`，整体 Gate 1 仍
   two-stage transport、connected placement、idle-signature 修复、63-pair
   static coupling 结果和正式图表。
 
-## 2026-08-02 R0：指标与反事实状态正确性
+## 2026-08-02 基础正确性验收
 
 ### 新增能力
 
@@ -636,7 +636,7 @@ Gate 状态更新为 `B0_B1_SUPPORTED__B3_PENDING`，整体 Gate 1 仍
 - machine/AGV 累积指标跨 episode 泄漏；
 - MetricsHub 因 nested task/agent termination 为 false，未识别 job terminal。
 
-### R0 验收
+### 验收结果
 
 四组 no-intervention twin replay：
 
@@ -648,22 +648,22 @@ Gate 状态更新为 `B0_B1_SUPPORTED__B3_PENDING`，整体 Gate 1 仍
 | J10P5M6 | maze | LG-LaCAM HTTP | exact |
 
 所有组的 action、event、terminal 和 full-trace hash 一致，且 resource outage
-area 可由 event log 重算。R0 状态更新为 `PASSED_FOR_R1`。
+area 可由 event log 重算。基础正确性验收通过。
 
-证据边界：尚未证明扰动级联和任一恢复动作收益；下一阶段只能进入 R1。
+证据边界：尚未证明扰动级联和任一恢复动作收益；下一阶段只能进入扰动级联验证。
 
 实现提交：SkyEngine `94bafa2`。
 
-## 2026-08-02 R1：多源扰动与分层恢复预验证
+## 2026-08-02 多源扰动与分层恢复预验证
 
 ### 新增能力
 
 1. 预注册 machine/AGV/road 的 low/medium/high 扰动、reference due date 和
-   U0-U3 动作语义；
+   恢复等级 0-3 动作语义；
 2. 新增 `HierarchicalRecoveryController`：
-   - U1：主动 route replan；
-   - U2：带 BFS 成本门槛的 loaded-material handoff；
-   - U3：带 restart/repair 成本门槛的健康替代机迁移；
+   - 恢复等级 1：主动 route replan；
+   - 恢复等级 2：带 BFS 成本门槛的 loaded-material handoff；
+   - 恢复等级 3：带 restart/repair 成本门槛的健康替代机迁移；
 3. 新增进程内 prioritized space-time reservation A*，用于不依赖 Docker 的
    screening，并显式检查 vertex/edge-swap conflict；
 4. 新增真实关键链、material lateness、starvation area 和 terminal loss
@@ -678,7 +678,8 @@ area 可由 event log 重算。R0 状态更新为 `PASSED_FOR_R1`。
 - 全排列 × 超长时间层会组合爆炸，正式版本固定 24 个 order 和 256 时间层；
 - 故障 AGV 曾被 assigner 当作 idle agent，现按 `status == OK` 过滤；
 - 道路目标最初来自静态 BFS 而非实际执行路径，现要求位于 solver cache path；
-- U2/U3 最初无条件升级，现加入 handoff 与 restart-vs-repair 成本门槛。
+- 运输重分配和局部排程修复最初无条件升级，现加入 handoff 与
+  restart-vs-repair 成本门槛。
 
 ### 正式结果
 
@@ -691,23 +692,24 @@ area 可由 event log 重算。R0 状态更新为 `PASSED_FOR_R1`。
 
 | 对比 | Mean makespan improvement | 95% CI | W/T/L |
 |---|---:|---:|---:|
-| Road U1 - U0 | +0.43 | [0.30, 0.57] | 19/25/0 |
-| AGV U2 - U1 | -1.59 | [-3.05, -0.50] | 0/26/18 |
-| Machine U3 - U2 | -8.89 | [-14.21, -4.08] | 7/23/23 |
+| 道路：等级 1 - 等级 0 | +0.43 | [0.30, 0.57] | 19/25/0 |
+| AGV：等级 2 - 等级 1 | -1.59 | [-3.05, -0.50] | 0/26/18 |
+| 机器：等级 3 - 等级 2 | -8.89 | [-14.21, -4.08] | 7/23/23 |
 
-三类扰动均产生可审计级联，但 U2/U3 固定升级显著有害；LG-LaCAM 的方向与
+三类扰动均产生可审计级联，但运输重分配和局部排程修复的固定升级显著有害；
+LG-LaCAM 的方向与
 screening 一致。另保留 3 个 Brandimarte/maze prioritized-plan failure 和
 3 个 Fattahi loaded-target missing case。
 
-R1 状态：`COMPLETED__NOT_PASSED`。R2、Causal、BNN 和 RL 保持阻塞；下一步
-不是训练模型，而是收缩 U2/U3 作用域并重新验证 non-monotonic recovery
-trade-off。
+扰动级联验证状态：未通过。恢复策略价值验证、因果方法、BNN 和强化学习保持
+阻塞；下一步不是训练模型，而是收缩恢复等级 2/3 的作用域并重新验证
+non-monotonic recovery trade-off。
 
-## 2026-08-02 R1A：路由存活性与运输兜底
+## 2026-08-02 路由存活性与运输兜底验证
 
 ### 执行环境澄清
 
-- R1 主 screening 是本地 SkyEngine Python 进程，直接读取
+- 扰动级联主 screening 是本地 SkyEngine Python 进程，直接读取
   SkyEngine-FJSP JSON；
 - 本地 reservation A* 和 PIBT 不依赖 MAPF Docker；
 - 只有 LG-LaCAM 复核调用独立 MAPF HTTP 镜像；
@@ -729,11 +731,11 @@ trade-off。
 
 ### 端到端证据
 
-- Brandimarte/maze seed 0：R1A 前 local A* 1500 步仍为 0% job completion；
+- Brandimarte/maze seed 0：修复前 local A* 1500 步仍为 0% job completion；
 - 修复随机方向和同帧状态后，plain local A* clean makespan 为 1102，但 12 个
   high-severity 分支只完成 10 个；
 - 加 liveness guard 后 clean makespan 752，55/55 运输合法完成；
-- 同一 case 的 12 个 high-severity R1 分支全部完成；
+- 同一 case 的 12 个高强度扰动分支全部完成；
 - 原 reservation failure seeds 1/2/4 均完成，clean makespan 分别为
   578/480/573；
 - 三个 seed 的 36 个扰动分支全部完成且无 solver error；
@@ -751,21 +753,22 @@ MAPF solver；形式上的 eventual delivery 仍依赖连通性、临时障碍�
 可移动空格、足够 episode horizon 和 fallback 持续进展。需要更强保证时应追加
 远端 CBS/EECBS 或安全停车位下的 loaded-AGV 串行路由。
 
-R1A 仅通过执行基础设施验收，不改变 U2/U3 负收益。R1 仍
-`COMPLETED__NOT_PASSED`，R2 保持阻塞。
+该阶段仅通过执行基础设施验收，不改变运输重分配和局部排程修复的负收益。
+扰动级联验证仍未通过，恢复策略价值验证保持阻塞。
 
-## 2026-08-02 Recovery Level 与在线 FJSP 架构冻结
+## 2026-08-02 恢复动作与在线 FJSP 架构冻结
 
-- 新术语统一为 `Recovery Level L0-L4`；
-- L0-L4 分别表示 no-response、route repair、transport reassignment、
-  partial schedule repair 和 joint full rescheduling；
-- 历史 `U0-U3` 与 `L0-L3` 等价，原始 JSON、manifest 和图表不重写；
-- 在线 FJSP 不再描述为固定初始序列，而是维护 V0、V1、V2... 计划版本链；
-- L3/L4 可在任意扰动时刻从当前 `ResidualFJSPProblem` 生成新
+- 新术语统一为“恢复等级 0-4”；
+- 五级动作分别为不追加恢复、路径修复、运输重分配、局部排程修复和联合完全
+  重调度；
+- 历史 `U0-U3` 只作为兼容标签，原始 JSON、manifest 和图表不重写；
+- 在线 FJSP 不再描述为固定初始序列，而是维护“初始计划、第 1 次计划修订、
+  第 2 次计划修订……”；
+- 恢复等级 3/4 可在任意扰动时刻从当前 `ResidualFJSPProblem` 生成新
   `PlanRevision`；
 - 统一 `OnlineFJSPGateway` 负责镜像适配、artifact 缓存和 fork replay，
   普通 CP-SAT/DE/PSO/DRL 镜像无需各自实现环境 snapshot。
 
-实施计划状态：`AWAITING_USER_APPROVAL`。推荐首轮只执行 F0-F2，即兼容层、
-PlanRevision/residual schema 和 CP-SAT 镜像最小闭环；L3/L4、DE/PSO/DRL
-扩展和新实验待下一次审批。
+实施计划状态：等待用户审批。推荐首轮只执行前三步，即兼容层、计划修订/剩余
+问题 schema 和 CP-SAT 镜像最小闭环；恢复等级 3/4、DE/PSO/DRL 扩展和新实验
+待下一次审批。

@@ -1,15 +1,15 @@
-# R1A 路由存活性与运输兜底协议
+# 路由存活性与运输兜底验证协议
 
-状态：`INFRASTRUCTURE_ACCEPTED__R1_STILL_NOT_PASSED`
+验收状态：路由基础设施通过，扰动级联验证仍未通过
 
 执行提交：`b4ed45d10efb1512af2e3124fe809e60a7897b1c`
 
-术语更新：新文档使用 `Recovery Level L0-L4`；本文涉及的历史 `U0-U3`
-结果分别对应 `L0-L3`，原始证据文件不重写。
+术语更新：新文档使用“恢复等级 0-4”；本文涉及的历史 `U0-U3` 分别对应
+恢复等级 0-3，原始证据文件不重写。
 
 ## 1. 执行边界
 
-R1 主 screening 不同时拉起 FJSP 和 MAPF 镜像：
+扰动级联主 screening 不同时拉起 FJSP 和 MAPF 镜像：
 
 - SkyEngine、GreedyJobSolver、assigner、local A* 和 reservation A* 均运行在
   本地 `.venv` Python 进程；
@@ -80,13 +80,13 @@ Pogema grid 完全一致。
 
 Brandimarte mk01、maze、seed 0：
 
-- R1A 前的 local A*：1500 步后 clean reference 未完成，job completion 为 0；
+- 修复前的 local A*：1500 步后 clean reference 未完成，job completion 为 0；
 - 只加入方向偏置和同帧状态修复后，plain local A* clean makespan 为 1102，
-  但 12 个 high-severity 分支只完成 10 个；AGV breakdown 的 U2/U3 分支均
-  在 90% job completion 停止；
+  但 12 个 high-severity 分支只完成 10 个；AGV breakdown 的恢复等级 2/3
+  分支均在 90% job completion 停止；
 - liveness guard：752 makespan 完成 clean run；
 - 12 次 fallback activation，共接管 383 步；
-- 同一 case 的 12 个 high-severity R1 分支全部 terminal completion。
+- 同一 case 的 12 个 high-severity 扰动分支全部 terminal completion。
 
 ### 原 reservation failure seeds
 
@@ -125,10 +125,11 @@ PIBT 不是任意图上的完备 MAPF solver。若未来需要更强保证，最
 远端 EECBS/CBS 或“安全停车位 + loaded AGV 串行路由”，并分别报告
 `no_solution`、timeout 和执行失败。
 
-## 8. Gate 影响
+## 8. 对后续研究的影响
 
-R1A 只修复执行基础设施和 solver-error Gate。它不改变 U2/U3 的负收益：
+本阶段只修复执行基础设施和 solver-error 门禁，不改变运输重分配和局部排程
+修复的负收益：
 
-- R1 仍为 `COMPLETED__NOT_PASSED`；
-- R2、Causal、BNN 和 RL 继续阻塞；
-- 修订 U2/U3 后重跑 R1 时，应使用本协议的存活性栈。
+- 扰动级联验证仍未通过；
+- 恢复策略价值验证、因果方法、BNN 和强化学习继续阻塞；
+- 修订恢复等级 2/3 后重新验证扰动级联时，应使用本协议的存活性栈。
