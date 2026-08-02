@@ -281,6 +281,65 @@ class OnlineFJSPTest(unittest.TestCase):
         self.assertEqual(problem.machines[0]["available_at"], 8.0)
         self.assertEqual(problem.input_hash, problem.input_hash)
 
+    def test_partial_scope_includes_earlier_pending_predecessors(self):
+        obs = _simple_observation()
+        obs["jobs"][0].ops.append(
+            Operation(
+                0,
+                2,
+                machine_options_with_time=[(0, 2), (1, 4)],
+                proc_time=2,
+            )
+        )
+        context = _context()
+        problem = build_residual_problem(obs, context)
+        solver = ReplayableHTTPJobSolver(
+            gateway=OnlineFJSPGateway(
+                "http://fjsp",
+                session=_FakeSession(None),
+            )
+        )
+        solver.plan_revision_ledger.append(
+            problem=problem,
+            output_artifact={
+                "machine_actions": [
+                    {
+                        "machine_id": 1,
+                        "job_id": 0,
+                        "op_id": 0,
+                        "start_time": 0,
+                        "expected_end": 5,
+                    },
+                    {
+                        "machine_id": 1,
+                        "job_id": 0,
+                        "op_id": 1,
+                        "start_time": 5,
+                        "expected_end": 8,
+                    },
+                    {
+                        "machine_id": 0,
+                        "job_id": 0,
+                        "op_id": 2,
+                        "start_time": 8,
+                        "expected_end": 10,
+                    },
+                ],
+                "transfer_requests": [],
+                "stats": {"makespan": 10, "status": "OPTIMAL"},
+            },
+            solver={"solver_type": "test"},
+            trigger={"type": "initial_schedule"},
+            recovery_level=None,
+            status="activated",
+        )
+        solver.set_context(context)
+
+        scope, frozen = solver._partial_repair_scope(obs, 0)
+
+        self.assertEqual(scope, ["0:0", "0:1", "0:2"])
+        self.assertEqual(frozen, [])
+
     def test_plan_revision_ledger_round_trip_is_exact(self):
         problem = build_residual_problem(
             _simple_observation(),

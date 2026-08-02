@@ -300,13 +300,18 @@ class ReplayableHTTPJobSolver(JobSolver):
                         min(successors),
                     )
 
-        scope = {
-            key
-            for key in reschedulable
-            if int(key.split(":")[0]) in affected_start
-            and int(key.split(":")[1])
-            >= affected_start[int(key.split(":")[0])]
-        }
+        scope = set()
+        for job_id in affected_start:
+            job_operations = sorted(
+                (
+                    key
+                    for key in reschedulable
+                    if int(key.split(":")[0]) == job_id
+                ),
+                key=lambda key: int(key.split(":")[1]),
+            )
+            if job_operations:
+                scope.update(job_operations)
         frozen = sorted(reschedulable - scope)
         return sorted(scope), frozen
 
