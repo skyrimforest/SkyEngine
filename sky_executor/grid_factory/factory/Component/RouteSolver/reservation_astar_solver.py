@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from collections import deque
 from heapq import heappop, heappush
 from itertools import permutations
 
@@ -46,10 +47,35 @@ class ReservationAStarRouteSolver(RollingMAPFHTTPRouteSolver):
         self._active_mask = None
         self._obstacle_signature = None
         self._replan_serial = 0
+        self._pibt_signature = None
+        self._pibt_priorities = []
+        self.pibt_fallback_count = 0
+        self.pibt_step_count = 0
+        self.planning_failure_count = 0
+        self.fallback_events = []
 
     @staticmethod
     def _obstacles_signature(obstacles):
         return hash((obstacles.shape, obstacles.tobytes()))
+
+    def _task_aware_goals(self, starts, observation_goals):
+        goals, active_mask = super()._task_aware_goals(
+            starts,
+            observation_goals,
+        )
+        if not isinstance(self._task_context, dict):
+            return goals, active_mask
+        agents = self._task_context.get("agents", [])
+        agents_by_id = {
+            getattr(agent, "id", index): agent
+            for index, agent in enumerate(agents)
+        }
+        for agent_idx, start in enumerate(starts):
+            agent = agents_by_id.get(agent_idx)
+            if agent is not None and getattr(agent, "status", "OK") != "OK":
+                goals[agent_idx] = start
+                active_mask[agent_idx] = False
+        return goals, active_mask
 
     @classmethod
     def _space_time_astar(
@@ -207,6 +233,139 @@ class ReservationAStarRouteSolver(RollingMAPFHTTPRouteSolver):
                 return [paths[idx] for idx in range(len(starts))]
         raise RuntimeError("reservation_astar could not find a prioritized plan")
 
+    @staticmethod
+    def _distance_map(obstacles, goal):
+        goal = tuple(goal)
+        distances = {goal: 0}
+        queue = deque([goal])
+        height, width = obstacles.shape
+        while queue:
+            row, col = queue.popleft()
+            for d_row, d_col in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                nxt = row + d_row, col + d_col
+                if (
+                    0 <= nxt[0] < height
+                    and 0 <= nxt[1] < width
+                    and int(obstacles[nxt]) == 0
+                    and nxt not in distances
+                ):
+                    distances[nxt] = distances[(row, col)] + 1
+                    queue.append(nxt)
+        return distances
+
+    def _pibt_actions(self, obstacles, starts, goals, active_mask):
+        """Return one conflict-free PIBT-style step with priority inheritance."""
+        agent_count = len(starts)
+        if len(self._pibt_priorities) != agent_count:
+            self._pibt_priorities = [float(index) / max(agent_count, 1)
+                                     for index in range(agent_count)]
+        for agent_idx in range(agent_count):
+            if active_mask[agent_idx] and starts[agent_idx] != goals[agent_idx]:
+                self._pibt_priorities[agent_idx] += 1.0
+            else:
+                self._pibt_priorities[agent_idx] = (
+                    float(agent_idx) / max(agent_count, 1)
+                )
+
+        distance_maps = [
+            self._distance_map(obstacles, goal)
+            for goal in goals
+        ]
+        occupied = {tuple(cell): idx for idx, cell in enumerate(starts)}
+        decisions = {}
+        reserved = set()
+        visiting = set()
+        unreachable = int(obstacles.shape[0] * obstacles.shape[1]) + 1
+
+        def candidates(agent_idx):
+            start = tuple(starts[agent_idx])
+            cells = []
+            for action, (d_row, d_col) in self.MOVES.items():
+                cell = start[0] + d_row, start[1] + d_col
+                if (
+                    0 <= cell[0] < obstacles.shape[0]
+                    and 0 <= cell[1] < obstacles.shape[1]
+                    and int(obstacles[cell]) == 0
+                ):
+                    cells.append((cell, action))
+            cells.sort(
+                key=lambda item: (
+                    distance_maps[agent_idx].get(item[0], unreachable),
+                    item[1] == 0,
+                    item[0],
+                )
+            )
+            return cells
+
+        def assign(agent_idx, parent=None, must_vacate=False):
+            if agent_idx in decisions:
+                return decisions[agent_idx] != tuple(starts[agent_idx])
+            if agent_idx in visiting:
+                return False
+            visiting.add(agent_idx)
+            start = tuple(starts[agent_idx])
+            for cell, _action in candidates(agent_idx):
+                if must_vacate and cell == start:
+                    continue
+                if parent is not None and cell == tuple(starts[parent]):
+                    continue
+                if cell in reserved:
+                    continue
+                blocker = occupied.get(cell)
+                if blocker is not None and blocker != agent_idx:
+                    if blocker in decisions:
+                        if decisions[blocker] in {cell, start}:
+                            continue
+                    elif not assign(
+                        blocker,
+                        parent=agent_idx,
+                        must_vacate=True,
+                    ):
+                        continue
+                    if decisions.get(blocker) == cell:
+                        continue
+                decisions[agent_idx] = cell
+                reserved.add(cell)
+                visiting.remove(agent_idx)
+                return True
+
+            if not must_vacate and start not in reserved:
+                decisions[agent_idx] = start
+                reserved.add(start)
+                visiting.remove(agent_idx)
+                return True
+            visiting.remove(agent_idx)
+            return False
+
+        order = sorted(
+            range(agent_count),
+            key=lambda idx: (
+                not active_mask[idx],
+                -self._pibt_priorities[idx],
+                idx,
+            ),
+        )
+        for agent_idx in order:
+            assign(agent_idx)
+        for agent_idx, start in enumerate(starts):
+            decisions.setdefault(agent_idx, tuple(start))
+
+        next_positions = [decisions[idx] for idx in range(agent_count)]
+        if len(set(next_positions)) != agent_count:
+            raise RuntimeError("PIBT fallback produced a vertex conflict")
+        actions = [
+            self.ACTIONS[
+                (
+                    next_positions[idx][0] - starts[idx][0],
+                    next_positions[idx][1] - starts[idx][1],
+                )
+            ]
+            for idx in range(agent_count)
+        ]
+        self._expected_positions = next_positions
+        self.pibt_step_count += 1
+        return actions
+
     def plan(self, obs) -> list:
         obstacles, starts, observation_goals = self._extract_global_state(obs)
         desired_goals, active_mask = self._task_aware_goals(
@@ -218,6 +377,22 @@ class ReservationAStarRouteSolver(RollingMAPFHTTPRouteSolver):
             active_mask,
         )
         obstacle_signature = self._obstacles_signature(obstacles)
+        fallback_signature = goal_signature, obstacle_signature
+        if self._pibt_signature == fallback_signature:
+            assigned_goals = self._make_goals_unique(
+                obstacles,
+                starts,
+                desired_goals,
+                active_mask=active_mask,
+            )
+            self._assigned_goals = assigned_goals
+            self._active_mask = list(active_mask)
+            return self._pibt_actions(
+                obstacles,
+                starts,
+                assigned_goals,
+                active_mask,
+            )
         execution_diverged = (
             self._expected_positions is not None
             and tuple(starts) != tuple(self._expected_positions)
@@ -241,12 +416,39 @@ class ReservationAStarRouteSolver(RollingMAPFHTTPRouteSolver):
                 desired_goals,
                 active_mask=active_mask,
             )
-            self._paths = self._build_paths(
-                obstacles,
-                starts,
-                assigned_goals,
-                active_mask,
-            )
+            try:
+                self._paths = self._build_paths(
+                    obstacles,
+                    starts,
+                    assigned_goals,
+                    active_mask,
+                )
+                self._pibt_signature = None
+            except RuntimeError as exc:
+                self._paths = None
+                self._pibt_signature = fallback_signature
+                self.planning_failure_count += 1
+                self.pibt_fallback_count += 1
+                self.fallback_events.append(
+                    {
+                        "replan_serial": self._replan_serial,
+                        "reason": str(exc),
+                        "starts": [list(cell) for cell in starts],
+                        "goals": [list(cell) for cell in assigned_goals],
+                    }
+                )
+                self._assigned_goals = assigned_goals
+                self._active_mask = list(active_mask)
+                self._goal_signature = goal_signature
+                self._obstacle_signature = obstacle_signature
+                self._replan_serial += 1
+                self.query_count += 1
+                return self._pibt_actions(
+                    obstacles,
+                    starts,
+                    assigned_goals,
+                    active_mask,
+                )
             self._assigned_goals = assigned_goals
             self._active_mask = list(active_mask)
             self._goal_signature = goal_signature
@@ -267,6 +469,15 @@ class ReservationAStarRouteSolver(RollingMAPFHTTPRouteSolver):
         ]
         self._expected_positions = expected
         return actions
+
+    def get_diagnostics(self):
+        return {
+            "reservation_replan_count": self.query_count,
+            "planning_failure_count": self.planning_failure_count,
+            "pibt_fallback_count": self.pibt_fallback_count,
+            "pibt_step_count": self.pibt_step_count,
+            "fallback_events": deepcopy(self.fallback_events),
+        }
 
     def get_state(self):
         attributes = {

@@ -702,3 +702,52 @@ screening 一致。另保留 3 个 Brandimarte/maze prioritized-plan failure 和
 R1 状态：`COMPLETED__NOT_PASSED`。R2、Causal、BNN 和 RL 保持阻塞；下一步
 不是训练模型，而是收缩 U2/U3 作用域并重新验证 non-monotonic recovery
 trade-off。
+
+## 2026-08-02 R1A：路由存活性与运输兜底
+
+### 执行环境澄清
+
+- R1 主 screening 是本地 SkyEngine Python 进程，直接读取
+  SkyEngine-FJSP JSON；
+- 本地 reservation A* 和 PIBT 不依赖 MAPF Docker；
+- 只有 LG-LaCAM 复核调用独立 MAPF HTTP 镜像；
+- 没有同时拉起 FJSP/MAPF 两类镜像作为主实验前提。
+
+### 定位并修复的问题
+
+1. local A* 是每车独立的局部单步 A*，其他 AGV 只作为当前帧静态障碍，
+   无跨车 reservation、无 progress detector、无自动升级；
+2. local A* 的 `randint(1, 4)` 因 NumPy 上界排除规则永远不采样动作 4，
+   已改为覆盖 1-4；
+3. reservation A* 的 24-order 有界搜索失败后直接抛异常，已加入
+   PIBT-style priority inheritance 单步 fallback；
+4. 加入 fallback signature，避免目标/路网不变时每步重复昂贵失败搜索；
+5. 新增 `liveness_guard`：活动运输连续 12 步未改善时由 reservation
+   A*/PIBT 接管，恢复窗口后交还 local A*；
+6. 发现 task observation 中 AGV 位置比物理网格慢一帧，导致 fallback 持续
+   从旧状态规划；现改为 agent step 后同帧刷新。
+
+### 端到端证据
+
+- Brandimarte/maze seed 0：原 local A* 1500 步仍为 0% job completion；
+- 加 liveness guard 后 clean makespan 834，55/55 运输合法完成；
+- 同一 case 的 12 个 high-severity R1 分支全部完成；
+- 原 reservation failure seeds 1/2/4 均完成，clean makespan 分别为
+  578/480/573；
+- 三个 seed 的 36 个扰动分支全部完成且无 solver error；
+- seed 1 clean 中 PIBT 接管 2 次、4 步，55/55 pickup/delivery timestamp
+  合法，vertex conflict 与 edge swap 均为 0；
+- 59 项联合回归通过，包括 counterfactual fork 和 rolling MAPF state restore。
+
+协议：
+`experiment/skycausal/protocols/R1A_routing_liveness.md`。
+
+### 证据边界
+
+当前可证明已知失败 case 被修复，不能证明任意图上的无条件必达。PIBT 并非完备
+MAPF solver；形式上的 eventual delivery 仍依赖连通性、临时障碍最终解除、
+可移动空格、足够 episode horizon 和 fallback 持续进展。需要更强保证时应追加
+远端 CBS/EECBS 或安全停车位下的 loaded-AGV 串行路由。
+
+R1A 仅通过执行基础设施验收，不改变 U2/U3 负收益。R1 仍
+`COMPLETED__NOT_PASSED`，R2 保持阻塞。

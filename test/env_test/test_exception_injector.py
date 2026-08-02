@@ -71,6 +71,37 @@ def wait_actions():
 
 
 class ExceptionInjectorTest(unittest.TestCase):
+    def test_task_observation_positions_match_post_move_grid(self):
+        env = make_env([])
+        env.exception_injector.enabled = False
+        env.reset()
+        penv = env.pogema_env
+        start = tuple(penv.grid.positions_xy[0])
+        action = None
+        target = None
+        for candidate_action, (d_row, d_col) in enumerate(
+            penv.grid_config.MOVES[1:],
+            start=1,
+        ):
+            candidate = start[0] + d_row, start[1] + d_col
+            if not penv.grid.has_obstacle(*candidate):
+                action = candidate_action
+                target = candidate
+                break
+        self.assertIsNotNone(action)
+        penv.grid.finishes_xy[0] = target
+        penv.grid.is_active[0] = True
+        actions = wait_actions()
+        actions["agent_actions"] = [action]
+
+        obs, _rewards, _term, _trunc, _info = env.step(actions)
+
+        self.assertEqual(tuple(penv.grid.positions_xy[0]), target)
+        self.assertEqual(
+            tuple(obs["task_observation"]["agents"][0].pos),
+            target,
+        )
+
     def test_default_exception_injector_is_disabled(self):
         env = make_env([])
         env.exception_injector.config["enabled"] = False

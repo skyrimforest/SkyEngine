@@ -73,7 +73,7 @@ class AStarRouteSolver(RouteSolver):
             actions.append(self.actions[(next_node[0] - start[0], next_node[1] - start[1])])
         for idx, action in enumerate(actions):
             if self._rnd.random() < self._random_rate:
-                actions[idx] = self._rnd.randint(1, 4)
+                actions[idx] = self._rnd.randint(1, len(self.actions))
         return actions
 
 

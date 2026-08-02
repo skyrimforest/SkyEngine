@@ -332,6 +332,13 @@ class HierarchicalRecoveryController:
             solver._expected_positions = None
         if hasattr(solver, "_steps_since_replan"):
             solver._steps_since_replan = 0
+        if hasattr(solver, "_pibt_signature"):
+            solver._pibt_signature = None
+        fallback = getattr(solver, "fallback", None)
+        if fallback is not None:
+            fallback._goal_signature = None
+            fallback._expected_positions = None
+            fallback._pibt_signature = None
         for agent in getattr(solver, "agents", None) or []:
             if hasattr(agent, "reset"):
                 agent.reset()

@@ -909,6 +909,22 @@ experiment/skycausal/runs/<experiment_id>/
 设计有选择的 U2/U3 proposal，并单独验证 adjustment cost、machine queue
 congestion 和 material handoff 的收益条件。
 
+R1A 路由基础设施修订：`INFRASTRUCTURE_ACCEPTED`
+
+- [x] 区分 local A* episode-cap 活锁与 reservation 显式 planning failure；
+- [x] 修复 local A* 随机探索不包含动作 4；
+- [x] reservation failure 后切 PIBT-style priority inheritance；
+- [x] 目标/路网不变时保持 fallback，避免重复失败搜索；
+- [x] local A* 无进展 12 步后由 liveness guard 接管；
+- [x] 修复 task observation AGV 坐标慢一帧；
+- [x] snapshot/restore 覆盖 guard 和 fallback 状态；
+- [x] 原失败 seeds 1/2/4 及 36 个扰动分支均 terminal completion；
+- [x] 验证 55/55 pickup/delivery、0 vertex conflict、0 edge swap。
+
+该修订消除已知 solver error，但不改变 U2/U3 的 paired 负收益，也不解除 R2
+门禁。协议见
+`experiment/skycausal/protocols/R1A_routing_liveness.md`。
+
 #### R2：干预范围选择是否有价值
 
 优先级：`P0`

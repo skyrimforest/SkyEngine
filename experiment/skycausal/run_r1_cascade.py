@@ -85,9 +85,12 @@ def _make_env(
         "rolling_mapf_http",
         "reservation_astar",
     }
+    use_coordinated_execution = (
+        use_global_mapf or route_solver == "liveness_guard"
+    )
     os.environ["OBS_TYPE"] = "MAPF" if use_global_mapf else "default"
     os.environ["COLLISION_SYSTEM"] = (
-        "soft" if use_global_mapf else "priority"
+        "soft" if use_coordinated_execution else "priority"
     )
     return create_env_from_instance(
         fjsp_path,
@@ -116,6 +119,13 @@ def _make_coordinator(
         }
     elif route_solver == "reservation_astar":
         route_kwargs = {"seed": seed, "forbid_follow": False}
+    elif route_solver == "liveness_guard":
+        route_kwargs = {
+            "random_seed": seed,
+            "random_rate": 0.2,
+            "stall_threshold": 12,
+            "recovery_window": 32,
+        }
     else:
         route_kwargs = {"random_seed": seed, "random_rate": 0.2}
     return Coordinator(
@@ -167,6 +177,10 @@ def _rollout(env, coordinator, obs, max_steps: int, audit: dict) -> dict:
             break
     summary = summarize_trajectory(env, rows, audit)
     summary["schedule_nervousness"] = coordinator.get_schedule_nervousness()
+    if hasattr(coordinator.route_solver, "get_diagnostics"):
+        summary["route_liveness"] = (
+            coordinator.route_solver.get_diagnostics()
+        )
     return summary
 
 
@@ -455,7 +469,12 @@ def main():
     parser.add_argument("--exogenous-seed-base", type=int, default=51000)
     parser.add_argument(
         "--route-solver",
-        choices=("astar", "reservation_astar", "rolling_mapf_http"),
+        choices=(
+            "astar",
+            "liveness_guard",
+            "reservation_astar",
+            "rolling_mapf_http",
+        ),
         default="reservation_astar",
     )
     parser.add_argument(

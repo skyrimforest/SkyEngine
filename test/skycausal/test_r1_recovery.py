@@ -1,5 +1,6 @@
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 
@@ -16,6 +17,12 @@ from sky_executor.grid_factory.factory.Utils.feature_extractor import (
 from sky_executor.grid_factory.factory.Component.RouteSolver.reservation_astar_solver import (
     ReservationAStarRouteSolver,
 )
+from sky_executor.grid_factory.factory.Component.RouteSolver.liveness_guard_solver import (
+    LivenessGuardRouteSolver,
+)
+from sky_executor.grid_factory.factory.Component.RouteSolver.astart_solver.astar_solver import (
+    AStarRouteSolver,
+)
 from sky_executor.grid_factory.factory.Utils.structure import (
     Job,
     Machine,
@@ -25,6 +32,27 @@ from sky_executor.grid_factory.factory.Utils.structure import (
 
 
 class R1RecoveryTest(unittest.TestCase):
+    def test_local_astar_random_exploration_includes_action_four(self):
+        class RightmostRng:
+            def random(self):
+                return 0.0
+
+            def randint(self, low, high):
+                self.bounds = low, high
+                return high - 1
+
+        solver = AStarRouteSolver(random_rate=1.0)
+        solver._rnd = RightmostRng()
+        obstacles = np.zeros((5, 5), dtype=np.int8)
+        agents = np.zeros((5, 5), dtype=np.int8)
+        goal = np.zeros((5, 5), dtype=np.int8)
+        goal[2, 2] = 1
+
+        actions = solver.plan([(obstacles, agents, goal)])
+
+        self.assertEqual(actions, [4])
+        self.assertEqual(solver._rnd.bounds, (1, 5))
+
     def test_reservation_astar_paths_have_no_vertex_or_swap_conflicts(self):
         solver = ReservationAStarRouteSolver(seed=7)
         obstacles = np.zeros((5, 5), dtype=np.int8)
@@ -46,6 +74,150 @@ class R1RecoveryTest(unittest.TestCase):
                     padded[0][step - 1] == padded[1][step]
                     and padded[1][step - 1] == padded[0][step]
                 )
+
+    def test_reservation_failure_falls_back_to_pibt_without_raising(self):
+        solver = ReservationAStarRouteSolver(seed=7)
+        task = RoutingTask(
+            task_id=1,
+            job_id=0,
+            op_id=0,
+            source=(2, 0),
+            destination=(2, 4),
+            ready_time=0,
+            pickup_time=0,
+        )
+        agents = [
+            SimpleNamespace(
+                id=0,
+                pos=(2, 0),
+                current_task=task,
+                status="OK",
+            ),
+            SimpleNamespace(
+                id=1,
+                pos=(2, 1),
+                current_task=None,
+                status="OK",
+            ),
+        ]
+        obstacles = np.zeros((5, 5), dtype=np.int8)
+        solver.set_context({"agents": agents})
+        observations = [
+            {
+                "global_obstacles": obstacles,
+                "global_xy": agent.pos,
+                "global_target_xy": (
+                    task.destination if agent.id == 0 else agent.pos
+                ),
+            }
+            for agent in agents
+        ]
+
+        with patch.object(
+            solver,
+            "_build_paths",
+            side_effect=RuntimeError("forced failure"),
+        ):
+            actions = solver.plan(observations)
+
+        next_positions = solver._apply_actions(
+            [agent.pos for agent in agents],
+            actions,
+        )
+        self.assertEqual(len(set(next_positions)), 2)
+        self.assertEqual(solver.pibt_fallback_count, 1)
+        self.assertEqual(solver.planning_failure_count, 1)
+
+    def test_local_astar_liveness_guard_activates_after_stall(self):
+        guard = LivenessGuardRouteSolver(
+            random_seed=7,
+            random_rate=0.0,
+            stall_threshold=1,
+            recovery_window=4,
+        )
+        task = RoutingTask(
+            task_id=2,
+            job_id=0,
+            op_id=0,
+            source=(2, 0),
+            destination=(2, 4),
+            ready_time=0,
+            pickup_time=0,
+        )
+        agents = [
+            SimpleNamespace(
+                id=0,
+                pos=(2, 0),
+                current_task=task,
+                status="OK",
+            ),
+            SimpleNamespace(
+                id=1,
+                pos=(2, 1),
+                current_task=None,
+                status="OK",
+            ),
+        ]
+        guard.set_context(
+            {
+                "agents": agents,
+                "obstacle_grid": np.zeros((5, 5), dtype=np.int8),
+                "env_timeline": 10,
+            }
+        )
+        guard._update_progress()
+        actions = guard.plan(obs=None)
+
+        self.assertEqual(len(actions), 2)
+        self.assertEqual(guard.fallback_activation_count, 1)
+        self.assertGreater(guard.fallback_step_count, 0)
+
+    def test_liveness_guard_state_replays_fallback_action(self):
+        guard = LivenessGuardRouteSolver(
+            random_seed=7,
+            random_rate=0.0,
+            stall_threshold=1,
+            recovery_window=4,
+        )
+        task = RoutingTask(
+            task_id=3,
+            job_id=0,
+            op_id=0,
+            source=(2, 0),
+            destination=(2, 4),
+            ready_time=0,
+            pickup_time=0,
+        )
+        context = {
+            "agents": [
+                SimpleNamespace(
+                    id=0,
+                    pos=(2, 0),
+                    current_task=task,
+                    status="OK",
+                ),
+                SimpleNamespace(
+                    id=1,
+                    pos=(2, 1),
+                    current_task=None,
+                    status="OK",
+                ),
+            ],
+            "obstacle_grid": np.zeros((5, 5), dtype=np.int8),
+            "env_timeline": 10,
+        }
+        guard.set_context(context)
+        guard._update_progress()
+        guard.plan(obs=None)
+        state = guard.get_state()
+
+        restored = LivenessGuardRouteSolver()
+        restored.set_state(state)
+        guard.set_context(context)
+        restored.set_context(context)
+
+        self.assertEqual(guard.plan(obs=None), restored.plan(obs=None))
+        self.assertEqual(guard.get_diagnostics(), restored.get_diagnostics())
 
     def test_reference_due_dates_are_frozen_on_jobs_and_operations(self):
         jobs = [

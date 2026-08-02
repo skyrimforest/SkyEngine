@@ -208,6 +208,20 @@ class GridFactoryEnv(ParallelEnv):
                 patched_agent_actions
             )
 
+        # task_step runs before physical movement, so refresh all position- and
+        # event-sensitive task fields after the agent step. Without this,
+        # assigners and liveness fallbacks plan from one-frame-old AGV positions.
+        if isinstance(t_obs, dict):
+            t_obs["agents"] = self.pogema_env.get_agv_info()
+            t_obs["machines"] = self.pogema_env.machines
+            t_obs["pending_transfers"] = self.pogema_env.transfers_to_assign
+            t_obs["env_timeline"] = self.pogema_env.env_timeline
+            t_obs["obstacle_grid"] = self.pogema_env.grid.obstacles
+            self.exception_injector.enrich_task_observation(
+                t_obs,
+                self.pogema_env,
+            )
+
         # 合并输出
         observations, rewards, terminations, truncated, info = self.pack_output(
             [j_obs, j_reward, j_terminated, j_truncated, j_info],
