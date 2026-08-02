@@ -7,10 +7,16 @@ from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from typing import Iterable
 
+from experiment.skycausal.recovery_levels import (
+    legacy_level_mapping,
+    legacy_recovery_label,
+    normalize_recovery_level,
+    recovery_action,
+)
 from sky_executor.grid_factory.factory.Utils.structure import RoutingTask
 
 
-RECOVERY_LEVELS = {"U0": 0, "U1": 1, "U2": 2, "U3": 3}
+RECOVERY_LEVELS = legacy_level_mapping(max_level=3)
 DISRUPTION_DURATIONS = {
     "machine_breakdown": {"low": 5, "medium": 15, "high": 30},
     "agv_breakdown": {"low": 5, "medium": 15, "high": 30},
@@ -281,7 +287,9 @@ def choose_r1_targets(
 
 @dataclass
 class RecoveryAudit:
-    strategy: str
+    recovery_level: int
+    recovery_action: str
+    legacy_strategy: str
     actions: list[dict] = field(default_factory=list)
     route_replan_count: int = 0
     agv_reassignment_count: int = 0
@@ -291,7 +299,11 @@ class RecoveryAudit:
 
     def as_dict(self) -> dict:
         return {
-            "strategy": self.strategy,
+            "recovery_level": int(self.recovery_level),
+            "recovery_action": self.recovery_action,
+            "legacy_strategy": self.legacy_strategy,
+            # Frozen result readers still group branches by ``strategy``.
+            "strategy": self.legacy_strategy,
             "actions": list(self.actions),
             "route_replan_count": self.route_replan_count,
             "agv_reassignment_count": self.agv_reassignment_count,
@@ -302,14 +314,21 @@ class RecoveryAudit:
 
 
 class HierarchicalRecoveryController:
-    """Apply the preregistered nested U0-U3 actions after event detection."""
+    """Apply the preregistered nested recovery levels 0-3."""
 
-    def __init__(self, strategy: str):
-        if strategy not in RECOVERY_LEVELS:
-            raise ValueError(f"unknown recovery strategy: {strategy}")
-        self.strategy = strategy
-        self.level = RECOVERY_LEVELS[strategy]
-        self.audit = RecoveryAudit(strategy)
+    def __init__(self, strategy: int | str):
+        level = normalize_recovery_level(strategy)
+        if int(level) > 3:
+            raise ValueError(
+                "joint full rescheduling is not implemented by this controller"
+            )
+        self.level = int(level)
+        self.strategy = legacy_recovery_label(level)
+        self.audit = RecoveryAudit(
+            recovery_level=self.level,
+            recovery_action=recovery_action(level),
+            legacy_strategy=self.strategy,
+        )
 
     def apply(self, env, coordinator, event: dict) -> dict:
         if self.level >= 1:

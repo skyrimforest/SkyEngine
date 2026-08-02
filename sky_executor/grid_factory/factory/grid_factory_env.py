@@ -215,7 +215,15 @@ class GridFactoryEnv(ParallelEnv):
             t_obs["agents"] = self.pogema_env.get_agv_info()
             t_obs["machines"] = self.pogema_env.machines
             t_obs["pending_transfers"] = self.pogema_env.transfers_to_assign
+            t_obs["buffered_tasks"] = self.pogema_env.buffered_tasks
+            t_obs["transfers_to_assign"] = (
+                self.pogema_env.transfers_to_assign
+            )
+            t_obs["active_transfers"] = self.pogema_env.active_transfers
             t_obs["env_timeline"] = self.pogema_env.env_timeline
+            t_obs["machine_process_time"] = dict(
+                self.pogema_env.machine_process_time
+            )
             t_obs["obstacle_grid"] = self.pogema_env.grid.obstacles
             self.exception_injector.enrich_task_observation(
                 t_obs,
@@ -298,8 +306,12 @@ class GridFactoryEnv(ParallelEnv):
         task_observation = {
             "machines": penv.machines,
             "pending_transfers": penv.transfers_to_assign,
+            "buffered_tasks": penv.buffered_tasks,
+            "transfers_to_assign": penv.transfers_to_assign,
+            "active_transfers": penv.active_transfers,
             "agents": penv.get_agv_info(),
             "env_timeline": penv.env_timeline,
+            "machine_process_time": dict(penv.machine_process_time),
             "obstacle_grid": penv.grid.obstacles,
             "grid_height": penv.grid.obstacles.shape[0],
             "grid_width": penv.grid.obstacles.shape[1],

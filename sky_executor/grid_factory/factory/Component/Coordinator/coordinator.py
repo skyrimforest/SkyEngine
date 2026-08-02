@@ -87,6 +87,8 @@ class Coordinator:
         assert task_observation is not None, "请提供任务观测信息"
 
         # 1 获取 Job 层计划
+        if hasattr(self.job_solver, "set_context"):
+            self.job_solver.set_context(task_observation)
         job_decision = self.job_solver.plan(job_observation)
         if hasattr(self.job_solver, "get_schedule_audit"):
             self.schedule_revision_tracker.observe(

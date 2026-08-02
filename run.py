@@ -346,9 +346,10 @@ if __name__ == "__main__":
         }
 
     # 运输时间预估器: 基于 BFS 最短路 + 历史反馈
+    job_solver_name = os.getenv("SOLVER_JOB", "greedy")
     transfer_estimator = None
     transport_aware = os.getenv("TRANSPORT_AWARE", "1") == "1"
-    if transport_aware and os.getenv("SOLVER_JOB", "greedy") == "greedy":
+    if transport_aware and job_solver_name == "greedy":
         try:
             import numpy as np
             obstacles = env.pogema_env.grid.get_obstacles()
@@ -361,10 +362,30 @@ if __name__ == "__main__":
             LOGGER.warning(f"[Run] 运输感知初始化失败，回退到无感知: {e}")
             transfer_estimator = None
 
+    job_solver_kwargs = {}
+    if job_solver_name == "online_fjsp":
+        job_solver_kwargs = {
+            "service_url": os.getenv(
+                "FJSP_SERVICE_URL",
+                "http://fjsp:8002",
+            ),
+            "algorithm": "cp_sat",
+            "config": {
+                "time_limit": float(
+                    os.getenv("FJSP_TIME_LIMIT", "30")
+                ),
+                "num_workers": int(
+                    os.getenv("FJSP_NUM_WORKERS", "1")
+                ),
+                "seed": int(os.getenv("SEED", "42")),
+            },
+        }
+
     coordinator = Coordinator(
-        job_solver=os.getenv("SOLVER_JOB", "greedy"),
+        job_solver=job_solver_name,
         route_solver=route_solver_name,
         assigner=os.getenv("SOLVER_ASSIGN", "random"),
+        job_solver_kwargs=job_solver_kwargs,
         route_solver_kwargs=route_solver_kwargs,
         transfer_time_estimator=transfer_estimator,
     )
@@ -391,7 +412,7 @@ if __name__ == "__main__":
         print(f"[Warmup] WARNING: {name} ({url}) did not become ready within {max_wait}s")
         return False
 
-    if os.getenv("SOLVER_JOB", "greedy") == "http":
+    if job_solver_name in {"http", "online_fjsp"}:
         _wait_for_service("FJSP", os.getenv("FJSP_SERVICE_URL", "http://fjsp:8002"))
     if route_solver_name in {"http", "rolling_mapf_http"}:
         _wait_for_service("MAPF", os.getenv("MAPF_SERVICE_URL", "http://mapf:8001"))

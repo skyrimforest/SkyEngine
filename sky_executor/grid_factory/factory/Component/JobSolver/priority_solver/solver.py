@@ -12,10 +12,15 @@ from sky_executor.grid_factory.factory.Component.JobSolver.template_solver.job_s
 from sky_executor.grid_factory.factory.Component.JobSolver.utils.op_priority_greedy import (
     priority_greedy,
 )
+from sky_executor.grid_factory.factory.Component.JobSolver.plan_revision import (
+    PlanRevisionLedger,
+    build_residual_problem,
+)
 from sky_executor.grid_factory.factory.Utils.structure import (
     JobSolverResult,
     RoutingTask,
 )
+from copy import deepcopy
 from typing import List
 
 #  在线动态调度 (Online Scheduling) 场景下：
@@ -58,6 +63,11 @@ class GreedyJobSolver(JobSolver):
         self.transfer_requests = []  # 待触发的转运请求
         self.time_stamp = 0
         self.task_idx = 0
+        self.plan_revision_ledger = PlanRevisionLedger()
+        self._task_context = None
+
+    def set_context(self, task_context: dict) -> None:
+        self._task_context = task_context
 
     def create_routing_task(self, task_dict: dict) -> RoutingTask:
         """
@@ -111,6 +121,10 @@ class GreedyJobSolver(JobSolver):
 
         # === 第一次调用,初始化计划 ===
         if not self.initialized:
+            residual_problem = build_residual_problem(
+                obs,
+                self._task_context,
+            )
             print(
                 f"\n[JobSolver] Initializing schedule with {len(jobs)} jobs and {len(machines)} machines"
             )
@@ -156,6 +170,39 @@ class GreedyJobSolver(JobSolver):
                 for task in self.fixed_plan.transfer_requests
             ]
             self.transfer_requests.sort(key=lambda x: x.ready_time)
+            audit = self._fixed_plan_audit()
+            self.plan_revision_ledger.append(
+                problem=residual_problem,
+                output_artifact={
+                    "machine_actions": [
+                        {
+                            "machine_id": int(machine_id),
+                            "job_id": int(job_id),
+                            "op_id": int(op_id),
+                            "start_time": float(start),
+                            "expected_end": float(end),
+                        }
+                        for machine_id, tasks in sorted(
+                            self.fixed_plan.machine_schedule.items()
+                        )
+                        for start, end, job_id, op_id in sorted(tasks)
+                    ],
+                    "transfer_requests": deepcopy(
+                        self.fixed_plan.transfer_requests
+                    ),
+                    "schedule_audit": audit,
+                    "stats": deepcopy(self.fixed_plan.stats),
+                },
+                solver={
+                    "solver_type": "greedy",
+                    "priority_rule": self.priority_rule,
+                    "transport_aware": (
+                        self.transfer_time_estimator is not None
+                    ),
+                },
+                trigger={"type": "initial_schedule"},
+                recovery_level=None,
+            )
             self.initialized = True
 
         # === 检查是否有可启动的 转运任务 ===
@@ -165,7 +212,7 @@ class GreedyJobSolver(JobSolver):
             "transfer_requests": ready_transfers,
         }
 
-    def get_schedule_audit(self) -> dict:
+    def _fixed_plan_audit(self) -> dict:
         if self.fixed_plan is None:
             return {
                 "initialized": False,
@@ -206,6 +253,51 @@ class GreedyJobSolver(JobSolver):
             "planned_finish_times": planned_finish_times,
             "planned_makespan": self.fixed_plan.stats.get("makespan"),
         }
+
+    def get_schedule_audit(self) -> dict:
+        current = self.plan_revision_ledger.current
+        if current is not None:
+            return current.schedule_audit()
+        return self._fixed_plan_audit()
+
+    def get_plan_revisions(self) -> list[dict]:
+        return [
+            revision.to_dict()
+            for revision in self.plan_revision_ledger.revisions
+        ]
+
+    def get_state(self) -> dict:
+        return {
+            "schema_version": "skycausal.greedy-job-solver-state.v1",
+            "initialized": self.initialized,
+            "fixed_plan": deepcopy(self.fixed_plan),
+            "transfer_requests": deepcopy(self.transfer_requests),
+            "time_stamp": self.time_stamp,
+            "task_idx": self.task_idx,
+            "plan_revision_ledger": (
+                self.plan_revision_ledger.get_state()
+            ),
+        }
+
+    def set_state(self, state: dict) -> None:
+        if state.get("schema_version") != (
+            "skycausal.greedy-job-solver-state.v1"
+        ):
+            raise ValueError(
+                "unsupported greedy job-solver state schema: "
+                f"{state.get('schema_version')!r}"
+            )
+        self.initialized = bool(state.get("initialized", False))
+        self.fixed_plan = deepcopy(state.get("fixed_plan"))
+        self.transfer_requests = deepcopy(
+            state.get("transfer_requests", [])
+        )
+        self.time_stamp = int(state.get("time_stamp", 0))
+        self.task_idx = int(state.get("task_idx", 0))
+        self.plan_revision_ledger.set_state(
+            state.get("plan_revision_ledger", {})
+        )
+        self._task_context = None
 
     def _trigger_ready_transfers(self, current_time: float) -> List[RoutingTask]:
         """根据时间触发新的 transfer 请求"""
