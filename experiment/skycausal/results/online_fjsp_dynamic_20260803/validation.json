@@ -1,0 +1,370 @@
+{
+  "schema_version": "skycausal.online-fjsp-validation.v2",
+  "status": "PASSED",
+  "service_url": "http://localhost:18120",
+  "seed": 7,
+  "provenance": {
+    "skyengine_commit": "51e6dd4",
+    "fjsp_commit": "0c5b6aa",
+    "image_digest": "sha256:d2d0f9c748981bae6c502eb557d9da23d8193d237d0309bb763ad1437b790025"
+  },
+  "health_before": {
+    "initialized": false,
+    "solver": "CP-SAT",
+    "status": "ok"
+  },
+  "health_after": {
+    "initialized": false,
+    "solver": "CP-SAT",
+    "status": "ok"
+  },
+  "checks": {
+    "stateless_service_cursor": true,
+    "independent_input_hash": true,
+    "independent_decision_hash": true,
+    "local_cache_replay": true,
+    "terminal_completion": true,
+    "branch_input_hash": true,
+    "branch_decision_hash": true,
+    "processing_operation_frozen": true,
+    "successor_rescheduled": true,
+    "branch_execution_ready": true,
+    "dynamic_revision_activated": true,
+    "dynamic_local_scope": true,
+    "dynamic_machine_reassignment": true,
+    "dynamic_processing_preserved": true,
+    "dynamic_terminal_completion": true,
+    "dynamic_unique_delivery": true,
+    "dynamic_cancelled_tasks_not_executed": true,
+    "dynamic_transport_semantics": true,
+    "dynamic_input_hash_replay": true,
+    "dynamic_decision_hash_replay": true,
+    "dynamic_activation_audit_replay": true,
+    "dynamic_terminal_replay": true,
+    "dynamic_live_rollback": true
+  },
+  "independent_solve": {
+    "same_input_hash": true,
+    "same_decision_output_hash": true,
+    "local_cache_replay_equal": true,
+    "first_revision_id": "revision-0000-3fa8591214c2",
+    "second_revision_id": "revision-0000-3fa8591214c2",
+    "input_hash": "5211be50cfadda608c3df179dfed3deb5bf96c4dd34bd1a771fb1cef243c1558",
+    "decision_output_hash": "3fa8591214c288a242c5465524898f42a327003ed935b24b2e0d4f840432a070",
+    "artifact_hashes": [
+      "7907d89863ce3d110aeb97d50a88ced5c0d8909376692f7c5a797d7f1c3e5934",
+      "d63856a05ecbf5d028ba520545719e6e39176f7e12306a8a93e58a6bf1e93b10"
+    ]
+  },
+  "terminal_smoke": {
+    "completed": true,
+    "steps": 13,
+    "job_completion_time": 11,
+    "finished_transport_count": 1,
+    "remote_disabled_after_initial_plan": true,
+    "job_solver_diagnostics": {
+      "request_count": 1,
+      "cache_hit_count": 0,
+      "cached_artifact_count": 1,
+      "failure_events": [],
+      "plan_revision_count": 1,
+      "current_plan_revision_id": "revision-0000-3fa8591214c2",
+      "active_plan_revision_id": "revision-0000-3fa8591214c2",
+      "pending_transfer_count": 0
+    }
+  },
+  "branch_replan": {
+    "timeline": 10,
+    "frozen_operations": [
+      "0:0"
+    ],
+    "reschedulable_operations": [
+      "0:1"
+    ],
+    "same_input_hash": true,
+    "same_decision_output_hash": true,
+    "execution_ready": true,
+    "machine_actions": [
+      {
+        "machine_id": 1,
+        "job_id": 0,
+        "op_id": 1,
+        "start_time": 13.0,
+        "expected_end": 16.0
+      }
+    ]
+  },
+  "dynamic_activation": {
+    "branch_timeline": 10,
+    "initial_machine_assignments": {
+      "0:0": 0,
+      "1:0": 0
+    },
+    "live_rollback": {
+      "status": "activation_failed",
+      "failure": "injected live activation failure",
+      "physical_state_equal": true,
+      "rollback_reason": "injected live activation failure"
+    },
+    "first": {
+      "completed": true,
+      "steps_after_activation": 38,
+      "revision_id": "revision-0001-ed4e190ac767",
+      "input_hash": "0caef4d518c0cc5a5acbe1441d5258e682a5a83d8263fe13b63e6bc78f68f00f",
+      "decision_output_hash": "ed4e190ac767790e846c02c0342a9db63b90e68eaced3300bc0c9086eb46064e",
+      "status": "activated",
+      "repair_scope": [
+        "1:0"
+      ],
+      "activation": {
+        "status": "activated",
+        "timeline": 10,
+        "affected_operations": [
+          "1:0"
+        ],
+        "cancelled_task_ids": [
+          1
+        ],
+        "released_agent_ids": [],
+        "replacement_task_ids": [
+          2
+        ],
+        "machine_assignment_changes": [
+          {
+            "operation": "1:0",
+            "from_machine": 0,
+            "to_machine": 1
+          }
+        ],
+        "route_cache_invalidated": true,
+        "rollback_reason": null
+      },
+      "effective_schedule": {
+        "initialized": true,
+        "plan_revision_id": "revision-0001-ed4e190ac767",
+        "machine_assignments": {
+          "0:0": 0,
+          "1:0": 1
+        },
+        "operation_order": {
+          "0": [
+            "0:0"
+          ],
+          "1": [
+            "1:0"
+          ]
+        },
+        "planned_start_times": {
+          "0:0": 0.0,
+          "1:0": 10.0
+        },
+        "planned_finish_times": {
+          "0:0": 8.0,
+          "1:0": 30.0
+        },
+        "planned_makespan": 30.0
+      },
+      "processing_operation_preserved": true,
+      "processing_elapsed_after_activation": 1,
+      "finished_operations": [
+        "0:0",
+        "1:0"
+      ],
+      "finished_task_ids": [
+        0,
+        2
+      ],
+      "cancelled_tasks_not_executed": true,
+      "unique_operation_delivery": true,
+      "transport_semantics_valid": true,
+      "job_completion_times": [
+        46,
+        41
+      ],
+      "event_types": [
+        "machine_breakdown",
+        "machine_recovery"
+      ],
+      "collision_count": 0,
+      "recovery_audit": {
+        "recovery_level": 3,
+        "recovery_action": "partial_schedule_repair",
+        "legacy_strategy": "U3",
+        "strategy": "U3",
+        "actions": [
+          {
+            "type": "route_replan"
+          },
+          {
+            "type": "partial_schedule_repair_activated",
+            "machine_id": 0,
+            "plan_revision_id": "revision-0001-ed4e190ac767",
+            "repair_scope": [
+              "1:0"
+            ],
+            "activation": {
+              "status": "activated",
+              "timeline": 10,
+              "affected_operations": [
+                "1:0"
+              ],
+              "cancelled_task_ids": [
+                1
+              ],
+              "released_agent_ids": [],
+              "replacement_task_ids": [
+                2
+              ],
+              "machine_assignment_changes": [
+                {
+                  "operation": "1:0",
+                  "from_machine": 0,
+                  "to_machine": 1
+                }
+              ],
+              "route_cache_invalidated": true,
+              "rollback_reason": null
+            }
+          }
+        ],
+        "route_replan_count": 1,
+        "agv_reassignment_count": 0,
+        "machine_reassignment_count": 1,
+        "migrated_operation_count": 1,
+        "lost_processing_steps": 0.0
+      }
+    },
+    "second": {
+      "completed": true,
+      "steps_after_activation": 38,
+      "revision_id": "revision-0001-ed4e190ac767",
+      "input_hash": "0caef4d518c0cc5a5acbe1441d5258e682a5a83d8263fe13b63e6bc78f68f00f",
+      "decision_output_hash": "ed4e190ac767790e846c02c0342a9db63b90e68eaced3300bc0c9086eb46064e",
+      "status": "activated",
+      "repair_scope": [
+        "1:0"
+      ],
+      "activation": {
+        "status": "activated",
+        "timeline": 10,
+        "affected_operations": [
+          "1:0"
+        ],
+        "cancelled_task_ids": [
+          1
+        ],
+        "released_agent_ids": [],
+        "replacement_task_ids": [
+          2
+        ],
+        "machine_assignment_changes": [
+          {
+            "operation": "1:0",
+            "from_machine": 0,
+            "to_machine": 1
+          }
+        ],
+        "route_cache_invalidated": true,
+        "rollback_reason": null
+      },
+      "effective_schedule": {
+        "initialized": true,
+        "plan_revision_id": "revision-0001-ed4e190ac767",
+        "machine_assignments": {
+          "0:0": 0,
+          "1:0": 1
+        },
+        "operation_order": {
+          "0": [
+            "0:0"
+          ],
+          "1": [
+            "1:0"
+          ]
+        },
+        "planned_start_times": {
+          "0:0": 0.0,
+          "1:0": 10.0
+        },
+        "planned_finish_times": {
+          "0:0": 8.0,
+          "1:0": 30.0
+        },
+        "planned_makespan": 30.0
+      },
+      "processing_operation_preserved": true,
+      "processing_elapsed_after_activation": 1,
+      "finished_operations": [
+        "0:0",
+        "1:0"
+      ],
+      "finished_task_ids": [
+        0,
+        2
+      ],
+      "cancelled_tasks_not_executed": true,
+      "unique_operation_delivery": true,
+      "transport_semantics_valid": true,
+      "job_completion_times": [
+        46,
+        41
+      ],
+      "event_types": [
+        "machine_breakdown",
+        "machine_recovery"
+      ],
+      "collision_count": 0,
+      "recovery_audit": {
+        "recovery_level": 3,
+        "recovery_action": "partial_schedule_repair",
+        "legacy_strategy": "U3",
+        "strategy": "U3",
+        "actions": [
+          {
+            "type": "route_replan"
+          },
+          {
+            "type": "partial_schedule_repair_activated",
+            "machine_id": 0,
+            "plan_revision_id": "revision-0001-ed4e190ac767",
+            "repair_scope": [
+              "1:0"
+            ],
+            "activation": {
+              "status": "activated",
+              "timeline": 10,
+              "affected_operations": [
+                "1:0"
+              ],
+              "cancelled_task_ids": [
+                1
+              ],
+              "released_agent_ids": [],
+              "replacement_task_ids": [
+                2
+              ],
+              "machine_assignment_changes": [
+                {
+                  "operation": "1:0",
+                  "from_machine": 0,
+                  "to_machine": 1
+                }
+              ],
+              "route_cache_invalidated": true,
+              "rollback_reason": null
+            }
+          }
+        ],
+        "route_replan_count": 1,
+        "agv_reassignment_count": 0,
+        "machine_reassignment_count": 1,
+        "migrated_operation_count": 1,
+        "lost_processing_steps": 0.0
+      }
+    },
+    "same_input_hash": true,
+    "same_decision_output_hash": true,
+    "same_activation_audit": true,
+    "same_terminal_result": true
+  }
+}

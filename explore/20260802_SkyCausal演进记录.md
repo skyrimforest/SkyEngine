@@ -822,3 +822,56 @@ MAPF solver；形式上的 eventual delivery 仍依赖连通性、临时障碍�
 `activate=True` 会显式失败，因为 buffered、assigned、loaded transport 和
 machine queue 的替换规则尚未实现。恢复等级 3/4、DE/PSO/DRL 和恢复策略价值
 实验继续阻塞，等待下一次审批。
+
+## 2026-08-03 动态计划替换与局部排程修复验收
+
+### 新增能力
+
+1. 新增独立 `PlanRevisionActivator`，以事务方式撤销旧运输并安装新计划；
+2. 未发出、pending、buffered、待分配和 assigned-before-pickup 运输可撤销；
+3. loaded transport、machine input queue、加工中和已完成工序保持冻结；
+4. 恢复等级 3 的作用域按“受故障机器影响的最早未开始工序 + 同 Job 后缀”
+   展开，避免上游机器变化后保留错误的下游取料源；
+5. 激活时同步更新工序机器分配、清理 urgent reservation、分配唯一 task id，
+   并失效 route cache 和停滞状态；
+6. 激活失败恢复环境、JobSolver future tasks/task cursor 和 RouteSolver state；
+7. 计划修订新增独立 activation audit，不进入计划决策 hash；
+8. 仅查询或激活失败的修订不会覆盖最近已激活执行计划；
+9. `HierarchicalRecoveryController` 对 `online_fjsp` 优先调用 CP-SAT 局部修复，
+   非在线 solver 继续保留旧 restart migration baseline。
+
+### 定位并修复的问题
+
+- assigned-before-pickup 曾因挂在 AGV/active queue 上被误判为 committed，现
+  只有 loaded transport 才构成运输承诺；
+- 直接对 Gym wrapper 属性赋值会形成 shadow state，导致回滚恢复底层环境后
+  表面容器仍是半替换状态；激活器现先定位真正持有任务状态的底层环境；
+- 初始完整 artifact 曾附加本地 effective schedule，破坏 gateway cache 的
+  字节级回放；现只对局部修订生成合并后的 effective schedule；
+- 仅查询或失败修订曾可能被误当成下一次修复的父执行计划，现显式区分 ledger
+  current 与 latest activated revision；
+- 取消高优先级任务若不清理 `urgent_reservations`，机器会永久等待已撤销物料；
+  现由替换事务同步清除；
+- 首次动态 terminal 场景把机器放在 Pogema padding 障碍格 `(1,4)`，导致 AGV
+  无法到达；验收改用已确认自由格 `(3,3)`。
+
+### 验收
+
+- 实现提交：SkyEngine `51e6dd4`；
+- SkyEngine-FJSP：`0c5b6aa`；
+- CP-SAT image：
+  `sha256:d2d0f9c748981bae6c502eb557d9da23d8193d237d0309bb763ad1437b790025`；
+- 52 项 SkyCausal、18 项环境与异常、2 项镜像内测试通过；
+- 真实 CP-SAT 在线闭环 23/23 检查通过；
+- 时间 10 触发机器故障，局部范围为 `1:0`，机器分配从 0 改为 1；
+- 加工中的 `0:0` 不重启，旧 task 1 被取消，新 task 2 被安装；
+- 两个工序各完成一次运输，38 步后 terminal，Job 完成时间为 46 和 41；
+- 两次同源分支输入 hash、决策 hash、激活审计和终态一致；
+- 强制任务撤销后抛出异常，事务前后物理执行状态一致。
+
+### 证据边界
+
+本阶段只通过动态执行基础设施 Gate。单个 smoke case 不能证明恢复等级 3
+改善 makespan。恢复等级 4、其它 FJSP adapter、大规模收益实验、因果模型、
+BNN 和强化学习继续阻塞；下一步需审批恢复等级 0-3 的小规模同源 paired value
+Gate。
