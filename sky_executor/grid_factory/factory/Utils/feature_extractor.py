@@ -382,8 +382,16 @@ class PosteriorExtractor:
         transfers: List = obs.get("pending_transfers", [])
         env_timeline = obs.get("env_timeline", 0)
 
-        idle_agents = [a for a in agents if a.current_task is None]
-        idle_indices = [i for i, a in enumerate(agents) if a.current_task is None]
+        idle_agents = [
+            a
+            for a in agents
+            if a.current_task is None and getattr(a, "status", "OK") == "OK"
+        ]
+        idle_indices = [
+            i
+            for i, a in enumerate(agents)
+            if a.current_task is None and getattr(a, "status", "OK") == "OK"
+        ]
 
         n_idle = len(idle_agents)
         n_task = len(transfers)

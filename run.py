@@ -102,7 +102,12 @@ def create_env_from_instance(
 
     # 优先按用户传入的 fjsp_instance 解析
     if fjsp_instance:
-        fjsp_path = fjsp_dir / fjsp_instance
+        requested_fjsp_path = Path(fjsp_instance)
+        fjsp_path = (
+            requested_fjsp_path
+            if requested_fjsp_path.is_absolute()
+            else fjsp_dir / requested_fjsp_path
+        )
     else:
         fjsp_path = None
 
@@ -145,7 +150,12 @@ def create_env_from_instance(
         mapf_instance_file = mapf_instance
 
     if mapf_instance_file:
-        mapf_path = mapf_dir / mapf_instance_file
+        requested_mapf_path = Path(mapf_instance_file)
+        mapf_path = (
+            requested_mapf_path
+            if requested_mapf_path.is_absolute()
+            else mapf_dir / requested_mapf_path
+        )
     else:
         mapf_path = None
 
