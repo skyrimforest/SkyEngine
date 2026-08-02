@@ -40,6 +40,7 @@ class ReservationAStarRouteSolver(RollingMAPFHTTPRouteSolver):
             **kwargs,
         )
         self.max_time = int(max_time)
+        self.max_priority_orders = 24
         self._paths = None
         self._assigned_goals = None
         self._active_mask = None
@@ -155,9 +156,13 @@ class ReservationAStarRouteSolver(RollingMAPFHTTPRouteSolver):
         )
         yield tuple(base)
         if len(agents) <= 6:
+            emitted = 1
             for order in permutations(agents):
                 if order != tuple(base):
                     yield order
+                    emitted += 1
+                    if emitted >= self.max_priority_orders:
+                        break
         else:
             for offset in range(1, len(base)):
                 yield tuple(base[offset:] + base[:offset])
@@ -166,7 +171,13 @@ class ReservationAStarRouteSolver(RollingMAPFHTTPRouteSolver):
         horizon = (
             self.max_time
             if self.max_time > 0
-            else max(64, int(obstacles.shape[0] * obstacles.shape[1] * 2))
+            else max(
+                64,
+                min(
+                    256,
+                    int(obstacles.shape[0] * obstacles.shape[1]),
+                ),
+            )
         )
         for order in self._candidate_orders(starts, goals, active_mask):
             vertex_reservations = {}
