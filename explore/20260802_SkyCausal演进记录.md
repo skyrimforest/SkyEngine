@@ -772,3 +772,53 @@ MAPF solver；形式上的 eventual delivery 仍依赖连通性、临时障碍�
 实施计划状态：等待用户审批。推荐首轮只执行前三步，即兼容层、计划修订/剩余
 问题 schema 和 CP-SAT 镜像最小闭环；恢复等级 3/4、DE/PSO/DRL 扩展和新实验
 待下一次审批。
+
+## 2026-08-02 在线 FJSP 反事实基础设施验收
+
+### 新增能力
+
+1. 恢复动作统一输出 `recovery_level` 和 `recovery_action`，历史 `strategy`
+   字段继续兼容；
+2. 新增 `skycausal.residual-fjsp-problem.v1`，记录工序状态、运输承诺、机器
+   最早可用时间、冻结集合和可重调度集合；
+3. 新增 `skycausal.plan-revision.v1` 和计划修订账本；
+4. greedy 初始计划也进入计划修订账本和 Coordinator snapshot；
+5. CP-SAT 镜像新增无状态 `/solve`，不修改旧 `/init`、`/plan` 游标；
+6. CP-SAT 真正消费 seed、worker 数、Job release time 和 machine available
+   time；
+7. 新增 `online_fjsp` JobSolver，完整计划只调用容器一次，后续本地回放；
+8. gateway cache、URL、配置和 timeout 均可 snapshot/restore；
+9. `env.step()` 与 `env.observe()` 现在暴露一致的运输和 machine process
+   context。
+
+### 定位并修复的问题
+
+- 旧 CP-SAT `/init` 会消费首个时间片，不能作为完整计划导出接口；
+- 旧 FJSP 服务使用进程级全局 solver，反事实分支会共享游标；
+- CP-SAT 配置中的 seed 和 worker 数此前没有传入底层求解器；
+- `env.step()` 缺少 `machine_process_time`，同一状态经 `observe()` 重建后会
+  产生不同剩余问题 hash；
+- buffered transport 最初被误判为不可撤销承诺，导致未开始后继工序无法进入
+  可重调度集合；
+- 完整 artifact 含非确定的 `wall_time`，现拆分计划决策 hash 和完整 artifact
+  hash；
+- gateway 构造参数最初未全部进入快照，跨进程恢复可能改变缓存键。
+
+### 验收
+
+- SkyEngine：`30b2b75`；
+- SkyEngine-FJSP：`0c5b6aa`；
+- CP-SAT image：
+  `sha256:d2d0f9c748981bae6c502eb557d9da23d8193d237d0309bb763ad1437b790025`；
+- 真实镜像 10/10 检查通过；
+- 49 项 SkyCausal、18 项环境、2 项镜像内测试通过；
+- 初次求解后禁用 HTTP session，最小 episode 仍在 13 步完成；
+- 加工中工序 `0:0` 冻结，后继 `0:1` 从同一 branch point 两次生成相同输入和
+  计划决策 hash。
+
+### 证据边界
+
+当前只完成动态计划查询和回放，不激活动态修订。非初始计划的
+`activate=True` 会显式失败，因为 buffered、assigned、loaded transport 和
+machine queue 的替换规则尚未实现。恢复等级 3/4、DE/PSO/DRL 和恢复策略价值
+实验继续阻塞，等待下一次审批。

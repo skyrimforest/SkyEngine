@@ -1,0 +1,83 @@
+{
+  "schema_version": "skycausal.online-fjsp-validation.v1",
+  "status": "PASSED",
+  "service_url": "http://localhost:18120",
+  "seed": 7,
+  "provenance": {
+    "skyengine_commit": "30b2b75",
+    "fjsp_commit": "0c5b6aa",
+    "image_digest": "sha256:d2d0f9c748981bae6c502eb557d9da23d8193d237d0309bb763ad1437b790025"
+  },
+  "health_before": {
+    "initialized": false,
+    "solver": "CP-SAT",
+    "status": "ok"
+  },
+  "health_after": {
+    "initialized": false,
+    "solver": "CP-SAT",
+    "status": "ok"
+  },
+  "checks": {
+    "stateless_service_cursor": true,
+    "independent_input_hash": true,
+    "independent_decision_hash": true,
+    "local_cache_replay": true,
+    "terminal_completion": true,
+    "branch_input_hash": true,
+    "branch_decision_hash": true,
+    "processing_operation_frozen": true,
+    "successor_rescheduled": true,
+    "branch_execution_ready": true
+  },
+  "independent_solve": {
+    "same_input_hash": true,
+    "same_decision_output_hash": true,
+    "local_cache_replay_equal": true,
+    "first_revision_id": "revision-0000-3fa8591214c2",
+    "second_revision_id": "revision-0000-3fa8591214c2",
+    "input_hash": "5211be50cfadda608c3df179dfed3deb5bf96c4dd34bd1a771fb1cef243c1558",
+    "decision_output_hash": "3fa8591214c288a242c5465524898f42a327003ed935b24b2e0d4f840432a070",
+    "artifact_hashes": [
+      "e8b6181a34620a3cd0f817ade4923959727010169fe742eb863f7a7322dfb3cc",
+      "0b4bda13b3e689fe236960ffe729d5ec679f356a3a05711a7341bf8fdca1e7c0"
+    ]
+  },
+  "terminal_smoke": {
+    "completed": true,
+    "steps": 13,
+    "job_completion_time": 11,
+    "finished_transport_count": 1,
+    "remote_disabled_after_initial_plan": true,
+    "job_solver_diagnostics": {
+      "request_count": 1,
+      "cache_hit_count": 0,
+      "cached_artifact_count": 1,
+      "failure_events": [],
+      "plan_revision_count": 1,
+      "current_plan_revision_id": "revision-0000-3fa8591214c2",
+      "pending_transfer_count": 0
+    }
+  },
+  "branch_replan": {
+    "timeline": 10,
+    "frozen_operations": [
+      "0:0"
+    ],
+    "reschedulable_operations": [
+      "0:1"
+    ],
+    "same_input_hash": true,
+    "same_decision_output_hash": true,
+    "execution_ready": true,
+    "machine_actions": [
+      {
+        "machine_id": 1,
+        "job_id": 0,
+        "op_id": 1,
+        "start_time": 13.0,
+        "expected_end": 16.0
+      }
+    ]
+  }
+}

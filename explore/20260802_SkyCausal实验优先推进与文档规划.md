@@ -931,13 +931,15 @@ congestion 和 material handoff 的收益条件。
 恢复策略价值验证的门禁。协议见
 `experiment/skycausal/protocols/R1A_routing_liveness.md`。
 
-在线 FJSP 反事实前置项：`等待用户审批`
+在线 FJSP 反事实前置项：前三步已通过，等待动态计划激活审批
 
 - [x] 术语冻结为恢复等级 0-4；
 - [x] 明确在线 FJSP 使用“初始计划、第 1 次修订、第 2 次修订……”；
-- [ ] 实现 `PlanRevision` 与 `ResidualFJSPProblem` schema；
-- [ ] 实现统一 `OnlineFJSPGateway`；
-- [ ] 先用 CP-SAT 验证任意时刻 residual rescheduling 和 fork replay；
+- [x] 实现 `PlanRevision` 与 `ResidualFJSPProblem` schema；
+- [x] 实现统一 `OnlineFJSPGateway`；
+- [x] 用 CP-SAT 验证任意时刻 residual rescheduling 和 fork replay；
+- [x] 真实镜像 10/10 检查通过，初始计划 terminal completion；
+- [ ] 实现 buffered/assigned/active transport 的动态替换协议；
 - [ ] CP-SAT 闭环通过后再实现恢复等级 3、4 和 DE/PSO/DRL 扩展。
 
 审批计划见
