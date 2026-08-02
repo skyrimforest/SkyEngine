@@ -1,0 +1,196 @@
+{
+  "cascade_count_by_type": {
+    "agv_breakdown": 102,
+    "machine_breakdown": 153,
+    "temporary_obstacle": 79
+  },
+  "case_count": 19,
+  "episode_completion_rate": 1.0,
+  "episode_count": 564,
+  "error_count": 3,
+  "errors": [
+    {
+      "family": "brandimarte",
+      "message": "reservation_astar could not find a prioritized plan",
+      "seed": 1,
+      "topology": "maze",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 501, in main\n    case = run_case(\n           ^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 327, in run_case\n    clean = _run_clean_reference(env, coordinator, seed, args.max_steps)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 175, in _run_clean_reference\n    return _rollout(\n           ^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 163, in _rollout\n    actions = _decide(coordinator, obs)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 131, in _decide\n    return coordinator.decide(obs)\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/sky_executor/grid_factory/factory/Component/Coordinator/coordinator.py\", line 103, in decide\n    route_decision = self.route_solver.plan(agent_observation)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/sky_executor/grid_factory/factory/Component/RouteSolver/reservation_astar_solver.py\", line 244, in plan\n    self._paths = self._build_paths(\n                  ^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/sky_executor/grid_factory/factory/Component/RouteSolver/reservation_astar_solver.py\", line 208, in _build_paths\n    raise RuntimeError(\"reservation_astar could not find a prioritized plan\")\nRuntimeError: reservation_astar could not find a prioritized plan\n",
+      "type": "RuntimeError"
+    },
+    {
+      "family": "brandimarte",
+      "message": "reservation_astar could not find a prioritized plan",
+      "seed": 2,
+      "topology": "maze",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 501, in main\n    case = run_case(\n           ^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 327, in run_case\n    clean = _run_clean_reference(env, coordinator, seed, args.max_steps)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 175, in _run_clean_reference\n    return _rollout(\n           ^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 163, in _rollout\n    actions = _decide(coordinator, obs)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 131, in _decide\n    return coordinator.decide(obs)\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/sky_executor/grid_factory/factory/Component/Coordinator/coordinator.py\", line 103, in decide\n    route_decision = self.route_solver.plan(agent_observation)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/sky_executor/grid_factory/factory/Component/RouteSolver/reservation_astar_solver.py\", line 244, in plan\n    self._paths = self._build_paths(\n                  ^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/sky_executor/grid_factory/factory/Component/RouteSolver/reservation_astar_solver.py\", line 208, in _build_paths\n    raise RuntimeError(\"reservation_astar could not find a prioritized plan\")\nRuntimeError: reservation_astar could not find a prioritized plan\n",
+      "type": "RuntimeError"
+    },
+    {
+      "family": "brandimarte",
+      "message": "reservation_astar could not find a prioritized plan",
+      "seed": 4,
+      "topology": "maze",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 501, in main\n    case = run_case(\n           ^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 327, in run_case\n    clean = _run_clean_reference(env, coordinator, seed, args.max_steps)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 175, in _run_clean_reference\n    return _rollout(\n           ^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 163, in _rollout\n    actions = _decide(coordinator, obs)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/experiment/skycausal/run_r1_cascade.py\", line 131, in _decide\n    return coordinator.decide(obs)\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/sky_executor/grid_factory/factory/Component/Coordinator/coordinator.py\", line 103, in decide\n    route_decision = self.route_solver.plan(agent_observation)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/sky_executor/grid_factory/factory/Component/RouteSolver/reservation_astar_solver.py\", line 244, in plan\n    self._paths = self._build_paths(\n                  ^^^^^^^^^^^^^^^^^^\n  File \"/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/sky_executor/grid_factory/factory/Component/RouteSolver/reservation_astar_solver.py\", line 208, in _build_paths\n    raise RuntimeError(\"reservation_astar could not find a prioritized plan\")\nRuntimeError: reservation_astar could not find a prioritized plan\n",
+      "type": "RuntimeError"
+    }
+  ],
+  "gate_checks": {
+    "all_disruption_types_have_auditable_cascade": true,
+    "all_hierarchical_comparison_ci_lower_bounds_positive": false,
+    "all_targets_found": false,
+    "episode_completion_at_least_95pct": true,
+    "no_execution_errors": false,
+    "positive_loss_across_two_families_and_topologies": true,
+    "rolling_lg_lacam_direction_consistent": false
+  },
+  "hierarchical_comparisons": {
+    "agv_breakdown": {
+      "bootstrap_95_ci": [
+        -3.0454545454545454,
+        -0.5
+      ],
+      "ci_lower_positive": false,
+      "higher_action": "U2",
+      "loss_count": 18,
+      "lower_action": "U1",
+      "mean_makespan_improvement": -1.5909090909090908,
+      "paired_count": 44,
+      "tie_count": 26,
+      "win_count": 0
+    },
+    "machine_breakdown": {
+      "bootstrap_95_ci": [
+        -14.20754716981132,
+        -4.0754716981132075
+      ],
+      "ci_lower_positive": false,
+      "higher_action": "U3",
+      "loss_count": 23,
+      "lower_action": "U2",
+      "mean_makespan_improvement": -8.88679245283019,
+      "paired_count": 53,
+      "tie_count": 23,
+      "win_count": 7
+    },
+    "temporary_obstacle": {
+      "bootstrap_95_ci": [
+        0.29545454545454547,
+        0.5681818181818182
+      ],
+      "ci_lower_positive": true,
+      "higher_action": "U1",
+      "loss_count": 0,
+      "lower_action": "U0",
+      "mean_makespan_improvement": 0.4318181818181818,
+      "paired_count": 44,
+      "tie_count": 25,
+      "win_count": 19
+    }
+  },
+  "main_episode_count": 540,
+  "positive_disturbance_cells": [
+    {
+      "event_type": "agv_breakdown",
+      "family": "brandimarte",
+      "mean_makespan_loss": 16.666666666666668,
+      "topology": "maze"
+    },
+    {
+      "event_type": "agv_breakdown",
+      "family": "brandimarte",
+      "mean_makespan_loss": 17.5,
+      "topology": "random"
+    },
+    {
+      "event_type": "agv_breakdown",
+      "family": "fattahi",
+      "mean_makespan_loss": 3.4166666666666665,
+      "topology": "maze"
+    },
+    {
+      "event_type": "machine_breakdown",
+      "family": "brandimarte",
+      "mean_makespan_loss": 7.5,
+      "topology": "maze"
+    },
+    {
+      "event_type": "machine_breakdown",
+      "family": "brandimarte",
+      "mean_makespan_loss": 6.1875,
+      "topology": "random"
+    },
+    {
+      "event_type": "machine_breakdown",
+      "family": "fattahi",
+      "mean_makespan_loss": 12.333333333333334,
+      "topology": "maze"
+    },
+    {
+      "event_type": "machine_breakdown",
+      "family": "fattahi",
+      "mean_makespan_loss": 17.5,
+      "topology": "random"
+    },
+    {
+      "event_type": "temporary_obstacle",
+      "family": "brandimarte",
+      "mean_makespan_loss": 13.0,
+      "topology": "maze"
+    },
+    {
+      "event_type": "temporary_obstacle",
+      "family": "brandimarte",
+      "mean_makespan_loss": 5.6875,
+      "topology": "random"
+    }
+  ],
+  "r1_status": "NOT_PASSED",
+  "rolling_direction_check": {
+    "agv_breakdown": {
+      "direction_positive": false,
+      "mean_makespan_improvement": -2.5,
+      "paired_count": 2
+    },
+    "machine_breakdown": {
+      "direction_positive": false,
+      "mean_makespan_improvement": -21.5,
+      "paired_count": 2
+    },
+    "temporary_obstacle": {
+      "direction_positive": true,
+      "mean_makespan_improvement": 0.5,
+      "paired_count": 2
+    }
+  },
+  "rolling_episode_count": 24,
+  "schema_version": "skycausal.r1-analysis.v1",
+  "target_discovery_failures": [
+    {
+      "family": "fattahi",
+      "missing": [
+        "agv_breakdown",
+        "temporary_obstacle"
+      ],
+      "seed": 4,
+      "topology": "maze"
+    },
+    {
+      "family": "fattahi",
+      "missing": [
+        "agv_breakdown",
+        "temporary_obstacle"
+      ],
+      "seed": 1,
+      "topology": "random"
+    },
+    {
+      "family": "fattahi",
+      "missing": [
+        "agv_breakdown",
+        "temporary_obstacle"
+      ],
+      "seed": 3,
+      "topology": "random"
+    }
+  ]
+}

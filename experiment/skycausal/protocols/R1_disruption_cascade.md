@@ -1,6 +1,8 @@
 # R1 多源扰动与跨层级联验证协议
 
-状态：`PREREGISTERED__IN_PROGRESS`
+状态：`COMPLETED__NOT_PASSED`
+
+执行提交：`a03db7a49b43d60295655f0189f3d9b3e0e6fc7d`
 
 ## 1. R1 只回答什么
 
@@ -131,3 +133,35 @@ R1 仍不允许表述：
 - 已识别真实工业系统中的因果效应；
 - learned intervention policy 优于 baseline；
 - BNN、CATE 或 offline RL 已被证明必要。
+
+## 10. 正式验收结果
+
+正式证据：
+
+- `results/r1_cascade_20260802/`
+- `figures/r1_cascade_20260802/r1_hierarchical_recovery_ci.png`
+
+主 screening 共得到 17 个有效 case、540 个完成 episode；另有 3 个
+Brandimarte/maze case 因 reservation A* 找不到 prioritized plan 而结构化失败。
+加入两组 LG-LaCAM high-severity 复核后，共分析 564 个完成 episode。
+
+三类扰动都出现了可审计级联：
+
+- machine breakdown：153 个 episode；
+- AGV breakdown：102 个 episode；
+- temporary road blockage：79 个 episode。
+
+分层恢复的 paired makespan 结果：
+
+| 对比 | Mean improvement | Bootstrap 95% CI | W/T/L |
+|---|---:|---:|---:|
+| Road U1 - U0 | +0.43 | [0.30, 0.57] | 19/25/0 |
+| AGV U2 - U1 | -1.59 | [-3.05, -0.50] | 0/26/18 |
+| Machine U3 - U2 | -8.89 | [-14.21, -4.08] | 7/23/23 |
+
+LG-LaCAM 两组复核方向一致：道路 U1 为正，AGV U2 和 machine U3 为负。
+
+因此 R1 只支持“多源扰动存在跨层级联”和“固定扩大恢复范围可能有害”，不支持
+当前 U1/U2/U3 嵌套动作满足单调收益。由于 hierarchy CI、solver error 和
+target coverage 三项未通过，R1 状态为 `NOT_PASSED`，R2、Causal 和 RL 保持
+阻塞。下一步应先改进有选择的 U2/U3 action proposal，而不是训练策略。

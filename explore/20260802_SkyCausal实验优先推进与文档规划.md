@@ -768,7 +768,7 @@ experiment/skycausal/runs/<experiment_id>/
 
 ## 18. 柔性制造痛点调研后的路线修订提案
 
-> 状态：`APPROVED__R0_PASSED__R1_NEXT`
+> 状态：`R1_COMPLETED__NOT_PASSED__R2_BLOCKED`
 > 依据：`research/20260802_柔性制造实际问题与SkyCausal科研机会调研.md`
 > 约束：本节在用户审核前只作为 TODO，不启动大规模实现，不修改论文题目和
 > Contribution。
@@ -873,15 +873,15 @@ experiment/skycausal/runs/<experiment_id>/
 
 优先级：`P0`
 
-- [ ] 为三类扰动定义 low/medium/high 强度；
-- [ ] 冻结事件时刻、持续时间和 paired exogenous seeds；
-- [ ] 绘制
+- [x] 为三类扰动定义 low/medium/high 强度；
+- [x] 冻结事件时刻、持续时间和 paired exogenous seeds；
+- [x] 绘制
   `disturbance -> resource/path delay -> material lateness -> starvation
   -> critical path -> tardiness/makespan` 事件链；
-- [ ] 比较 U0、U1、U2 和 U3，不先加入 learning；
-- [ ] 分离直接损失、级联损失和恢复动作副作用；
-- [ ] 在 maze、random、bottleneck 至少两类拓扑复验；
-- [ ] 引入独立 FJSP benchmark family，不把 J20 同源规模当作新 family。
+- [x] 比较 U0、U1、U2 和 U3，不先加入 learning；
+- [x] 分离直接损失、级联损失和恢复动作副作用；
+- [x] 在 maze、random 两类拓扑复验；
+- [x] 引入 Brandimarte 与 Fattahi 两个独立 FJSP benchmark family。
 
 通过条件：
 
@@ -893,6 +893,21 @@ experiment/skycausal/runs/<experiment_id>/
 
 - 若所有损失都能被 U1 路径修复消除，则主线收缩为 resilient MAPF；
 - 若生产层变化不能改善 terminal outcome，则不进入因果恢复策略。
+
+验收结果：`NOT_PASSED`
+
+- 17 个有效主 case、540 个完成 episode；两组 LG-LaCAM 复核后共 564 个；
+- machine、AGV、road 三类均观察到可审计级联；
+- Road U1-U0：`+0.43` step，95% CI `[0.30, 0.57]`；
+- AGV U2-U1：`-1.59` step，95% CI `[-3.05, -0.50]`；
+- Machine U3-U2：`-8.89` step，95% CI `[-14.21, -4.08]`；
+- Brandimarte/maze 有 3 个 reservation A* prioritized-plan failure；
+- Fattahi 有 3 个 case 在冻结窗口找不到 loaded transport target；
+- LG-LaCAM 复核方向一致：U1 road 为正，U2 AGV/U3 machine 为负。
+
+结论：扰动级联成立，但当前“固定扩大恢复范围”假设被否定。R2 不启动；先重新
+设计有选择的 U2/U3 proposal，并单独验证 adjustment cost、machine queue
+congestion 和 material handoff 的收益条件。
 
 #### R2：干预范围选择是否有价值
 
@@ -976,8 +991,8 @@ experiment/skycausal/runs/<experiment_id>/
 |---|---|---|
 | Gate 0 | R0 的执行与指标基础 | passed |
 | Gate 1 B0/B1 | 无扰动 static coupling sanity check | supported |
-| Gate 1 B3 | U1/U3 的最小 route-feedback repair | pending |
-| Gate 2 query gate | R2 的简单 trigger baseline | pending |
+| Gate 1 B3 | U1/U3 的最小 route-feedback repair | tested, not passed |
+| Gate 2 query gate | R2 的简单 trigger baseline | blocked by R1 |
 | Gate 3 causal | R4 | blocked by R0-R2 |
 | Gate 4 RL | R5 | blocked by R0-R4 |
 | Gate 5 OOD | R3-R5 的共同要求 | pending |
@@ -985,9 +1000,10 @@ experiment/skycausal/runs/<experiment_id>/
 当前优先顺序调整为：
 
 1. `R0`：先保证反事实 fork 和工业指标正确；
-2. `R1`：证明多源扰动存在跨层级联；
-3. `R2`：证明干预范围选择有价值；
-4. 再决定是否保留 uncertainty、causal 和 RL。
+2. `R1`：已证明多源扰动存在级联，但固定 U2/U3 恢复有负收益；
+3. 修订 U2/U3 候选动作并重复 R1；
+4. R1 通过后才进入 `R2`；
+5. 再决定是否保留 uncertainty、causal 和 RL。
 
 ### 18.6 审核时需要确认的决策
 

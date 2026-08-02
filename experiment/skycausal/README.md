@@ -35,6 +35,13 @@ It does not yet contain the final causal or offline-RL policy evaluation.
 - `validate_r0_counterfactual.py`: branch-state twin replay validator.
 - `results/r0_counterfactual_20260802/`: four exact twin-replay results and
   clean run manifests from commit `94bafa2`.
+- `protocols/R1_disruption_cascade.md`: preregistered disruption and
+  hierarchical-recovery acceptance protocol.
+- `run_r1_cascade.py`: paired machine/AGV/road disruption runner.
+- `results/r1_cascade_20260802/`: 564 completed R1 episodes, structured
+  solver/target failures, analysis, and clean manifests.
+- `figures/r1_cascade_20260802/r1_hierarchical_recovery_ci.{png,pdf}`:
+  paired bootstrap comparison of U1/U2/U3 escalation.
 
 Unfinished episodes stay in the denominator and receive the configured capped
 makespan. The paper prevalidation uses one J10P5M6 instance, 10 maze layouts,

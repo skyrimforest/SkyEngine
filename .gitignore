@@ -795,3 +795,10 @@ experiment/skycausal/results/gate1_static_j20_lg_20260802/*_queries.jsonl
 # R0 exact twin-replay evidence and clean run manifests.
 !experiment/skycausal/results/r0_counterfactual_20260802/
 !experiment/skycausal/results/r0_counterfactual_20260802/*.json
+
+# R1 disruption-cascade screening and compact figures.
+!experiment/skycausal/results/r1_cascade_20260802/
+!experiment/skycausal/results/r1_cascade_20260802/*.json
+!experiment/skycausal/figures/r1_cascade_20260802/
+!experiment/skycausal/figures/r1_cascade_20260802/*.png
+!experiment/skycausal/figures/r1_cascade_20260802/*.pdf

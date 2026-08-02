@@ -1,0 +1,1910 @@
+{
+  "cases": [
+    {
+      "clean_reference": {
+        "completion_times": {
+          "0": 499.0,
+          "1": 411.0,
+          "2": 366.0,
+          "3": 472.0,
+          "4": 556.0,
+          "5": 455.0,
+          "6": 356.0,
+          "7": 518.0,
+          "8": 521.0,
+          "9": 548.0
+        },
+        "critical_path": [
+          "1:0",
+          "4:0",
+          "3:1",
+          "2:0",
+          "0:1",
+          "4:2",
+          "7:1",
+          "5:2",
+          "5:3",
+          "3:3",
+          "7:3",
+          "9:2",
+          "4:4",
+          "4:5"
+        ],
+        "done": true,
+        "event_history": [],
+        "job_completion_rate": 1.0,
+        "makespan": 556.0,
+        "on_time_delivery_rate": 0.0,
+        "recovery_audit": {
+          "actions": [],
+          "agv_reassignment_count": 0,
+          "lost_processing_steps": 0.0,
+          "machine_reassignment_count": 0,
+          "migrated_operation_count": 0,
+          "route_replan_count": 0,
+          "strategy": "U0"
+        },
+        "resource_metrics": {
+          "agv_down_steps_total": 0,
+          "agv_failure_count": 0,
+          "agv_recovery_count": 0,
+          "event_count_total": 0,
+          "machine_down_steps_total": 0,
+          "machine_failure_count": 0,
+          "machine_recovery_count": 0,
+          "obstacle_blocked_steps_total": 0,
+          "obstacle_clear_count": 0,
+          "temporary_obstacle_count": 0
+        },
+        "schedule_nervousness": {
+          "changed_operation_count": 0,
+          "machine_assignment_change_count": 0,
+          "operation_sequence_change_count": 0,
+          "schedule_revision_count": 0,
+          "schedule_revision_events": [],
+          "start_time_shift_max": 0.0,
+          "start_time_shift_total": 0.0
+        },
+        "starvation_area": 1464.0,
+        "timeline": 557,
+        "total_weighted_tardiness": 0.0,
+        "transport_delay_area": 891.7839720668715
+      },
+      "due_dates": {
+        "0": 549,
+        "1": 453,
+        "2": 403,
+        "3": 520,
+        "4": 612,
+        "5": 501,
+        "6": 392,
+        "7": 570,
+        "8": 574,
+        "9": 603
+      },
+      "experiments": [
+        {
+          "baseline_twin_hash": "ce684fa756c78d521c6ca213517bbdc7bc9933154f69a6d9f01d1261438250a3",
+          "branch_step": 464,
+          "cascade": {
+            "affected_operations": [
+              "4:4"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "4:4",
+              "4:5"
+            ],
+            "delayed_operations": [
+              "4:4",
+              "4:5"
+            ],
+            "downstream_operations": [
+              "4:4",
+              "4:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "4:4": 30.0,
+              "4:5": 3.0
+            },
+            "makespan_loss_vs_twin": 3.0,
+            "material_lateness_by_operation": {
+              "4:4": 0.0,
+              "4:5": 3.0
+            },
+            "processing_interrupted": true,
+            "starvation_area_delta": 0.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "duration_steps": 30,
+            "machine_id": 1,
+            "reason": "r1_high",
+            "type": "machine_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "machine_breakdown",
+          "exogenous_seed": 51000,
+          "fork": {
+            "exogenous_seed": 51000,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 499.0,
+              "1": 411.0,
+              "2": 366.0,
+              "3": 472.0,
+              "4": 559.0,
+              "5": 455.0,
+              "6": 356.0,
+              "7": 518.0,
+              "8": 521.0,
+              "9": 548.0
+            },
+            "critical_path": [
+              "1:0",
+              "4:0",
+              "3:1",
+              "2:0",
+              "0:1",
+              "4:2",
+              "7:1",
+              "5:2",
+              "5:3",
+              "3:3",
+              "7:3",
+              "9:2",
+              "4:4",
+              "4:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "current_op": {
+                    "job_id": 4,
+                    "op_id": 4
+                  },
+                  "duration_steps": 30,
+                  "machine_id": 1,
+                  "reason": "r1_high"
+                },
+                "step": 464,
+                "type": "machine_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "machine_id": 1
+                },
+                "step": 494,
+                "type": "machine_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 559.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 0,
+              "strategy": "U0"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 2,
+              "machine_down_steps_total": 30,
+              "machine_failure_count": 1,
+              "machine_recovery_count": 1,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 186.0,
+            "timeline": 560,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 138.89702914419664
+          },
+          "outcome_hash": "641cd1d08c7f2f726b3a9630227fa04c294bce39b2f9cefd54296280f9383896",
+          "severity": "high",
+          "strategy": "U0"
+        },
+        {
+          "baseline_twin_hash": "ce684fa756c78d521c6ca213517bbdc7bc9933154f69a6d9f01d1261438250a3",
+          "branch_step": 464,
+          "cascade": {
+            "affected_operations": [
+              "4:4"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "4:4",
+              "4:5"
+            ],
+            "delayed_operations": [
+              "4:4",
+              "4:5"
+            ],
+            "downstream_operations": [
+              "4:4",
+              "4:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "4:4": 30.0,
+              "4:5": 3.0
+            },
+            "makespan_loss_vs_twin": 3.0,
+            "material_lateness_by_operation": {
+              "4:4": 0.0,
+              "4:5": 3.0
+            },
+            "processing_interrupted": true,
+            "starvation_area_delta": 0.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "duration_steps": 30,
+            "machine_id": 1,
+            "reason": "r1_high",
+            "type": "machine_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "machine_breakdown",
+          "exogenous_seed": 51000,
+          "fork": {
+            "exogenous_seed": 51000,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 499.0,
+              "1": 411.0,
+              "2": 366.0,
+              "3": 472.0,
+              "4": 559.0,
+              "5": 455.0,
+              "6": 356.0,
+              "7": 518.0,
+              "8": 521.0,
+              "9": 548.0
+            },
+            "critical_path": [
+              "1:0",
+              "4:0",
+              "3:1",
+              "2:0",
+              "0:1",
+              "4:2",
+              "7:1",
+              "5:2",
+              "5:3",
+              "3:3",
+              "7:3",
+              "9:2",
+              "4:4",
+              "4:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "current_op": {
+                    "job_id": 4,
+                    "op_id": 4
+                  },
+                  "duration_steps": 30,
+                  "machine_id": 1,
+                  "reason": "r1_high"
+                },
+                "step": 464,
+                "type": "machine_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "machine_id": 1
+                },
+                "step": 494,
+                "type": "machine_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 559.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                }
+              ],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U1"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 2,
+              "machine_down_steps_total": 30,
+              "machine_failure_count": 1,
+              "machine_recovery_count": 1,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 186.0,
+            "timeline": 560,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 138.89702914419664
+          },
+          "outcome_hash": "e050fbbadc69f71ff14cd898dac9eda275b442b76c16f123d40973b830a1375a",
+          "severity": "high",
+          "strategy": "U1"
+        },
+        {
+          "baseline_twin_hash": "ce684fa756c78d521c6ca213517bbdc7bc9933154f69a6d9f01d1261438250a3",
+          "branch_step": 464,
+          "cascade": {
+            "affected_operations": [
+              "4:4"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "4:4",
+              "4:5"
+            ],
+            "delayed_operations": [
+              "4:4",
+              "4:5"
+            ],
+            "downstream_operations": [
+              "4:4",
+              "4:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "4:4": 30.0,
+              "4:5": 3.0
+            },
+            "makespan_loss_vs_twin": 3.0,
+            "material_lateness_by_operation": {
+              "4:4": 0.0,
+              "4:5": 3.0
+            },
+            "processing_interrupted": true,
+            "starvation_area_delta": 0.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "duration_steps": 30,
+            "machine_id": 1,
+            "reason": "r1_high",
+            "type": "machine_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "machine_breakdown",
+          "exogenous_seed": 51000,
+          "fork": {
+            "exogenous_seed": 51000,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 499.0,
+              "1": 411.0,
+              "2": 366.0,
+              "3": 472.0,
+              "4": 559.0,
+              "5": 455.0,
+              "6": 356.0,
+              "7": 518.0,
+              "8": 521.0,
+              "9": 548.0
+            },
+            "critical_path": [
+              "1:0",
+              "4:0",
+              "3:1",
+              "2:0",
+              "0:1",
+              "4:2",
+              "7:1",
+              "5:2",
+              "5:3",
+              "3:3",
+              "7:3",
+              "9:2",
+              "4:4",
+              "4:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "current_op": {
+                    "job_id": 4,
+                    "op_id": 4
+                  },
+                  "duration_steps": 30,
+                  "machine_id": 1,
+                  "reason": "r1_high"
+                },
+                "step": 464,
+                "type": "machine_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "machine_id": 1
+                },
+                "step": 494,
+                "type": "machine_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 559.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                }
+              ],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U2"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 2,
+              "machine_down_steps_total": 30,
+              "machine_failure_count": 1,
+              "machine_recovery_count": 1,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 186.0,
+            "timeline": 560,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 138.89702914419664
+          },
+          "outcome_hash": "0602608a2cec5c7a6348df4a8be73ac7dc6aa294ec9bf240851c15b21e12e169",
+          "severity": "high",
+          "strategy": "U2"
+        },
+        {
+          "baseline_twin_hash": "ce684fa756c78d521c6ca213517bbdc7bc9933154f69a6d9f01d1261438250a3",
+          "branch_step": 464,
+          "cascade": {
+            "affected_operations": [
+              "4:4"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "4:4",
+              "4:5"
+            ],
+            "delayed_operations": [
+              "4:4",
+              "4:5"
+            ],
+            "downstream_operations": [
+              "4:4",
+              "4:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "4:4": 72.0,
+              "4:5": 9.0
+            },
+            "makespan_loss_vs_twin": 9.0,
+            "material_lateness_by_operation": {
+              "4:4": 72.0,
+              "4:5": 9.0
+            },
+            "processing_interrupted": true,
+            "starvation_area_delta": 0.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "duration_steps": 30,
+            "machine_id": 1,
+            "reason": "r1_high",
+            "type": "machine_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "machine_breakdown",
+          "exogenous_seed": 51000,
+          "fork": {
+            "exogenous_seed": 51000,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 499.0,
+              "1": 411.0,
+              "2": 366.0,
+              "3": 472.0,
+              "4": 565.0,
+              "5": 455.0,
+              "6": 356.0,
+              "7": 518.0,
+              "8": 507.0,
+              "9": 552.0
+            },
+            "critical_path": [
+              "1:0",
+              "4:0",
+              "3:1",
+              "2:0",
+              "2:1",
+              "2:2",
+              "7:2",
+              "1:2",
+              "0:3",
+              "2:4",
+              "8:3",
+              "5:4",
+              "5:5",
+              "4:4",
+              "4:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "current_op": {
+                    "job_id": 4,
+                    "op_id": 4
+                  },
+                  "duration_steps": 30,
+                  "machine_id": 1,
+                  "reason": "r1_high"
+                },
+                "step": 464,
+                "type": "machine_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "machine_id": 1
+                },
+                "step": 494,
+                "type": "machine_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 565.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                },
+                {
+                  "from_machine": 1,
+                  "lost_processing_steps": 1.0,
+                  "operation": [
+                    4,
+                    4
+                  ],
+                  "to_machine": 3,
+                  "type": "operation_restart_migration"
+                },
+                {
+                  "from_machine": 1,
+                  "operation": [
+                    8,
+                    5
+                  ],
+                  "to_machine": 3,
+                  "type": "undelivered_operation_retarget"
+                }
+              ],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 1.0,
+              "machine_reassignment_count": 2,
+              "migrated_operation_count": 1,
+              "route_replan_count": 1,
+              "strategy": "U3"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 2,
+              "machine_down_steps_total": 30,
+              "machine_failure_count": 1,
+              "machine_recovery_count": 1,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 2,
+              "machine_assignment_change_count": 2,
+              "operation_sequence_change_count": 2,
+              "schedule_revision_count": 1,
+              "schedule_revision_events": [
+                {
+                  "changed_operation_count": 2,
+                  "machine_assignment_change_count": 2,
+                  "operation_sequence_change_count": 2,
+                  "start_time_shift_max": 401.0,
+                  "start_time_shift_total": 796.0,
+                  "timeline": 464
+                }
+              ],
+              "start_time_shift_max": 401.0,
+              "start_time_shift_total": 796.0
+            },
+            "starvation_area": 132.0,
+            "timeline": 566,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 146.1954627787375
+          },
+          "outcome_hash": "6db7bc378fed19f2da1e0a94f6465b88f8d29adfebb94ce54ad47a612bdd162e",
+          "severity": "high",
+          "strategy": "U3"
+        },
+        {
+          "baseline_twin_hash": "2332d7f9ef9de22bf3748e56f667bedc3e03c439c2b1687c9c2ca703265b4982",
+          "branch_step": 552,
+          "cascade": {
+            "affected_operations": [
+              "4:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "4:5"
+            ],
+            "delayed_operations": [
+              "4:5"
+            ],
+            "downstream_operations": [
+              "4:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "4:5": 30.0
+            },
+            "makespan_loss_vs_twin": 30.0,
+            "material_lateness_by_operation": {
+              "4:5": 30.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 30.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 2,
+            "duration_steps": 30,
+            "reason": "r1_high",
+            "type": "agv_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "agv_breakdown",
+          "exogenous_seed": 51001,
+          "fork": {
+            "exogenous_seed": 51001,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 499.0,
+              "1": 411.0,
+              "2": 366.0,
+              "3": 472.0,
+              "4": 586.0,
+              "5": 455.0,
+              "6": 356.0,
+              "7": 518.0,
+              "8": 521.0,
+              "9": 548.0
+            },
+            "critical_path": [
+              "1:0",
+              "4:0",
+              "3:1",
+              "2:0",
+              "0:1",
+              "4:2",
+              "7:1",
+              "5:2",
+              "5:3",
+              "3:3",
+              "7:3",
+              "9:2",
+              "4:4",
+              "4:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "agv_id": 2,
+                  "current_task_id": 53,
+                  "duration_steps": 30,
+                  "position": [
+                    23,
+                    5
+                  ],
+                  "reason": "r1_high"
+                },
+                "step": 552,
+                "type": "agv_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "agv_id": 2
+                },
+                "step": 582,
+                "type": "agv_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 586.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 0,
+              "strategy": "U0"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 30,
+              "agv_failure_count": 1,
+              "agv_recovery_count": 1,
+              "event_count_total": 2,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 30.0,
+            "timeline": 587,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 53.26923076923078
+          },
+          "outcome_hash": "0c16038b64762870d81184ecd38e0931b127cccb72b238c2542d75aaa891f3ec",
+          "severity": "high",
+          "strategy": "U0"
+        },
+        {
+          "baseline_twin_hash": "2332d7f9ef9de22bf3748e56f667bedc3e03c439c2b1687c9c2ca703265b4982",
+          "branch_step": 552,
+          "cascade": {
+            "affected_operations": [
+              "4:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "4:5"
+            ],
+            "delayed_operations": [
+              "4:5"
+            ],
+            "downstream_operations": [
+              "4:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "4:5": 30.0
+            },
+            "makespan_loss_vs_twin": 30.0,
+            "material_lateness_by_operation": {
+              "4:5": 30.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 30.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 2,
+            "duration_steps": 30,
+            "reason": "r1_high",
+            "type": "agv_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "agv_breakdown",
+          "exogenous_seed": 51001,
+          "fork": {
+            "exogenous_seed": 51001,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 499.0,
+              "1": 411.0,
+              "2": 366.0,
+              "3": 472.0,
+              "4": 586.0,
+              "5": 455.0,
+              "6": 356.0,
+              "7": 518.0,
+              "8": 521.0,
+              "9": 548.0
+            },
+            "critical_path": [
+              "1:0",
+              "4:0",
+              "3:1",
+              "2:0",
+              "0:1",
+              "4:2",
+              "7:1",
+              "5:2",
+              "5:3",
+              "3:3",
+              "7:3",
+              "9:2",
+              "4:4",
+              "4:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "agv_id": 2,
+                  "current_task_id": 53,
+                  "duration_steps": 30,
+                  "position": [
+                    23,
+                    5
+                  ],
+                  "reason": "r1_high"
+                },
+                "step": 552,
+                "type": "agv_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "agv_id": 2
+                },
+                "step": 582,
+                "type": "agv_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 586.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                }
+              ],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U1"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 30,
+              "agv_failure_count": 1,
+              "agv_recovery_count": 1,
+              "event_count_total": 2,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 30.0,
+            "timeline": 587,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 53.26923076923078
+          },
+          "outcome_hash": "fa90f7e2d9e83a7a6d358ecad1baf83f5c3119fce5e7e4f8f4e5de16270114dc",
+          "severity": "high",
+          "strategy": "U1"
+        },
+        {
+          "baseline_twin_hash": "2332d7f9ef9de22bf3748e56f667bedc3e03c439c2b1687c9c2ca703265b4982",
+          "branch_step": 552,
+          "cascade": {
+            "affected_operations": [
+              "4:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "4:5"
+            ],
+            "delayed_operations": [
+              "4:5"
+            ],
+            "downstream_operations": [
+              "4:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "4:5": 35.0
+            },
+            "makespan_loss_vs_twin": 35.0,
+            "material_lateness_by_operation": {
+              "4:5": 35.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 35.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 2,
+            "duration_steps": 30,
+            "reason": "r1_high",
+            "type": "agv_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "agv_breakdown",
+          "exogenous_seed": 51001,
+          "fork": {
+            "exogenous_seed": 51001,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 499.0,
+              "1": 411.0,
+              "2": 366.0,
+              "3": 472.0,
+              "4": 591.0,
+              "5": 455.0,
+              "6": 356.0,
+              "7": 518.0,
+              "8": 521.0,
+              "9": 548.0
+            },
+            "critical_path": [
+              "1:0",
+              "4:0",
+              "3:1",
+              "2:0",
+              "0:1",
+              "4:2",
+              "7:1",
+              "5:2",
+              "5:3",
+              "3:3",
+              "7:3",
+              "9:2",
+              "4:4",
+              "4:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "agv_id": 2,
+                  "current_task_id": 53,
+                  "duration_steps": 30,
+                  "position": [
+                    23,
+                    5
+                  ],
+                  "reason": "r1_high"
+                },
+                "step": 552,
+                "type": "agv_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "agv_id": 2
+                },
+                "step": 582,
+                "type": "agv_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 591.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                },
+                {
+                  "agv_id": 2,
+                  "handoff_cell": [
+                    23,
+                    5
+                  ],
+                  "task": [
+                    4,
+                    5
+                  ],
+                  "type": "agv_material_handoff",
+                  "was_loaded": true
+                }
+              ],
+              "agv_reassignment_count": 1,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U2"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 30,
+              "agv_failure_count": 1,
+              "agv_recovery_count": 1,
+              "event_count_total": 2,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 35.0,
+            "timeline": 592,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 57.692307692307715
+          },
+          "outcome_hash": "88136e13dc058fceef220c80997aad2c194137236d353e8b0d653600f4a46005",
+          "severity": "high",
+          "strategy": "U2"
+        },
+        {
+          "baseline_twin_hash": "2332d7f9ef9de22bf3748e56f667bedc3e03c439c2b1687c9c2ca703265b4982",
+          "branch_step": 552,
+          "cascade": {
+            "affected_operations": [
+              "4:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "4:5"
+            ],
+            "delayed_operations": [
+              "4:5"
+            ],
+            "downstream_operations": [
+              "4:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "4:5": 35.0
+            },
+            "makespan_loss_vs_twin": 35.0,
+            "material_lateness_by_operation": {
+              "4:5": 35.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 35.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 2,
+            "duration_steps": 30,
+            "reason": "r1_high",
+            "type": "agv_breakdown"
+          },
+          "event_applied": true,
+          "event_type": "agv_breakdown",
+          "exogenous_seed": 51001,
+          "fork": {
+            "exogenous_seed": 51001,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 499.0,
+              "1": 411.0,
+              "2": 366.0,
+              "3": 472.0,
+              "4": 591.0,
+              "5": 455.0,
+              "6": 356.0,
+              "7": 518.0,
+              "8": 521.0,
+              "9": 548.0
+            },
+            "critical_path": [
+              "1:0",
+              "4:0",
+              "3:1",
+              "2:0",
+              "0:1",
+              "4:2",
+              "7:1",
+              "5:2",
+              "5:3",
+              "3:3",
+              "7:3",
+              "9:2",
+              "4:4",
+              "4:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "agv_id": 2,
+                  "current_task_id": 53,
+                  "duration_steps": 30,
+                  "position": [
+                    23,
+                    5
+                  ],
+                  "reason": "r1_high"
+                },
+                "step": 552,
+                "type": "agv_breakdown"
+              },
+              {
+                "level": "info",
+                "payload": {
+                  "agv_id": 2
+                },
+                "step": 582,
+                "type": "agv_recovery"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 591.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                },
+                {
+                  "agv_id": 2,
+                  "handoff_cell": [
+                    23,
+                    5
+                  ],
+                  "task": [
+                    4,
+                    5
+                  ],
+                  "type": "agv_material_handoff",
+                  "was_loaded": true
+                }
+              ],
+              "agv_reassignment_count": 1,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U3"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 30,
+              "agv_failure_count": 1,
+              "agv_recovery_count": 1,
+              "event_count_total": 2,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 0,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 0
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 35.0,
+            "timeline": 592,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 57.692307692307715
+          },
+          "outcome_hash": "f63ea94ca96c7da9f6926b1081d2d48ced852032f9b4868a437763e5ef1602d5",
+          "severity": "high",
+          "strategy": "U3"
+        },
+        {
+          "baseline_twin_hash": "c89df289e6dca592ce2735a16ea8208d07e0271eb704bc0922ea30e8370174ce",
+          "branch_step": 550,
+          "cascade": {
+            "affected_operations": [
+              "4:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "4:5"
+            ],
+            "delayed_operations": [
+              "4:5"
+            ],
+            "downstream_operations": [
+              "4:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "4:5": 7.0
+            },
+            "makespan_loss_vs_twin": 7.0,
+            "material_lateness_by_operation": {
+              "4:5": 7.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 7.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 2,
+            "cell": [
+              24,
+              5
+            ],
+            "duration_steps": 24,
+            "reason": "r1_high",
+            "type": "temporary_obstacle"
+          },
+          "event_applied": true,
+          "event_type": "temporary_obstacle",
+          "exogenous_seed": 51002,
+          "fork": {
+            "exogenous_seed": 51002,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 499.0,
+              "1": 411.0,
+              "2": 366.0,
+              "3": 472.0,
+              "4": 563.0,
+              "5": 455.0,
+              "6": 356.0,
+              "7": 518.0,
+              "8": 521.0,
+              "9": 548.0
+            },
+            "critical_path": [
+              "1:0",
+              "4:0",
+              "3:1",
+              "2:0",
+              "0:1",
+              "4:2",
+              "7:1",
+              "5:2",
+              "5:3",
+              "3:3",
+              "7:3",
+              "9:2",
+              "4:4",
+              "4:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "cell": [
+                    24,
+                    5
+                  ],
+                  "duration_steps": 24
+                },
+                "step": 550,
+                "type": "temporary_obstacle"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 563.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 0,
+              "strategy": "U0"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 1,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 14,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 1
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 9.0,
+            "timeline": 564,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 20.810957910014515
+          },
+          "outcome_hash": "61f31cb1e3dd6120a0af3b4c803b02dce0ea9d4943002b9275d90c802dec69cb",
+          "severity": "high",
+          "strategy": "U0"
+        },
+        {
+          "baseline_twin_hash": "c89df289e6dca592ce2735a16ea8208d07e0271eb704bc0922ea30e8370174ce",
+          "branch_step": 550,
+          "cascade": {
+            "affected_operations": [
+              "4:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "4:5"
+            ],
+            "delayed_operations": [
+              "4:5"
+            ],
+            "downstream_operations": [
+              "4:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "4:5": 6.0
+            },
+            "makespan_loss_vs_twin": 6.0,
+            "material_lateness_by_operation": {
+              "4:5": 6.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 6.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 2,
+            "cell": [
+              24,
+              5
+            ],
+            "duration_steps": 24,
+            "reason": "r1_high",
+            "type": "temporary_obstacle"
+          },
+          "event_applied": true,
+          "event_type": "temporary_obstacle",
+          "exogenous_seed": 51002,
+          "fork": {
+            "exogenous_seed": 51002,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 499.0,
+              "1": 411.0,
+              "2": 366.0,
+              "3": 472.0,
+              "4": 562.0,
+              "5": 455.0,
+              "6": 356.0,
+              "7": 518.0,
+              "8": 521.0,
+              "9": 548.0
+            },
+            "critical_path": [
+              "1:0",
+              "4:0",
+              "3:1",
+              "2:0",
+              "0:1",
+              "4:2",
+              "7:1",
+              "5:2",
+              "5:3",
+              "3:3",
+              "7:3",
+              "9:2",
+              "4:4",
+              "4:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "cell": [
+                    24,
+                    5
+                  ],
+                  "duration_steps": 24
+                },
+                "step": 550,
+                "type": "temporary_obstacle"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 562.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                }
+              ],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U1"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 1,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 13,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 1
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 8.0,
+            "timeline": 563,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 19.274310595065316
+          },
+          "outcome_hash": "a109ed0ba94f8eb08bcf220c01366a18d396e8524a678636d444af908d79d27e",
+          "severity": "high",
+          "strategy": "U1"
+        },
+        {
+          "baseline_twin_hash": "c89df289e6dca592ce2735a16ea8208d07e0271eb704bc0922ea30e8370174ce",
+          "branch_step": 550,
+          "cascade": {
+            "affected_operations": [
+              "4:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "4:5"
+            ],
+            "delayed_operations": [
+              "4:5"
+            ],
+            "downstream_operations": [
+              "4:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "4:5": 6.0
+            },
+            "makespan_loss_vs_twin": 6.0,
+            "material_lateness_by_operation": {
+              "4:5": 6.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 6.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 2,
+            "cell": [
+              24,
+              5
+            ],
+            "duration_steps": 24,
+            "reason": "r1_high",
+            "type": "temporary_obstacle"
+          },
+          "event_applied": true,
+          "event_type": "temporary_obstacle",
+          "exogenous_seed": 51002,
+          "fork": {
+            "exogenous_seed": 51002,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 499.0,
+              "1": 411.0,
+              "2": 366.0,
+              "3": 472.0,
+              "4": 562.0,
+              "5": 455.0,
+              "6": 356.0,
+              "7": 518.0,
+              "8": 521.0,
+              "9": 548.0
+            },
+            "critical_path": [
+              "1:0",
+              "4:0",
+              "3:1",
+              "2:0",
+              "0:1",
+              "4:2",
+              "7:1",
+              "5:2",
+              "5:3",
+              "3:3",
+              "7:3",
+              "9:2",
+              "4:4",
+              "4:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "cell": [
+                    24,
+                    5
+                  ],
+                  "duration_steps": 24
+                },
+                "step": 550,
+                "type": "temporary_obstacle"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 562.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                }
+              ],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U2"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 1,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 13,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 1
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 8.0,
+            "timeline": 563,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 19.274310595065316
+          },
+          "outcome_hash": "df28bf64f94f8381e7065a55e438af757a42f68f686dcd8b1603ecd56621c6b1",
+          "severity": "high",
+          "strategy": "U2"
+        },
+        {
+          "baseline_twin_hash": "c89df289e6dca592ce2735a16ea8208d07e0271eb704bc0922ea30e8370174ce",
+          "branch_step": 550,
+          "cascade": {
+            "affected_operations": [
+              "4:5"
+            ],
+            "auditable_cascade": true,
+            "critical_delayed_operations": [
+              "4:5"
+            ],
+            "delayed_operations": [
+              "4:5"
+            ],
+            "downstream_operations": [
+              "4:5"
+            ],
+            "event_applied": true,
+            "finish_delay_by_operation": {
+              "4:5": 6.0
+            },
+            "makespan_loss_vs_twin": 6.0,
+            "material_lateness_by_operation": {
+              "4:5": 6.0
+            },
+            "processing_interrupted": false,
+            "starvation_area_delta": 6.0,
+            "twt_loss_vs_twin": 0.0
+          },
+          "event": {
+            "agv_id": 2,
+            "cell": [
+              24,
+              5
+            ],
+            "duration_steps": 24,
+            "reason": "r1_high",
+            "type": "temporary_obstacle"
+          },
+          "event_applied": true,
+          "event_type": "temporary_obstacle",
+          "exogenous_seed": 51002,
+          "fork": {
+            "exogenous_seed": 51002,
+            "state_schema_version": "skycausal.counterfactual-state.v1"
+          },
+          "outcome": {
+            "completion_times": {
+              "0": 499.0,
+              "1": 411.0,
+              "2": 366.0,
+              "3": 472.0,
+              "4": 562.0,
+              "5": 455.0,
+              "6": 356.0,
+              "7": 518.0,
+              "8": 521.0,
+              "9": 548.0
+            },
+            "critical_path": [
+              "1:0",
+              "4:0",
+              "3:1",
+              "2:0",
+              "0:1",
+              "4:2",
+              "7:1",
+              "5:2",
+              "5:3",
+              "3:3",
+              "7:3",
+              "9:2",
+              "4:4",
+              "4:5"
+            ],
+            "done": true,
+            "event_history": [
+              {
+                "level": "warning",
+                "payload": {
+                  "cell": [
+                    24,
+                    5
+                  ],
+                  "duration_steps": 24
+                },
+                "step": 550,
+                "type": "temporary_obstacle"
+              }
+            ],
+            "job_completion_rate": 1.0,
+            "makespan": 562.0,
+            "on_time_delivery_rate": 1.0,
+            "recovery_audit": {
+              "actions": [
+                {
+                  "type": "route_replan"
+                }
+              ],
+              "agv_reassignment_count": 0,
+              "lost_processing_steps": 0.0,
+              "machine_reassignment_count": 0,
+              "migrated_operation_count": 0,
+              "route_replan_count": 1,
+              "strategy": "U3"
+            },
+            "resource_metrics": {
+              "agv_down_steps_total": 0,
+              "agv_failure_count": 0,
+              "agv_recovery_count": 0,
+              "event_count_total": 1,
+              "machine_down_steps_total": 0,
+              "machine_failure_count": 0,
+              "machine_recovery_count": 0,
+              "obstacle_blocked_steps_total": 13,
+              "obstacle_clear_count": 0,
+              "temporary_obstacle_count": 1
+            },
+            "schedule_nervousness": {
+              "changed_operation_count": 0,
+              "machine_assignment_change_count": 0,
+              "operation_sequence_change_count": 0,
+              "schedule_revision_count": 0,
+              "schedule_revision_events": [],
+              "start_time_shift_max": 0.0,
+              "start_time_shift_total": 0.0
+            },
+            "starvation_area": 8.0,
+            "timeline": 563,
+            "total_weighted_tardiness": 0.0,
+            "transport_delay_area": 19.274310595065316
+          },
+          "outcome_hash": "f0c697bf008279b2cf1a36a43b30ec0381dc63bee82d2af3b5b0198c2f8dd471",
+          "severity": "high",
+          "strategy": "U3"
+        }
+      ],
+      "family": "brandimarte",
+      "fjsp_path": "/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine-FJSP/data/fjsp-instances-main/brandimarte/mk01.json",
+      "mapf_spec": "validation-random-seed-000@/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/dataset/mapf/random_maps.yaml",
+      "route_solver": "rolling_mapf_http",
+      "seed": 0,
+      "target_discovery": {
+        "missing_event_types": [],
+        "targets": {
+          "agv_breakdown": {
+            "affected_operations": [
+              [
+                4,
+                5
+              ]
+            ],
+            "agv_id": 2,
+            "branch_step": 552,
+            "loaded_at_branch": true,
+            "task_id": 53,
+            "type": "agv_breakdown"
+          },
+          "machine_breakdown": {
+            "affected_operations": [
+              [
+                4,
+                4
+              ]
+            ],
+            "branch_step": 464,
+            "machine_id": 1,
+            "type": "machine_breakdown"
+          },
+          "temporary_obstacle": {
+            "affected_operations": [
+              [
+                4,
+                5
+              ]
+            ],
+            "agv_id": 2,
+            "branch_step": 550,
+            "cell": [
+              24,
+              5
+            ],
+            "task_id": 53,
+            "type": "temporary_obstacle"
+          }
+        }
+      },
+      "topology": "random"
+    }
+  ],
+  "config": {
+    "due_factor": 1.1,
+    "exogenous_seed_base": 51000,
+    "fjsp": {
+      "brandimarte": "/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine-FJSP/data/fjsp-instances-main/brandimarte/mk01.json"
+    },
+    "mapf_time_limit_ms": 200,
+    "maps": {
+      "random": "validation-random-seed-000@/Users/bytedance/project/learn/flex_manufacture/260601\u5929\u5de5\u8bba\u6587\u51c6\u5907/codebase/SkyEngine/dataset/mapf/random_maps.yaml"
+    },
+    "max_steps": 1000,
+    "num_agv": 4,
+    "route_solver": "rolling_mapf_http",
+    "seeds": [
+      0
+    ],
+    "service_url": "http://localhost:18107",
+    "severities": [
+      "high"
+    ]
+  },
+  "errors": [],
+  "schema_version": "skycausal.r1-cascade.v1"
+}

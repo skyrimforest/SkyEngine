@@ -653,3 +653,52 @@ area 可由 event log 重算。R0 状态更新为 `PASSED_FOR_R1`。
 证据边界：尚未证明扰动级联和任一恢复动作收益；下一阶段只能进入 R1。
 
 实现提交：SkyEngine `94bafa2`。
+
+## 2026-08-02 R1：多源扰动与分层恢复预验证
+
+### 新增能力
+
+1. 预注册 machine/AGV/road 的 low/medium/high 扰动、reference due date 和
+   U0-U3 动作语义；
+2. 新增 `HierarchicalRecoveryController`：
+   - U1：主动 route replan；
+   - U2：带 BFS 成本门槛的 loaded-material handoff；
+   - U3：带 restart/repair 成本门槛的健康替代机迁移；
+3. 新增进程内 prioritized space-time reservation A*，用于不依赖 Docker 的
+   screening，并显式检查 vertex/edge-swap conflict；
+4. 新增真实关键链、material lateness、starvation area 和 terminal loss
+   级联审计；
+5. 新增 paired bootstrap 分析和 recovery escalation CI 图。
+
+### 工程问题与修复
+
+- local A* 在 J10 maze 的无扰动 case 1500 步仍不能完成，不进入主 Gate；
+- reservation A* 最初允许已到 goal 的低优先级 agent 与高优先级路径发生未来
+  vertex conflict，改为 goal-safe reservation；
+- 全排列 × 超长时间层会组合爆炸，正式版本固定 24 个 order 和 256 时间层；
+- 故障 AGV 曾被 assigner 当作 idle agent，现按 `status == OK` 过滤；
+- 道路目标最初来自静态 BFS 而非实际执行路径，现要求位于 solver cache path；
+- U2/U3 最初无条件升级，现加入 handoff 与 restart-vs-repair 成本门槛。
+
+### 正式结果
+
+执行提交：`a03db7a`
+
+- 17 个有效主 case、540 个完成 episode；
+- 2 个 FJSP family、2 类 topology、5 seeds、3 个 severity；
+- 2 组 LG-LaCAM high-severity 复核，总分析 episode 为 564；
+- 所有正式 manifest 均为 `dirty=false`。
+
+| 对比 | Mean makespan improvement | 95% CI | W/T/L |
+|---|---:|---:|---:|
+| Road U1 - U0 | +0.43 | [0.30, 0.57] | 19/25/0 |
+| AGV U2 - U1 | -1.59 | [-3.05, -0.50] | 0/26/18 |
+| Machine U3 - U2 | -8.89 | [-14.21, -4.08] | 7/23/23 |
+
+三类扰动均产生可审计级联，但 U2/U3 固定升级显著有害；LG-LaCAM 的方向与
+screening 一致。另保留 3 个 Brandimarte/maze prioritized-plan failure 和
+3 个 Fattahi loaded-target missing case。
+
+R1 状态：`COMPLETED__NOT_PASSED`。R2、Causal、BNN 和 RL 保持阻塞；下一步
+不是训练模型，而是收缩 U2/U3 作用域并重新验证 non-monotonic recovery
+trade-off。
