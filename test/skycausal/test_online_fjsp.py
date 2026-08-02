@@ -9,6 +9,10 @@ from sky_executor.grid_factory.factory.Component.JobSolver.http_solver.online_fj
 from sky_executor.grid_factory.factory.Component.JobSolver.http_solver.replayable_http_job_solver import (
     ReplayableHTTPJobSolver,
 )
+from sky_executor.grid_factory.factory.Component.JobSolver.plan_activation import (
+    PlanActivationError,
+    PlanRevisionActivator,
+)
 from sky_executor.grid_factory.factory.Component.JobSolver.plan_revision import (
     PlanRevisionLedger,
     build_residual_problem,
@@ -89,6 +93,18 @@ class _FakeSession:
         return _FakeResponse(self.payload)
 
 
+class _SequenceSession:
+    def __init__(self, payloads):
+        self.payloads = [deepcopy(payload) for payload in payloads]
+        self.calls = []
+
+    def post(self, url, json, timeout):
+        self.calls.append(
+            {"url": url, "json": deepcopy(json), "timeout": timeout}
+        )
+        return _FakeResponse(self.payloads.pop(0))
+
+
 def _cp_response():
     return {
         "status": "solved",
@@ -133,7 +149,85 @@ def _cp_response():
     }
 
 
+def _initial_response_on_machine_zero():
+    response = _cp_response()
+    response["machine_actions"][1]["machine_id"] = 0
+    response["transfer_requests"][1]["destination"] = [0, 0]
+    response["transfer_requests"][1]["candidate_machines"] = [0]
+    return response
+
+
+def _partial_response_on_machine_one():
+    return {
+        "status": "solved",
+        "solver": "CP-SAT",
+        "machine_actions": [
+            {
+                "machine_id": 1,
+                "job_id": 0,
+                "op_id": 0,
+                "start_time": 13,
+                "expected_end": 16,
+            },
+        ],
+        "transfer_requests": [
+            {
+                "task_id": 0,
+                "job_id": 0,
+                "op_id": 0,
+                "source": [-1, 0],
+                "destination": [1, 0],
+                "candidate_machines": [1],
+                "ready_time": 13,
+            },
+        ],
+        "stats": {"makespan": 16, "status": "OPTIMAL"},
+    }
+
+
 class OnlineFJSPTest(unittest.TestCase):
+    @staticmethod
+    def _dynamic_repair_fixture():
+        env = make_env(
+            [],
+            machine_positions=[(2, 2), (2, 4)],
+            custom_jobs=[
+                [([0], 5), ([0, 1], 3)],
+            ],
+        )
+        env.exception_injector.enabled = False
+        env.reset(seed=7)
+        penv = env.pogema_env
+        session = _SequenceSession(
+            [
+                _initial_response_on_machine_zero(),
+                _partial_response_on_machine_one(),
+            ]
+        )
+        solver = ReplayableHTTPJobSolver(
+            gateway=OnlineFJSPGateway("http://fjsp", session=session)
+        )
+        solver.set_context(env.observe()["task_observation"])
+        solver.plan(env.observe()["job_observation"])
+
+        processing, pending = penv.jobs[0].ops
+        processing.status = "PROCESSING"
+        processing.assigned_machine = 0
+        processing.start_process_at = 1
+        penv.machines[0].current_op = processing
+        penv.machine_process_time[0] = 2
+        penv.machines[0].status = "DOWN"
+        penv.machines[0].repair_remaining = 10
+        penv.env_timeline = 5
+        env.env_timeline = 5
+
+        old_task = solver.transfer_requests[0]
+        old_task.source = tuple(penv.machines[0].location)
+        old_task.destination = tuple(penv.machines[0].location)
+        penv.buffered_tasks.clear()
+        penv.buffered_tasks.append(old_task)
+        return env, solver, session, pending, old_task
+
     def test_step_and_observe_build_the_same_residual_problem(self):
         env = make_env([])
         env.exception_injector.enabled = False
@@ -341,7 +435,7 @@ class OnlineFJSPTest(unittest.TestCase):
 
         with self.assertRaisesRegex(
             RuntimeError,
-            "pending-task replacement protocol",
+            "execution environment",
         ):
             restored.request_plan_revision(
                 obs,
@@ -349,6 +443,140 @@ class OnlineFJSPTest(unittest.TestCase):
                 trigger={"type": "unsafe_activation"},
                 activate=True,
             )
+
+    def test_dynamic_activation_replaces_waiting_transport_and_releases_agv(
+        self,
+    ):
+        env, solver, _session, pending, old_task = (
+            self._dynamic_repair_fixture()
+        )
+        penv = env.pogema_env
+        penv.buffered_tasks.clear()
+        penv.active_transfers.clear()
+        penv.active_transfers.append(old_task)
+        penv.agv_current_task[0] = old_task
+        old_task.assigned_agent_id = 0
+        old_task.assign_time = 4
+        old_task.priority = 200
+        penv.machines[0].urgent_reservations.add((0, 1))
+        penv.grid.finishes_xy[0] = old_task.current_goal
+        observation = env.observe()
+        solver.set_context(observation["task_observation"])
+
+        revision = solver.request_partial_schedule_repair(
+            observation["job_observation"],
+            execution_env=penv,
+            route_solver=None,
+            failed_machine_id=0,
+            trigger={"type": "machine_breakdown"},
+        )
+
+        self.assertEqual(revision.status, "activated")
+        self.assertEqual(revision.trigger["repair_scope"], ["0:1"])
+        self.assertIsNone(penv.agv_current_task[0])
+        self.assertEqual(penv.active_transfers, [])
+        self.assertEqual(penv.buffered_tasks, [])
+        self.assertNotIn((0, 1), penv.machines[0].urgent_reservations)
+        self.assertEqual(tuple(penv.grid.finishes_xy[0]), tuple(penv.grid.positions_xy[0]))
+        self.assertEqual(pending.assigned_machine, 1)
+        self.assertEqual(len(solver.transfer_requests), 1)
+        replacement = solver.transfer_requests[0]
+        self.assertNotEqual(replacement.task_id, old_task.task_id)
+        self.assertEqual(replacement.source, (0, 0))
+        self.assertEqual(replacement.destination, (1, 0))
+        self.assertEqual(
+            revision.activation["released_agent_ids"],
+            [0],
+        )
+        self.assertEqual(
+            len(revision.activation["machine_assignment_changes"]),
+            1,
+        )
+
+    def test_dynamic_activation_rejects_loaded_transport(self):
+        env, solver, _session, _pending, old_task = (
+            self._dynamic_repair_fixture()
+        )
+        penv = env.pogema_env
+        observation = env.observe()
+        solver.set_context(observation["task_observation"])
+        scope, frozen = solver._partial_repair_scope(
+            observation["job_observation"],
+            0,
+        )
+        revision = solver.request_plan_revision(
+            observation["job_observation"],
+            recovery_level=3,
+            trigger={"type": "machine_breakdown", "repair_scope": scope},
+            frozen_operations=frozen,
+            activate=False,
+        )
+        old_task.pickup_time = 5
+        old_task.pickup_at = old_task.source
+        penv.active_transfers.clear()
+        penv.active_transfers.append(old_task)
+        penv.agv_current_task[0] = old_task
+
+        with self.assertRaisesRegex(
+            PlanActivationError,
+            "loaded material",
+        ):
+            PlanRevisionActivator(solver).activate(penv, revision)
+
+        self.assertEqual(revision.status, "activation_failed")
+        self.assertIs(penv.agv_current_task[0], old_task)
+        self.assertEqual(penv.buffered_tasks, [old_task])
+        self.assertEqual(
+            solver.get_schedule_audit()["machine_assignments"]["0:1"],
+            0,
+        )
+
+    def test_dynamic_activation_rolls_back_partial_mutation(self):
+        env, solver, _session, _pending, old_task = (
+            self._dynamic_repair_fixture()
+        )
+        penv = env.pogema_env
+        observation = env.observe()
+        solver.set_context(observation["task_observation"])
+        scope, frozen = solver._partial_repair_scope(
+            observation["job_observation"],
+            0,
+        )
+        revision = solver.request_plan_revision(
+            observation["job_observation"],
+            recovery_level=3,
+            trigger={"type": "machine_breakdown", "repair_scope": scope},
+            frozen_operations=frozen,
+            activate=False,
+        )
+        old_task_id = old_task.task_id
+        old_task_idx = solver.task_idx
+        original_factory = solver._routing_task
+
+        def fail_after_cancellation(_payload):
+            raise RuntimeError("injected activation failure")
+
+        solver._routing_task = fail_after_cancellation
+        try:
+            with self.assertRaisesRegex(
+                PlanActivationError,
+                "injected activation failure",
+            ):
+                PlanRevisionActivator(solver).activate(penv, revision)
+        finally:
+            solver._routing_task = original_factory
+
+        self.assertEqual(revision.status, "activation_failed")
+        self.assertEqual(solver.task_idx, old_task_idx)
+        self.assertEqual(
+            [task.task_id for task in penv.buffered_tasks],
+            [old_task_id],
+        )
+        self.assertIsNone(penv.jobs[0].ops[1].assigned_machine)
+        self.assertIn(
+            "injected activation failure",
+            revision.activation["rollback_reason"],
+        )
 
 
 if __name__ == "__main__":

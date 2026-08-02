@@ -202,6 +202,7 @@ class GreedyJobSolver(JobSolver):
                 },
                 trigger={"type": "initial_schedule"},
                 recovery_level=None,
+                status="activated",
             )
             self.initialized = True
 

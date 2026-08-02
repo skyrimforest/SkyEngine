@@ -41,7 +41,10 @@ def plan_decision_payload(output_artifact: dict) -> dict:
     stats = output_artifact.get("stats", {})
     return {
         "machine_actions": deepcopy(
-            output_artifact.get("machine_actions", [])
+            output_artifact.get(
+                "effective_machine_actions",
+                output_artifact.get("machine_actions", []),
+            )
         ),
         "transfer_requests": deepcopy(
             output_artifact.get("transfer_requests", [])
@@ -78,11 +81,7 @@ def _task_record(
         "agent_id": agent_id,
         "queue": queue,
         "phase": phase,
-        "committed": bool(
-            phase == "loaded"
-            or agent_id is not None
-            or queue == "active_transfers"
-        ),
+        "committed": phase == "loaded",
         "source": list(source) if source is not None else None,
         "destination": (
             list(destination) if destination is not None else None
@@ -370,6 +369,7 @@ class PlanRevision:
     output_hash: str
     artifact_hash: str
     frozen_operations: list[str]
+    activation: dict | None = None
     status: str = "solved"
     schema_version: str = PLAN_REVISION_SCHEMA_VERSION
 
@@ -385,6 +385,7 @@ class PlanRevision:
             )
         values = deepcopy(payload)
         values.pop("schema_version", None)
+        values.setdefault("activation", None)
         return cls(**values)
 
     def schedule_audit(self) -> dict:
@@ -447,6 +448,28 @@ class PlanRevisionLedger:
     @property
     def current(self) -> PlanRevision | None:
         return self.revisions[-1] if self.revisions else None
+
+    def latest_activated(
+        self,
+        before_revision: int | None = None,
+    ) -> PlanRevision | None:
+        candidates = (
+            self.revisions
+            if before_revision is None
+            else self.revisions[: int(before_revision)]
+        )
+        for revision in reversed(candidates):
+            if revision.status == "activated":
+                return revision
+            if (
+                revision.revision_number == 0
+                and revision.status == "solved"
+                and revision.trigger.get("type") == "initial_schedule"
+            ):
+                # Backward compatibility for snapshots created before the
+                # explicit activation status was introduced.
+                return revision
+        return None
 
     def append(
         self,

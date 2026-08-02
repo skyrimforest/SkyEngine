@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict, deque
+from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Iterable
 
@@ -577,6 +578,57 @@ class HierarchicalRecoveryController:
         penv = env.pogema_env
         failed_machine = penv.machines[machine_id]
         job_solver = coordinator.job_solver
+        if hasattr(job_solver, "request_partial_schedule_repair"):
+            observation = env.observe()
+            job_solver.set_context(observation["task_observation"])
+            try:
+                revision = job_solver.request_partial_schedule_repair(
+                    observation["job_observation"],
+                    execution_env=penv,
+                    route_solver=coordinator.route_solver,
+                    failed_machine_id=machine_id,
+                    trigger={
+                        "type": "machine_breakdown",
+                        "timeline": int(penv.env_timeline),
+                        "machine_id": int(machine_id),
+                    },
+                )
+            except Exception as exc:
+                self.audit.actions.append(
+                    {
+                        "type": "partial_schedule_repair_failed",
+                        "machine_id": int(machine_id),
+                        "message": str(exc),
+                    }
+                )
+                return
+            if revision is None:
+                self.audit.actions.append(
+                    {
+                        "type": "partial_schedule_repair_skipped",
+                        "machine_id": int(machine_id),
+                        "reason": "empty_repair_scope",
+                    }
+                )
+                return
+            activation = revision.activation or {}
+            changes = activation.get("machine_assignment_changes", [])
+            self.audit.machine_reassignment_count += len(changes)
+            self.audit.migrated_operation_count += len(changes)
+            self.audit.actions.append(
+                {
+                    "type": "partial_schedule_repair_activated",
+                    "machine_id": int(machine_id),
+                    "plan_revision_id": revision.revision_id,
+                    "repair_scope": revision.trigger.get(
+                        "repair_scope",
+                        [],
+                    ),
+                    "activation": deepcopy(activation),
+                }
+            )
+            return
+
         represented = {}
         for task in _deduplicated_tasks(penv, job_solver):
             machine = _machine_for_destination(penv, task.destination)

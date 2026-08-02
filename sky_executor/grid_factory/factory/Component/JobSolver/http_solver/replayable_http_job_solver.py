@@ -11,10 +11,14 @@ from sky_executor.grid_factory.factory.Component.JobSolver.http_solver.online_fj
 from sky_executor.grid_factory.factory.Component.JobSolver.job_solver_factory import (
     JobSolverFactory,
 )
+from sky_executor.grid_factory.factory.Component.JobSolver.plan_activation import (
+    PlanRevisionActivator,
+)
 from sky_executor.grid_factory.factory.Component.JobSolver.plan_revision import (
     PlanRevision,
     PlanRevisionLedger,
     build_residual_problem,
+    operation_key,
 )
 from sky_executor.grid_factory.factory.Component.JobSolver.template_solver.job_solver import (
     JobSolver,
@@ -92,6 +96,80 @@ class ReplayableHTTPJobSolver(JobSolver):
         self.task_idx += 1
         return task
 
+    @staticmethod
+    def _schedule_audit(machine_actions: list[dict]) -> dict:
+        actions = sorted(
+            machine_actions,
+            key=lambda item: (
+                int(item["machine_id"]),
+                float(item["start_time"]),
+                int(item["job_id"]),
+                int(item["op_id"]),
+            ),
+        )
+        operation_order = {}
+        for action in actions:
+            operation_order.setdefault(
+                str(action["machine_id"]),
+                [],
+            ).append(operation_key(action["job_id"], action["op_id"]))
+        return {
+            "initialized": True,
+            "machine_assignments": {
+                operation_key(action["job_id"], action["op_id"]): int(
+                    action["machine_id"]
+                )
+                for action in actions
+            },
+            "operation_order": operation_order,
+            "planned_start_times": {
+                operation_key(action["job_id"], action["op_id"]): float(
+                    action["start_time"]
+                )
+                for action in actions
+            },
+            "planned_finish_times": {
+                operation_key(action["job_id"], action["op_id"]): float(
+                    action["expected_end"]
+                )
+                for action in actions
+            },
+            "planned_makespan": max(
+                (
+                    float(action["expected_end"])
+                    for action in actions
+                ),
+                default=0.0,
+            ),
+        }
+
+    def _merge_effective_schedule(self, artifact: dict, affected: set[str]) -> None:
+        current = self.plan_revision_ledger.latest_activated()
+        if current is None:
+            return
+        base = current.output_artifact.get(
+            "effective_machine_actions",
+            current.output_artifact.get("machine_actions", []),
+        )
+        effective = [
+            deepcopy(action)
+            for action in base
+            if operation_key(action["job_id"], action["op_id"])
+            not in affected
+        ]
+        effective.extend(
+            deepcopy(artifact.get("machine_actions", []))
+        )
+        effective.sort(
+            key=lambda item: (
+                float(item["start_time"]),
+                int(item["job_id"]),
+                int(item["op_id"]),
+            )
+        )
+        artifact["effective_machine_actions"] = effective
+        artifact["schedule_audit"] = self._schedule_audit(effective)
+
     def request_plan_revision(
         self,
         job_observation: dict,
@@ -99,11 +177,12 @@ class ReplayableHTTPJobSolver(JobSolver):
         trigger: dict,
         frozen_operations=None,
         activate: bool = False,
+        activation_env=None,
+        route_solver=None,
     ) -> PlanRevision:
-        if activate and self.initialized:
+        if activate and self.initialized and activation_env is None:
             raise RuntimeError(
-                "activating a dynamic plan revision requires the pending-task "
-                "replacement protocol, which is not implemented yet"
+                "dynamic plan activation requires the execution environment"
             )
         problem = build_residual_problem(
             job_observation,
@@ -111,6 +190,10 @@ class ReplayableHTTPJobSolver(JobSolver):
             frozen_operations=frozen_operations,
         )
         artifact = self.gateway.solve(problem)
+        self._merge_effective_schedule(
+            artifact,
+            set(problem.reschedulable_operations),
+        )
         revision = self.plan_revision_ledger.append(
             problem=problem,
             output_artifact=artifact,
@@ -125,15 +208,136 @@ class ReplayableHTTPJobSolver(JobSolver):
         )
         if activate:
             if not artifact.get("execution_ready", False):
+                revision.status = "activation_failed"
+                revision.activation = {
+                    "status": "activation_failed",
+                    "timeline": int(problem.current_time),
+                    "rollback_reason": (
+                        "plan revision has unresolved commitments"
+                    ),
+                }
                 raise RuntimeError(
                     "plan revision has unresolved commitments and cannot "
                     "be activated"
                 )
-            self.transfer_requests = [
-                self._routing_task(payload)
-                for payload in artifact.get("transfer_requests", [])
+            if self.initialized:
+                PlanRevisionActivator(self).activate(
+                    activation_env,
+                    revision,
+                    route_solver=route_solver,
+                )
+            else:
+                self.transfer_requests = [
+                    self._routing_task(payload)
+                    for payload in artifact.get("transfer_requests", [])
+                ]
+                self.transfer_requests.sort(key=lambda task: task.ready_time)
+                revision.status = "activated"
+        return revision
+
+    def _partial_repair_scope(
+        self,
+        job_observation: dict,
+        failed_machine_id: int,
+    ) -> tuple[list[str], list[str]]:
+        problem = build_residual_problem(
+            job_observation,
+            self._task_context,
+        )
+        reschedulable = set(problem.reschedulable_operations)
+        active_revision = self.plan_revision_ledger.latest_activated()
+        assignments = (
+            active_revision.schedule_audit().get(
+                "machine_assignments",
+                {},
+            )
+            if active_revision is not None
+            else {}
+        )
+        affected_start = {}
+        for job in problem.jobs:
+            job_id = int(job["job_id"])
+            for operation in job["operations"]:
+                key = operation["operation"]
+                if (
+                    key in reschedulable
+                    and assignments.get(key) is not None
+                    and int(assignments[key]) == int(failed_machine_id)
+                ):
+                    affected_start[job_id] = min(
+                        affected_start.get(job_id, int(operation["op_id"])),
+                        int(operation["op_id"]),
+                    )
+
+        failed_machine = next(
+            (
+                machine
+                for machine in problem.machines
+                if int(machine["machine_id"]) == int(failed_machine_id)
+            ),
+            None,
+        )
+        if failed_machine is not None:
+            committed_keys = [
+                failed_machine.get("current_operation"),
+                *failed_machine.get("input_queue", []),
             ]
-            self.transfer_requests.sort(key=lambda task: task.ready_time)
+            for committed_key in committed_keys:
+                if committed_key is None:
+                    continue
+                job_id, op_id = (
+                    int(value) for value in committed_key.split(":")
+                )
+                successors = [
+                    int(key.split(":")[1])
+                    for key in reschedulable
+                    if int(key.split(":")[0]) == job_id
+                    and int(key.split(":")[1]) > op_id
+                ]
+                if successors:
+                    affected_start[job_id] = min(
+                        affected_start.get(job_id, min(successors)),
+                        min(successors),
+                    )
+
+        scope = {
+            key
+            for key in reschedulable
+            if int(key.split(":")[0]) in affected_start
+            and int(key.split(":")[1])
+            >= affected_start[int(key.split(":")[0])]
+        }
+        frozen = sorted(reschedulable - scope)
+        return sorted(scope), frozen
+
+    def request_partial_schedule_repair(
+        self,
+        job_observation: dict,
+        execution_env,
+        route_solver,
+        failed_machine_id: int,
+        trigger: dict,
+    ) -> PlanRevision | None:
+        scope, frozen = self._partial_repair_scope(
+            job_observation,
+            failed_machine_id,
+        )
+        if not scope:
+            return None
+        scoped_trigger = {
+            **deepcopy(trigger),
+            "repair_scope": scope,
+            "failed_machine_id": int(failed_machine_id),
+        }
+        revision = self.request_plan_revision(
+            job_observation,
+            recovery_level=3,
+            trigger=scoped_trigger,
+            frozen_operations=frozen,
+            activate=True,
+            activation_env=execution_env,
+            route_solver=route_solver,
+        )
         return revision
 
     def plan(self, obs: dict) -> dict:
@@ -162,7 +366,7 @@ class ReplayableHTTPJobSolver(JobSolver):
         return {"transfer_requests": ready}
 
     def get_schedule_audit(self) -> dict:
-        current = self.plan_revision_ledger.current
+        current = self.plan_revision_ledger.latest_activated()
         if current is None:
             return {
                 "initialized": False,
@@ -179,6 +383,7 @@ class ReplayableHTTPJobSolver(JobSolver):
         ]
 
     def get_diagnostics(self) -> dict:
+        active = self.plan_revision_ledger.latest_activated()
         return {
             **self.gateway.diagnostics(),
             "plan_revision_count": len(
@@ -188,6 +393,9 @@ class ReplayableHTTPJobSolver(JobSolver):
                 self.plan_revision_ledger.current.revision_id
                 if self.plan_revision_ledger.current is not None
                 else None
+            ),
+            "active_plan_revision_id": (
+                active.revision_id if active is not None else None
             ),
             "pending_transfer_count": len(self.transfer_requests),
         }
