@@ -600,3 +600,13 @@ makespan，且方向在 maze/random 两类拓扑和 J10/J20 两个规模上一�
 
 Gate 状态更新为 `B0_B1_SUPPORTED__B3_PENDING`，整体 Gate 1 仍
 `NOT_PASSED`。
+
+### 阶段提交
+
+- SkyEngine-MAPF `5966dcc`：
+  structured failure type、EECBS/LNS2/CBSH2 稳健默认值和 adapter tests；
+- SkyEngine `382f2e5`：
+  replayable failures、10-map reliability、Gate 0 坐标/估计器审计；
+- SkyEngine `f17c55f`：
+  two-stage transport、connected placement、idle-signature 修复、63-pair
+  static coupling 结果和正式图表。
