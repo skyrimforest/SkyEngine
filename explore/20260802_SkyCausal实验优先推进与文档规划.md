@@ -806,17 +806,20 @@ experiment/skycausal/runs/<experiment_id>/
 
 候选动作层级：
 
-| Level | 动作 | 当前基础 | 需要补齐 |
-|---|---|---|---|
-| U0 | 不干预 | 已有 | 标准化事件后自然恢复 |
-| U1 | MAPF 路径修复 | 已有 rolling client | 冻结作用域和计算成本 |
-| U2 | AGV 重分配 | 已有 assigner | 只改车辆、不改生产的 repair API |
-| U3 | 局部排程修复 | 部分已有 | 只修未开始工序、冻结已执行决策 |
-| U4 | 联合重调度 | 急单路径中部分已有 | 通用 JobSolver/Assigner/RouteSolver 接口 |
+后续统一称为 `Recovery Level L0-L4`。不使用 `RL0-RL4`，避免与
+Reinforcement Learning 混淆。历史结果中的 `Ux` 与 `Lx` 等价。
+
+| Recovery Level | 动作 | 前沿对应术语 | 当前基础 | 需要补齐 |
+|---|---|---|---|---|
+| L0 | 不追加恢复 | no-response / neglect | 已有 | 标准化事件后自然恢复 |
+| L1 | MAPF 路径修复 | route repair / replanning | 已有 rolling client | 冻结作用域和计算成本 |
+| L2 | AGV 重分配 | transport reassignment | 已有 assigner | 只改车辆、不改生产的 repair API |
+| L3 | 局部排程修复 | schedule repair / partial rescheduling | 部分已有 | residual problem、冻结已执行决策 |
+| L4 | 联合完全重调度 | full / joint rescheduling | 急单路径中部分已有 | 在线 FJSP 计划版本链与通用接口 |
 
 研究重点不是让 learned policy 直接选择动作，而是先反证：
 
-1. U0-U4 是否在不同状态各有优势；
+1. L0-L4 是否在不同状态各有优势；
 2. 是否存在一个简单固定动作支配所有状态；
 3. 恢复收益是否超过 compute cost 和 schedule nervousness；
 4. 跨层恢复是否确实阻断了可观测的级联路径。
@@ -878,7 +881,7 @@ experiment/skycausal/runs/<experiment_id>/
 - [x] 绘制
   `disturbance -> resource/path delay -> material lateness -> starvation
   -> critical path -> tardiness/makespan` 事件链；
-- [x] 比较 U0、U1、U2 和 U3，不先加入 learning；
+- [x] 比较 L0、L1、L2 和 L3（历史标签 U0-U3），不先加入 learning；
 - [x] 分离直接损失、级联损失和恢复动作副作用；
 - [x] 在 maze、random 两类拓扑复验；
 - [x] 引入 Brandimarte 与 Fattahi 两个独立 FJSP benchmark family。
@@ -887,26 +890,26 @@ experiment/skycausal/runs/<experiment_id>/
 
 - 至少一种扰动下存在可重复的跨层级联；
 - 单层路径修复不能解释全部终端损失；
-- U2/U3 至少一种相对 U1 有 CI 不跨 0 的终端收益。
+- L2/L3 至少一种相对 L1 有 CI 不跨 0 的终端收益。
 
 停止条件：
 
-- 若所有损失都能被 U1 路径修复消除，则主线收缩为 resilient MAPF；
+- 若所有损失都能被 L1 路径修复消除，则主线收缩为 resilient MAPF；
 - 若生产层变化不能改善 terminal outcome，则不进入因果恢复策略。
 
 验收结果：`NOT_PASSED`
 
 - 17 个有效主 case、540 个完成 episode；两组 LG-LaCAM 复核后共 564 个；
 - machine、AGV、road 三类均观察到可审计级联；
-- Road U1-U0：`+0.43` step，95% CI `[0.30, 0.57]`；
-- AGV U2-U1：`-1.59` step，95% CI `[-3.05, -0.50]`；
-- Machine U3-U2：`-8.89` step，95% CI `[-14.21, -4.08]`；
+- Road L1-L0（legacy U1-U0）：`+0.43` step，95% CI `[0.30, 0.57]`；
+- AGV L2-L1（legacy U2-U1）：`-1.59` step，95% CI `[-3.05, -0.50]`；
+- Machine L3-L2（legacy U3-U2）：`-8.89` step，95% CI `[-14.21, -4.08]`；
 - Brandimarte/maze 有 3 个 reservation A* prioritized-plan failure；
 - Fattahi 有 3 个 case 在冻结窗口找不到 loaded transport target；
 - LG-LaCAM 复核方向一致：U1 road 为正，U2 AGV/U3 machine 为负。
 
 结论：扰动级联成立，但当前“固定扩大恢复范围”假设被否定。R2 不启动；先重新
-设计有选择的 U2/U3 proposal，并单独验证 adjustment cost、machine queue
+设计有选择的 L2/L3 proposal，并单独验证 adjustment cost、machine queue
 congestion 和 material handoff 的收益条件。
 
 R1A 路由基础设施修订：`INFRASTRUCTURE_ACCEPTED`
@@ -921,15 +924,27 @@ R1A 路由基础设施修订：`INFRASTRUCTURE_ACCEPTED`
 - [x] 原失败 seeds 1/2/4 及 36 个扰动分支均 terminal completion；
 - [x] 验证 55/55 pickup/delivery、0 vertex conflict、0 edge swap。
 
-该修订消除已知 solver error，但不改变 U2/U3 的 paired 负收益，也不解除 R2
+该修订消除已知 solver error，但不改变 L2/L3 的 paired 负收益，也不解除 R2
 门禁。协议见
 `experiment/skycausal/protocols/R1A_routing_liveness.md`。
+
+在线 FJSP 反事实前置项：`AWAITING_USER_APPROVAL`
+
+- [x] 术语冻结为 Recovery Level L0-L4；
+- [x] 明确在线 FJSP 使用 V0、V1、V2... 计划版本链，而非固定初始序列；
+- [ ] 实现 `PlanRevision` 与 `ResidualFJSPProblem` schema；
+- [ ] 实现统一 `OnlineFJSPGateway`；
+- [ ] 先用 CP-SAT 验证任意时刻 residual rescheduling 和 fork replay；
+- [ ] CP-SAT 闭环通过后再实现 L3、L4 和 DE/PSO/DRL 扩展。
+
+审批计划见
+`explore/20260802_Recovery_Level与在线FJSP反事实架构计划.md`。
 
 #### R2：干预范围选择是否有价值
 
 优先级：`P0`
 
-- [ ] 比较 no-response、always-U1、always-U3、always-U4；
+- [ ] 比较 no-response、always-L1、always-L3、always-L4；
 - [ ] 增加 periodic、single-threshold 和 event-type rule；
 - [ ] 实现可审计 multi-trigger baseline；
 - [ ] 绘制 quality-compute-stability 三目标 Pareto；
@@ -968,7 +983,7 @@ R1A 路由基础设施修订：`INFRASTRUCTURE_ACCEPTED`
 
 优先级：`P1`，仅在 R2 通过且 paired fork API 稳定后启动。
 
-- [ ] 在决策状态随机化 U0-U4，记录已知 propensity；
+- [ ] 在决策状态随机化 Recovery Level L0-L4，记录已知 propensity；
 - [ ] 用同外生随机数 fork 得到 individual treatment effect ground truth；
 - [ ] 比较 OR、IPW、AIPW/DR、causal forest 与普通 predictive gate；
 - [ ] treatment unit 固定为完整系统决策时刻，不把 AGV/job 当独立样本；
@@ -1007,7 +1022,7 @@ R1A 路由基础设施修订：`INFRASTRUCTURE_ACCEPTED`
 |---|---|---|
 | Gate 0 | R0 的执行与指标基础 | passed |
 | Gate 1 B0/B1 | 无扰动 static coupling sanity check | supported |
-| Gate 1 B3 | U1/U3 的最小 route-feedback repair | tested, not passed |
+| Gate 1 B3 | L1/L3 的最小 route-feedback repair | tested, not passed |
 | Gate 2 query gate | R2 的简单 trigger baseline | blocked by R1 |
 | Gate 3 causal | R4 | blocked by R0-R2 |
 | Gate 4 RL | R5 | blocked by R0-R4 |
@@ -1016,8 +1031,8 @@ R1A 路由基础设施修订：`INFRASTRUCTURE_ACCEPTED`
 当前优先顺序调整为：
 
 1. `R0`：先保证反事实 fork 和工业指标正确；
-2. `R1`：已证明多源扰动存在级联，但固定 U2/U3 恢复有负收益；
-3. 修订 U2/U3 候选动作并重复 R1；
+2. `R1`：已证明多源扰动存在级联，但固定 L2/L3 恢复有负收益；
+3. 修订 L2/L3 候选动作并重复 R1；
 4. R1 通过后才进入 `R2`；
 5. 再决定是否保留 uncertainty、causal 和 RL。
 

@@ -4,6 +4,9 @@
 
 执行提交：`b4ed45d10efb1512af2e3124fe809e60a7897b1c`
 
+术语更新：新文档使用 `Recovery Level L0-L4`；本文涉及的历史 `U0-U3`
+结果分别对应 `L0-L3`，原始证据文件不重写。
+
 ## 1. 执行边界
 
 R1 主 screening 不同时拉起 FJSP 和 MAPF 镜像：

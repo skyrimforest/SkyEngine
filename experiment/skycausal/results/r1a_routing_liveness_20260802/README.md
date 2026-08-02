@@ -6,6 +6,9 @@ Implementation commit:
 All four manifests report `dirty=false`. Each case uses Brandimarte `mk01`,
 the frozen maze topology, high-severity R1 branches, and four AGVs.
 
+Terminology note: new work uses `Recovery Level L0-L4`. The immutable R1/R1A
+artifacts retain the legacy labels `U0-U3`, where `Ux` is equivalent to `Lx`.
+
 | Solver | Seed | Clean done | Makespan | Clean fallback | Branches done | Errors |
 |---|---:|---|---:|---:|---:|---:|
 | fixed local A* | 0 | yes | 1102 | none | 10/12 | 0 |
@@ -16,7 +19,8 @@ the frozen maze topology, high-severity R1 branches, and four AGVs.
 
 The local-A* guard used 383 coordinated fallback steps in its clean run.
 The two incomplete plain-local-A* branches were AGV-breakdown U2/U3; both
-stopped at 90% job completion.
+stopped at 90% job completion, meaning 9 of 10 jobs finished before the
+episode limit. This is an execution-completion result, not FJSP accuracy.
 Across the reservation disturbance branches, seeds 1/2/4 used 16/12/29 PIBT
 activations respectively and all reached terminal completion.
 

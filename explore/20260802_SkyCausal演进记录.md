@@ -753,3 +753,19 @@ MAPF solver；形式上的 eventual delivery 仍依赖连通性、临时障碍�
 
 R1A 仅通过执行基础设施验收，不改变 U2/U3 负收益。R1 仍
 `COMPLETED__NOT_PASSED`，R2 保持阻塞。
+
+## 2026-08-02 Recovery Level 与在线 FJSP 架构冻结
+
+- 新术语统一为 `Recovery Level L0-L4`；
+- L0-L4 分别表示 no-response、route repair、transport reassignment、
+  partial schedule repair 和 joint full rescheduling；
+- 历史 `U0-U3` 与 `L0-L3` 等价，原始 JSON、manifest 和图表不重写；
+- 在线 FJSP 不再描述为固定初始序列，而是维护 V0、V1、V2... 计划版本链；
+- L3/L4 可在任意扰动时刻从当前 `ResidualFJSPProblem` 生成新
+  `PlanRevision`；
+- 统一 `OnlineFJSPGateway` 负责镜像适配、artifact 缓存和 fork replay，
+  普通 CP-SAT/DE/PSO/DRL 镜像无需各自实现环境 snapshot。
+
+实施计划状态：`AWAITING_USER_APPROVAL`。推荐首轮只执行 F0-F2，即兼容层、
+PlanRevision/residual schema 和 CP-SAT 镜像最小闭环；L3/L4、DE/PSO/DRL
+扩展和新实验待下一次审批。

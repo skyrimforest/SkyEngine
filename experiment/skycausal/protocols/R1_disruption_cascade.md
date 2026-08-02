@@ -4,6 +4,10 @@
 
 执行提交：`a03db7a49b43d60295655f0189f3d9b3e0e6fc7d`
 
+术语更新：后续统一使用 `Recovery Level L0-L4`。本协议执行时使用的历史标签
+`U0-U3` 与 `L0-L3` 一一等价。为保持结果 JSON、manifest 和图表哈希不变，
+第 10 节正式结果保留历史 `U` 标签。
+
 ## 1. R1 只回答什么
 
 R1 验证机器故障、AGV 故障和临时道路封锁是否会沿
@@ -35,7 +39,7 @@ R1 验证机器故障、AGV 故障和临时道路封锁是否会沿
    必须位于 solver 当前缓存执行路径上。
 5. 冻结完整环境、事件、solver 和 RNG 状态。
 6. 在该状态上注入一个确定目标、确定持续时间的事件。
-7. U0-U3 从同一个快照开始，使用相同加工时长和后续异常随机流。
+7. Recovery Level L0-L3 从同一个快照开始，使用相同加工时长和后续异常随机流。
 8. 每个 case 记录 snapshot hash、事件目标、动作日志和终端 trace hash。
 
 ## 4. 扰动强度
@@ -49,15 +53,17 @@ R1 验证机器故障、AGV 故障和临时道路封锁是否会沿
 持续时间单位均为离散环境步。道路单元必须为自由单元、非机器/AGV 当前占用单元，
 且封锁后保持自由区域连通。
 
-## 5. 非学习恢复动作
+## 5. Recovery Level
 
-- `U0`：不追加恢复动作；保留运行时必需的安全控制。
-- `U1`：U0 + 立即废弃路径缓存并从当前状态重新规划。
-- `U2`：U1 + 对故障 AGV 上未完成运输执行物料交接和 AGV 重分配。
-- `U3`：U2 + 将故障机器上的可迁移工序及尚未送达工序局部迁移到可选健康机器。
+- `L0`（legacy `U0`）：不追加恢复动作；保留运行时必需的安全控制。
+- `L1`（legacy `U1`）：L0 + 立即废弃路径缓存并从当前状态重新规划。
+- `L2`（legacy `U2`）：L1 + 对故障 AGV 上未完成运输执行物料交接和 AGV 重分配。
+- `L3`（legacy `U3`）：L2 + 对受影响的未完成工序执行 partial schedule repair。
+- `L4`：从当前 residual problem 触发生产、AGV 分配和路径的 joint full
+  rescheduling；R1 尚未实现，不得混入历史结果。
 
-U2 的物料交接点固定为故障 AGV 当前单元，只在健康空闲 AGV 到交接点的 BFS
-距离小于剩余维修时间时执行。U3 采用保守 restart 语义：已经发生的加工进度不
+L2 的物料交接点固定为故障 AGV 当前单元，只在健康空闲 AGV 到交接点的 BFS
+距离小于剩余维修时间时执行。历史 L3 采用保守 restart 语义：已经发生的加工进度不
 抵扣替代机器加工时长；只在“运输到替代机 + 完整重启加工”小于“剩余维修 +
 原机剩余加工”时迁移。不存在健康可选机器或成本门槛不通过时不得伪造恢复。
 
@@ -72,7 +78,7 @@ reassignment 次数、migrated operation 次数和 schedule nervousness。
 - total weighted tardiness；
 - on-time delivery rate；
 - job completion rate；
-- 相对 U0 和无扰动 twin 的 paired loss。
+- 相对 L0 和无扰动 twin 的 paired loss。
 
 机制指标：
 
@@ -94,7 +100,7 @@ reassignment 次数、migrated operation 次数和 schedule nervousness。
 - topology：maze、random；
 - disruption：machine、AGV、road；
 - severity：low、medium、high；
-- recovery：U0、U1、U2、U3；
+- recovery：L0、L1、L2、L3；
 - layout/exogenous seed：至少 5 个。
 
 独立 local A* 仅作为失败诊断对照：预实验中 J10 maze 无扰动轨迹在 1500 步仍未
@@ -113,9 +119,9 @@ R1 通过必须同时满足：
    和两个 FJSP family 上为正。
 4. 对每类扰动，其最小充分恢复层级相对下一低层级在主要终点上产生正向 paired
    改善，且 paired bootstrap 95% CI 下界大于 0：
-   - road：U1 对 U0；
-   - AGV：U2 对 U1；
-   - machine：U3 对 U2。
+   - road：L1 对 L0；
+   - AGV：L2 对 L1；
+   - machine：L3 对 L2。
 5. 结论在 LG-LaCAM 复核集方向一致。
 
 任一条件未满足时，R1 状态必须保持 `NOT_PASSED`，不得进入因果估计或 RL。
