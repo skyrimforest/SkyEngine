@@ -23,6 +23,12 @@ from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import 
 from sky_executor.grid_factory.factory.Utils.transfer_estimator import (
     TransferTimeEstimator,
 )
+from experiment.skycausal.reproducibility import (
+    METRIC_SCHEMA_VERSION,
+    STATE_SCHEMA_VERSION,
+    build_run_manifest,
+    write_run_manifest,
+)
 
 
 def parse_csv(value: str, cast=str):
@@ -246,6 +252,8 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
     )
 
     result = {
+        "metric_schema_version": METRIC_SCHEMA_VERSION,
+        "state_schema_version": STATE_SCHEMA_VERSION,
         "solver": args.mapf_label if solver == "rolling_mapf_http" else solver,
         "fjsp_instance": args.fjsp,
         "mapf_file": args.mapf_file,
@@ -345,6 +353,9 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
             env.pogema_env
         ),
         "schedule_audit": schedule_audit,
+        "schedule_nervousness": (
+            coordinator.get_schedule_nervousness()
+        ),
         "error": error,
         "final_metrics": last_infos.get("metrics", {}),
         "query_events": (
@@ -358,7 +369,12 @@ def run_episode(args, solver: str, map_name: str, seed: int) -> dict:
     return result
 
 
-def write_results(results: list[dict], output: Path):
+def write_results(
+    results: list[dict],
+    output: Path,
+    manifest_config: dict | None = None,
+    input_files=(),
+):
     output.parent.mkdir(parents=True, exist_ok=True)
     episode_results = [
         {key: value for key, value in row.items() if key != "query_events"}
@@ -396,6 +412,16 @@ def write_results(results: list[dict], output: Path):
         )
         writer.writeheader()
         writer.writerows(scalar_results)
+
+    if manifest_config is not None:
+        manifest_output = output.with_name(f"{output.stem}_manifest.json")
+        manifest = build_run_manifest(
+            REPO_ROOT,
+            manifest_config,
+            input_files,
+            [output, query_output, csv_output],
+        )
+        write_run_manifest(manifest_output, manifest)
 
 
 def main():
@@ -472,10 +498,21 @@ def main():
         for seed in seeds
         for solver in solvers
     ]
-    write_results(results, args.output)
+    manifest_config = vars(args)
+    input_files = [
+        args.data_dir / "fjsp" / args.fjsp,
+        args.data_dir / "mapf" / args.mapf_file,
+    ]
+    write_results(
+        results,
+        args.output,
+        manifest_config=manifest_config,
+        input_files=input_files,
+    )
     print(f"WROTE {args.output}")
     print(f"WROTE {args.output.with_suffix('.csv')}")
     print(f"WROTE {args.output.with_name(f'{args.output.stem}_queries.jsonl')}")
+    print(f"WROTE {args.output.with_name(f'{args.output.stem}_manifest.json')}")
 
 
 if __name__ == "__main__":

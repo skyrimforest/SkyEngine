@@ -765,3 +765,235 @@ experiment/skycausal/runs/<experiment_id>/
 - 题目、方法名和贡献点与真实胜出的方法一致。
 
 在此之前，所有论文内容都属于研究草稿，而不是已成立结论。
+
+## 18. 柔性制造痛点调研后的路线修订提案
+
+> 状态：`APPROVED__R0_PASSED__R1_NEXT`
+> 依据：`research/20260802_柔性制造实际问题与SkyCausal科研机会调研.md`
+> 约束：本节在用户审核前只作为 TODO，不启动大规模实现，不修改论文题目和
+> Contribution。
+
+### 18.1 对当前路线的新判断
+
+当前 63-pair 结果已经证明：
+
+- 生产层忽略运输成本会产生显著损失；
+- static BFS-aware machine assignment 在两类拓扑、两个规模上稳定改善
+  terminal makespan；
+- 生产、AGV 和路径执行之间存在值得研究的真实耦合。
+
+但它也提出一个反证：
+
+> 如果简单 static BFS 已能获得约 30% 改善，那么“是否追加一次昂贵 MAPF
+> query”未必足以单独支撑主论文；必须证明动态扰动、执行偏差或尾部风险下，
+> 不同恢复范围之间存在 static policy 无法解决的状态依赖 trade-off。
+
+因此建议不放弃 B3，而是调整其学术角色：
+
+- B3 不再被视为最终主线本身；
+- B3 route repair 是分层恢复动作中的最低一层；
+- 主问题从“何时查询 MAPF”升级为“何时干预、干预哪一层、干预多大范围”；
+- SkyCausal 暂不改名，只有 R1/R2 通过后才评估是否升级为
+  `SkyCausal-R`。
+
+### 18.2 候选主问题
+
+候选问题定义：
+
+> 在机器、AGV、路网和加工时长等扰动下，系统应选择不干预、路径修复、
+> AGV 重分配、局部排程修复还是联合重调度，才能在有限计算和计划调整预算下
+> 改善交付、尾部风险和恢复稳定性？
+
+候选动作层级：
+
+| Level | 动作 | 当前基础 | 需要补齐 |
+|---|---|---|---|
+| U0 | 不干预 | 已有 | 标准化事件后自然恢复 |
+| U1 | MAPF 路径修复 | 已有 rolling client | 冻结作用域和计算成本 |
+| U2 | AGV 重分配 | 已有 assigner | 只改车辆、不改生产的 repair API |
+| U3 | 局部排程修复 | 部分已有 | 只修未开始工序、冻结已执行决策 |
+| U4 | 联合重调度 | 急单路径中部分已有 | 通用 JobSolver/Assigner/RouteSolver 接口 |
+
+研究重点不是让 learned policy 直接选择动作，而是先反证：
+
+1. U0-U4 是否在不同状态各有优势；
+2. 是否存在一个简单固定动作支配所有状态；
+3. 恢复收益是否超过 compute cost 和 schedule nervousness；
+4. 跨层恢复是否确实阻断了可观测的级联路径。
+
+### 18.3 范围控制
+
+第一阶段只使用当前系统已支持、机制清晰的三类扰动：
+
+1. machine breakdown；
+2. AGV breakdown；
+3. temporary road blockage。
+
+暂不同时并入：
+
+- rush-order admission 和 due-date quotation；
+- machine degradation / maintenance；
+- quality rework；
+- energy、人员和供应链。
+
+加工时间随机性只用于尾部风险和 paired exogenous replay，不与前三类事件在首轮
+全组合。急单、维护和质量保留为独立扩展课题。
+
+### 18.4 新 Gate 与 TODO
+
+#### R0：反事实状态与工业指标正确性
+
+优先级：`P0`
+
+- [x] 将 tardiness、TWT、OTD 纳入非 legacy 主指标；
+- [x] 增加 resource/performance time-to-recover 和 cumulative loss；
+- [x] 定义 schedule nervousness：
+  changed operations、machine changes、start-time shift；
+- [x] snapshot 包含 Python/NumPy RNG、事件队列、异常注入器和 solver cache；
+- [x] 实现 `fork(state, intervention, exogenous_seed)` API；
+- [x] 验证同状态、同外生事件、同动作的双分支严格一致；
+- [x] 为正式 run 生成 commit、image digest、命令和 metric schema manifest。
+
+通过条件：
+
+- 无干预 twin rollout 的决策、事件、终端指标完全一致；
+- 所有 recovery outcome 可由 event log 重算；
+- 计划变化成本不再用单一 changed-count 近似。
+
+验收结果：
+
+- J10 maze、J10 random、J20 maze 三组 local A* twin replay 全部 exact；
+- J10 maze + LG-LaCAM HTTP 的真实远端 cache rebuild/seek exact；
+- 每组 action/event/terminal/full-trace hash 均逐对相同；
+- resource outage area 均能由 event log 重算；
+- 协议见
+  `experiment/skycausal/protocols/R0_counterfactual_correctness.md`。
+
+#### R1：扰动是否产生跨生产-物流级联
+
+优先级：`P0`
+
+- [ ] 为三类扰动定义 low/medium/high 强度；
+- [ ] 冻结事件时刻、持续时间和 paired exogenous seeds；
+- [ ] 绘制
+  `disturbance -> resource/path delay -> material lateness -> starvation
+  -> critical path -> tardiness/makespan` 事件链；
+- [ ] 比较 U0、U1、U2 和 U3，不先加入 learning；
+- [ ] 分离直接损失、级联损失和恢复动作副作用；
+- [ ] 在 maze、random、bottleneck 至少两类拓扑复验；
+- [ ] 引入独立 FJSP benchmark family，不把 J20 同源规模当作新 family。
+
+通过条件：
+
+- 至少一种扰动下存在可重复的跨层级联；
+- 单层路径修复不能解释全部终端损失；
+- U2/U3 至少一种相对 U1 有 CI 不跨 0 的终端收益。
+
+停止条件：
+
+- 若所有损失都能被 U1 路径修复消除，则主线收缩为 resilient MAPF；
+- 若生产层变化不能改善 terminal outcome，则不进入因果恢复策略。
+
+#### R2：干预范围选择是否有价值
+
+优先级：`P0`
+
+- [ ] 比较 no-response、always-U1、always-U3、always-U4；
+- [ ] 增加 periodic、single-threshold 和 event-type rule；
+- [ ] 实现可审计 multi-trigger baseline；
+- [ ] 绘制 quality-compute-stability 三目标 Pareto；
+- [ ] 检查是否存在简单策略支配全部状态；
+- [ ] 报告 P50/P90/P95、CVaR、OTD 和 worst-group performance。
+
+通过条件：
+
+- 至少两个动作在不同状态区域分别占优；
+- multi-trigger 优于 always-full 和 single-threshold；
+- 收益在加入 nervousness 和 compute cost 后仍为正。
+
+停止条件：
+
+- 若固定阈值或 event-type rule 已达到相同 policy value，则不进入复杂模型。
+
+#### R3：不确定性感知是否必要
+
+优先级：`P1`，仅在 R2 通过后启动。
+
+- [ ] point MLP；
+- [ ] quantile model；
+- [ ] deep ensemble；
+- [ ] MC Dropout；
+- [ ] lightweight BNN；
+- [ ] held-out FJSP、topology、AGV count 和 disturbance intensity；
+- [ ] 比较 NLL、Brier、ECE、coverage、interval width 和在线 policy value。
+
+保留 BNN 的条件：
+
+- 校准和 OOD 至少一项稳定优于 ensemble；
+- 保守回退能改善 terminal policy value；
+- 收益不是单纯来自参数量增加。
+
+#### R4：因果估计是否必要
+
+优先级：`P1`，仅在 R2 通过且 paired fork API 稳定后启动。
+
+- [ ] 在决策状态随机化 U0-U4，记录已知 propensity；
+- [ ] 用同外生随机数 fork 得到 individual treatment effect ground truth；
+- [ ] 比较 OR、IPW、AIPW/DR、causal forest 与普通 predictive gate；
+- [ ] treatment unit 固定为完整系统决策时刻，不把 AGV/job 当独立样本；
+- [ ] 检查 overlap、interference、delayed effect 和 censoring；
+- [ ] 在 selection bias 和 OOD 下比较 CATE bias、PEHE 与 policy value。
+
+保留 causal claim 的条件：
+
+- DR/CATE 相对 outcome regression 有稳定增益；
+- 估计收益能映射到真实 terminal outcome，而非只改善局部 delay；
+- 改善机制可由 starvation 或 critical-path event 链解释。
+
+#### R5：长期预算与 RL 是否必要
+
+优先级：`P2`，仅在 R4 通过后启动。
+
+- [ ] fixed threshold；
+- [ ] causal myopic utility；
+- [ ] knapsack / dynamic programming；
+- [ ] contextual bandit；
+- [ ] conservative distributional offline RL；
+- [ ] 固定动作集、训练数据和 compute/adjustment budget 比较。
+
+进入 RL 的必要条件：
+
+- 当前动作显著改变未来状态分布；
+- 预算存在跨时刻机会成本；
+- myopic 和 knapsack 无法达到 oracle policy value；
+- offline support 足以覆盖关键动作。
+
+不满足时停止 CBQ-IQL/Offline RL 主张。
+
+### 18.5 与原 Gate 的映射
+
+| 原 Gate | 新路线中的角色 | 状态 |
+|---|---|---|
+| Gate 0 | R0 的执行与指标基础 | passed |
+| Gate 1 B0/B1 | 无扰动 static coupling sanity check | supported |
+| Gate 1 B3 | U1/U3 的最小 route-feedback repair | pending |
+| Gate 2 query gate | R2 的简单 trigger baseline | pending |
+| Gate 3 causal | R4 | blocked by R0-R2 |
+| Gate 4 RL | R5 | blocked by R0-R4 |
+| Gate 5 OOD | R3-R5 的共同要求 | pending |
+
+当前优先顺序调整为：
+
+1. `R0`：先保证反事实 fork 和工业指标正确；
+2. `R1`：证明多源扰动存在跨层级联；
+3. `R2`：证明干预范围选择有价值；
+4. 再决定是否保留 uncertainty、causal 和 RL。
+
+### 18.6 审核时需要确认的决策
+
+- [x] 是否同意把候选主问题从 MAPF query 升级为分层恢复动作选择；
+- [x] 是否同意 B3 保留为 U1/U3 组件，而不再单独承担主论文全部创新；
+- [x] 是否同意首轮只做 machine/AGV/road 三类扰动；
+- [x] 是否同意把 tardiness、OTD、recovery 和 nervousness 提升为主指标；
+- [x] 是否同意 R2 未通过时停止 BNN/Causal/RL；
+- [ ] 是否需要在路线确认后再调整题目为 `SkyCausal-R`。

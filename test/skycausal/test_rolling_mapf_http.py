@@ -229,6 +229,49 @@ class RollingMAPFHTTPRouteSolverTest(unittest.TestCase):
         self.assertEqual(solver.plan_count, 2)
         self.assertEqual(solver.solver_runtime_ms_total, 4.0)
 
+    def test_state_restore_rebuilds_and_seeks_remote_plan(self):
+        solver = RollingMAPFHTTPRouteSolver(
+            seed=42,
+            max_init_retries=0,
+        )
+        remote_step = {"value": 0}
+        calls = []
+
+        def post(url, json, timeout):
+            endpoint = url.rsplit("/", 1)[-1]
+            calls.append(endpoint)
+            if endpoint == "init":
+                remote_step["value"] = 0
+                return _Response({"total_timesteps": 3})
+            action = [0] if remote_step["value"] < 3 else [0]
+            remote_step["value"] += 1
+            return _Response({"actions": action, "finished": False})
+
+        obs = [
+            {
+                "global_obstacles": np.zeros((3, 3), dtype=np.int8),
+                "global_xy": (0, 0),
+                "global_target_xy": (2, 2),
+            }
+        ]
+        with patch(
+            "sky_executor.grid_factory.factory.Component.RouteSolver."
+            "http_solver.http_route_solver.requests.post",
+            side_effect=post,
+        ):
+            first_action = solver.plan(obs)
+            state = solver.get_state()
+            second_action = solver.plan(obs)
+            solver.set_state(state)
+            replayed_second_action = solver.plan(obs)
+
+        self.assertEqual(first_action, [0])
+        self.assertEqual(second_action, replayed_second_action)
+        self.assertEqual(
+            calls,
+            ["init", "plan", "plan", "init", "plan", "plan"],
+        )
+
     def test_failed_initialization_records_replayable_diagnostics(self):
         solver = RollingMAPFHTTPRouteSolver(
             seed=42,

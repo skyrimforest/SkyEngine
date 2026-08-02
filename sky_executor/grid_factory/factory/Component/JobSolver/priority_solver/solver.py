@@ -186,12 +186,24 @@ class GreedyJobSolver(JobSolver):
                 self.fixed_plan.machine_schedule.items()
             )
         }
+        planned_start_times = {
+            f"{job_id}:{op_id}": float(start)
+            for tasks in self.fixed_plan.machine_schedule.values()
+            for start, _end, job_id, op_id in tasks
+        }
+        planned_finish_times = {
+            f"{job_id}:{op_id}": float(end)
+            for tasks in self.fixed_plan.machine_schedule.values()
+            for _start, end, job_id, op_id in tasks
+        }
         return {
             "initialized": True,
             "priority_rule": self.priority_rule,
             "transport_aware": self.transfer_time_estimator is not None,
             "machine_assignments": assignments,
             "operation_order": operation_order,
+            "planned_start_times": planned_start_times,
+            "planned_finish_times": planned_finish_times,
             "planned_makespan": self.fixed_plan.stats.get("makespan"),
         }
 

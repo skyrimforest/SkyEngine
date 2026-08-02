@@ -7,6 +7,7 @@ Online 模式：适配 A*、MAPF-GPT 等逐帧决策算法。
 
 from collections import defaultdict
 from collections import deque
+from copy import deepcopy
 from time import perf_counter
 
 import numpy as np
@@ -153,6 +154,9 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         self.last_native_objective = None
         self.failure_type_counts = defaultdict(int)
         self.query_events = []
+        self._remote_init_payload = None
+        self._remote_steps_consumed = 0
+        self._remote_consumed_actions = []
 
     def set_context(self, task_observation):
         self._task_context = task_observation
@@ -550,6 +554,7 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         )
         base_query_seconds = self.query_time_seconds - base_query_started
         base_failure_count = self.failure_count - failures_before
+        selected_init_payload = deepcopy(payload)
         refinement_query_seconds = 0.0
         refined_length = None
         refinement_succeeded = False
@@ -600,6 +605,10 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
                 refinement_succeeded = True
                 if should_refine:
                     response_data = refined_data
+                    if bool(
+                        refined_data.get("refinement_accepted", True)
+                    ):
+                        selected_init_payload = deepcopy(refine_payload)
                 else:
                     self.probe_success_count += 1
                 self.solver_runtime_ms_total += float(
@@ -660,6 +669,9 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         )
         self._expected_positions = list(starts)
         self._steps_since_replan = 0
+        self._remote_init_payload = selected_init_payload
+        self._remote_steps_consumed = 0
+        self._remote_consumed_actions = []
 
     def plan(self, obs) -> list:
         obstacles, starts, observation_goals = self._extract_global_state(obs)
@@ -712,7 +724,70 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
                 }
             )
         self._steps_since_replan += 1
+        self._remote_steps_consumed += 1
+        self._remote_consumed_actions.append(list(actions))
         return actions
+
+    def get_state(self):
+        attributes = {
+            key: value
+            for key, value in vars(self).items()
+            if key != "_task_context"
+        }
+        return {
+            "schema_version": "skycausal.rolling-mapf-state.v1",
+            "attributes": deepcopy(attributes),
+        }
+
+    def set_state(self, state):
+        attributes = deepcopy(state.get("attributes", {}))
+        vars(self).clear()
+        vars(self).update(attributes)
+        self._task_context = None
+        self.failure_type_counts = defaultdict(
+            int,
+            dict(self.failure_type_counts),
+        )
+        self._restore_remote_plan()
+
+    def _restore_remote_plan(self):
+        """Deterministically rebuild and seek the stateful MAPF HTTP cache."""
+        if self._remote_init_payload is None:
+            return
+        payload = deepcopy(self._remote_init_payload)
+        payload.setdefault("config", {})[
+            "keep_shorter_cached_plan"
+        ] = False
+        response = requests.post(
+            f"{self.service_url}/init",
+            json=payload,
+            timeout=max(
+                self.timeout,
+                float(payload["config"].get("time_limit_ms", 0)) / 1000.0
+                + 1.0,
+            ),
+        )
+        response.raise_for_status()
+        expected_actions = list(self._remote_consumed_actions)
+        for step in range(self._remote_steps_consumed):
+            seek_response = requests.post(
+                f"{self.service_url}/plan",
+                json={},
+                timeout=self.timeout,
+            )
+            seek_response.raise_for_status()
+            restored_actions = [
+                int(action)
+                for action in seek_response.json()["actions"]
+            ]
+            if (
+                step < len(expected_actions)
+                and restored_actions != expected_actions[step]
+            ):
+                raise RuntimeError(
+                    "MAPF cache replay diverged while restoring step "
+                    f"{step}: {restored_actions} != {expected_actions[step]}"
+                )
 
     def get_stats(self):
         return {

@@ -274,6 +274,7 @@ class ExceptionInjector:
             "agv_down_steps_total": 0,
             "temporary_obstacle_count": 0,
             "obstacle_clear_count": 0,
+            "obstacle_blocked_steps_total": 0,
         }
 
     def reset(self, env) -> None:
@@ -338,6 +339,45 @@ class ExceptionInjector:
         metrics = dict(self._metrics)
         metrics["event_count_total"] = len(self._all_events)
         return metrics
+
+    def get_event_history(self) -> List[Dict[str, Any]]:
+        return deepcopy(self._all_events)
+
+    def get_state(self) -> Dict[str, Any]:
+        """Capture all stochastic and event-queue state for paired rollouts."""
+        return {
+            "schema_version": "skycausal.exception-state.v1",
+            "enabled": self.enabled,
+            "random_seed": self.random_seed,
+            "rng_state": self.rng.getstate(),
+            "schedule": deepcopy(self._schedule),
+            "schedule_idx": self._schedule_idx,
+            "step_events": deepcopy(self._step_events),
+            "all_events": deepcopy(self._all_events),
+            "active_obstacles": deepcopy(self._active_obstacles),
+            "metrics": deepcopy(self._metrics),
+        }
+
+    def set_state(self, state: Dict[str, Any], penv=None) -> None:
+        self.enabled = bool(state["enabled"])
+        self.random_seed = state.get("random_seed")
+        self.rng = random.Random()
+        self.rng.setstate(state["rng_state"])
+        self._schedule = deepcopy(state.get("schedule", []))
+        self._schedule_idx = int(state.get("schedule_idx", 0))
+        self._step_events = deepcopy(state.get("step_events", []))
+        self._all_events = deepcopy(state.get("all_events", []))
+        self._active_obstacles = deepcopy(state.get("active_obstacles", {}))
+        self._metrics = deepcopy(state.get("metrics", self._new_metrics()))
+        for key, value in self._new_metrics().items():
+            self._metrics.setdefault(key, value)
+        if penv is not None:
+            self._publish_state(penv)
+
+    def set_exogenous_seed(self, seed: int) -> None:
+        """Start a deterministic future event stream without changing history."""
+        self.random_seed = int(seed)
+        self.rng = random.Random(self.random_seed)
 
     def inject_manual(self, penv, step: int, event: Dict[str, Any]) -> Dict[str, Any]:
         """Inject one operator-requested Exception now or schedule it for a later step."""
@@ -510,6 +550,7 @@ class ExceptionInjector:
     def _publish_state(self, penv) -> None:
         penv.last_events = self.get_step_events()
         penv.event_metrics = self.get_metrics()
+        penv._active_exception_obstacles = list(self._active_obstacles)
 
     def _record(self, penv, step: int, etype: str, payload: Dict[str, Any], level: str = "info") -> None:
         penv.event_epoch += 1
@@ -805,6 +846,7 @@ class ExceptionInjector:
 
     def _tick_obstacles(self, penv, step: int) -> None:
         for cell in list(self._active_obstacles):
+            self._metrics["obstacle_blocked_steps_total"] += 1
             state = self._active_obstacles[cell]
             state["remaining"] = max(0, int(state["remaining"]) - 1)
             if state["remaining"] > 0:

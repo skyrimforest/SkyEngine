@@ -19,6 +19,10 @@ from sky_executor.grid_factory.factory.Component.RouteSolver.route_solver_factor
     RouteSolverFactory
 from sky_executor.grid_factory.factory.Component.JobSolver.job_solver_factory import JobSolverFactory
 from sky_executor.grid_factory.factory.Component.Assigner.assigner_factory import AssignerFactory
+from sky_executor.grid_factory.factory.Metrics.schedule_revision import (
+    ScheduleRevisionTracker,
+)
+from copy import deepcopy
 
 
 class Coordinator:
@@ -71,6 +75,7 @@ class Coordinator:
             self.assigner = assigner
         else:
             self.assigner = AssignerFactory.create("random")
+        self.schedule_revision_tracker = ScheduleRevisionTracker()
 
     def decide(self, obs):
         # 解包输入
@@ -83,6 +88,11 @@ class Coordinator:
 
         # 1 获取 Job 层计划
         job_decision = self.job_solver.plan(job_observation)
+        if hasattr(self.job_solver, "get_schedule_audit"):
+            self.schedule_revision_tracker.observe(
+                self.job_solver.get_schedule_audit(),
+                timeline=task_observation.get("env_timeline"),
+            )
 
         # 2 获取 环境状态 并分配
         assign_decision = self.assigner.plan(task_observation)
@@ -97,4 +107,45 @@ class Coordinator:
             "job_actions": job_decision,
             "agent_actions": route_decision,
             "assign_actions": assign_decision,
+        }
+
+    @staticmethod
+    def _component_state(component):
+        if hasattr(component, "get_state"):
+            return deepcopy(component.get_state())
+        return {"attributes": deepcopy(vars(component))}
+
+    @staticmethod
+    def _restore_component(component, state):
+        if hasattr(component, "set_state"):
+            component.set_state(deepcopy(state))
+            return
+        vars(component).clear()
+        vars(component).update(deepcopy(state.get("attributes", {})))
+
+    def get_state(self) -> dict:
+        return {
+            "schema_version": "skycausal.coordinator-state.v1",
+            "job_solver": self._component_state(self.job_solver),
+            "route_solver": self._component_state(self.route_solver),
+            "assigner": self._component_state(self.assigner),
+            "schedule_revision_tracker": (
+                self.schedule_revision_tracker.get_state()
+            ),
+        }
+
+    def set_state(self, state: dict) -> None:
+        self._restore_component(self.job_solver, state["job_solver"])
+        self._restore_component(self.route_solver, state["route_solver"])
+        self._restore_component(self.assigner, state["assigner"])
+        self.schedule_revision_tracker.set_state(
+            state.get("schedule_revision_tracker", {})
+        )
+
+    def get_schedule_nervousness(self) -> dict:
+        return {
+            **self.schedule_revision_tracker.get_metrics(),
+            "schedule_revision_events": (
+                self.schedule_revision_tracker.get_events()
+            ),
         }

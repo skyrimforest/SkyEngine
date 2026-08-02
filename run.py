@@ -76,6 +76,8 @@ def parse_mapf_instance(path, instance_name):
 def create_env_from_instance(
     fjsp_instance: str | dict, mapf_instance: str | dict, random_target: bool = False,
     obs_type: str | None = None,
+    exception_config: dict | None = None,
+    processing_time_config: dict | None = None,
 ) -> GridFactoryEnv:
     """
     从配置文件创建 GridFactoryEnv 环境
@@ -85,6 +87,8 @@ def create_env_from_instance(
         mapf_instance: 配置文件路径
         random_target: 是否使用随机目标
         obs_type: 观测格式覆盖 ("default" / "MAPF")，None 则读 OBS_TYPE 环境变量
+        exception_config: 可复现异常注入配置
+        processing_time_config: 加工时长随机性配置
 
     Returns:
         初始化后的 GridFactoryEnv 实例
@@ -266,6 +270,8 @@ def create_env_from_instance(
         machine_config=machine_cfg,
         job_config=job_cfg,
         random_target=random_target,
+        exception_config=exception_config,
+        processing_time_config=processing_time_config,
     )
 
     return env

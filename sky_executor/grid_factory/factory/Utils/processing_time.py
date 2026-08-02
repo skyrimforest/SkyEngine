@@ -54,6 +54,22 @@ class ProcessingTimeSampler:
     def reset(self):
         self.rng = random.Random(self._seed)
 
+    def get_state(self) -> dict:
+        return {
+            "schema_version": "skycausal.processing-time-state.v1",
+            "seed": self._seed,
+            "rng_state": self.rng.getstate(),
+        }
+
+    def set_state(self, state: dict) -> None:
+        self._seed = int(state.get("seed", self._seed))
+        self.rng = random.Random()
+        self.rng.setstate(state["rng_state"])
+
+    def set_exogenous_seed(self, seed: int) -> None:
+        self._seed = int(seed)
+        self.rng = random.Random(self._seed)
+
     def sample_for_operation(self, operation: Any, machine_id: int, nominal_time: float) -> tuple[float, Optional[dict]]:
         nominal = float(nominal_time or 0)
         if not self.enabled:

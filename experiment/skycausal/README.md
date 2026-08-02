@@ -29,6 +29,10 @@ It does not yet contain the final causal or offline-RL policy evaluation.
 - `results/gate1_static_j20_lg_20260802/`: J20 scale-check episodes.
 - `figures/gate1_static_multiscale_lg_20260802/`: 63-pair multiscale
   static-coupling summary.
+- `protocols/R0_counterfactual_correctness.md`: industrial metric and exact
+  twin-replay acceptance protocol.
+- `reproducibility.py`: metric/state schemas and hashed run manifests.
+- `validate_r0_counterfactual.py`: branch-state twin replay validator.
 
 Unfinished episodes stay in the denominator and receive the configured capped
 makespan. The paper prevalidation uses one J10P5M6 instance, 10 maze layouts,
@@ -158,3 +162,30 @@ uv run python experiment/skycausal/analyze_coupling_results.py \
   --output-dir experiment/skycausal/figures/gate1_static_multiscale_lg_20260802 \
   --bootstrap-samples 10000 --seed 20260802
 ```
+
+## R0 counterfactual validation
+
+Every formal benchmark now writes a sibling `*_manifest.json` containing
+metric/state schema versions, command, config, Git state, optional image
+digests, and SHA256 records for inputs and outputs.
+
+Validate a local-solver branch:
+
+```bash
+uv run python experiment/skycausal/validate_r0_counterfactual.py \
+  --data-dir /tmp/skycausal-dataset \
+  --fjsp J10P5M6.json \
+  --mapf-file medium_maps.yaml \
+  --map medium-mazes-seed-0000 \
+  --branch-step 20 --horizon 40 \
+  --exogenous-seed 1042 \
+  --output /tmp/skycausal_r0_twin.json
+```
+
+Use `--route-solver rolling_mapf_http --service-url <url>` to validate a
+stateful MAPF service. The client reconstructs the saved remote trajectory,
+seeks to the saved frame, and rejects an action-prefix mismatch.
+
+The current FJSP JSON files do not provide due dates. Delivery metrics therefore
+report `due_job_count=0`; zero tardiness from those files is undefined coverage,
+not evidence of on-time delivery.

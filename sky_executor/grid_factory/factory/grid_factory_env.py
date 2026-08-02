@@ -6,7 +6,11 @@
 @Date    ：2025/1/15 10:00
 """
 
-from typing import List, Tuple, Optional
+from typing import Any, Callable, List, Tuple, Optional
+from copy import deepcopy
+import random
+
+import numpy as np
 
 from pettingzoo import ParallelEnv
 from pogema.grid import Grid
@@ -43,6 +47,7 @@ class GridFactoryEnv(ParallelEnv):
     """
 
     metadata = {"render_modes": ["human"], "name": "grid_factory_env"}
+    STATE_SCHEMA_VERSION = "skycausal.counterfactual-state.v1"
 
     def __init__(
         self,
@@ -268,6 +273,129 @@ class GridFactoryEnv(ParallelEnv):
     def get_agent_targets(self) -> List[Tuple[int, int]]:
         """获取智能体目标"""
         return self.pogema_env.grid.finishes_xy
+
+    def observe(self) -> dict:
+        """Rebuild the public observation without advancing the environment."""
+        penv = self.pogema_env
+        job_observation = {
+            "jobs": penv.jobs,
+            "machines": penv.machines,
+        }
+        task_observation = {
+            "machines": penv.machines,
+            "pending_transfers": penv.transfers_to_assign,
+            "agents": penv.get_agv_info(),
+            "env_timeline": penv.env_timeline,
+            "obstacle_grid": penv.grid.obstacles,
+            "grid_height": penv.grid.obstacles.shape[0],
+            "grid_width": penv.grid.obstacles.shape[1],
+        }
+        previous_metrics = self.metrics_hub.get_latest()
+        if previous_metrics:
+            task_observation["prev_metrics"] = previous_metrics
+        self.exception_injector.enrich_task_observation(
+            task_observation,
+            penv,
+        )
+        observation_source = penv
+        while hasattr(observation_source, "env"):
+            observation_source = observation_source.env
+        agent_observation = object.__getattribute__(
+            observation_source,
+            "_obs",
+        )()
+        return {
+            "job_observation": job_observation,
+            "task_observation": task_observation,
+            "agent_observation": agent_observation,
+        }
+
+    def get_state(self, coordinator=None) -> dict:
+        """Capture a complete branch point for paired counterfactual rollout."""
+        state = {
+            "schema_version": self.STATE_SCHEMA_VERSION,
+            "env_timeline": self.env_timeline,
+            "pogema_env": self.pogema_env.get_state(),
+            "exception_injector": self.exception_injector.get_state(),
+            "metrics_hub": self.metrics_hub.get_state(),
+            "python_random_state": random.getstate(),
+            "numpy_random_state": np.random.get_state(),
+            "animation_history": deepcopy(
+                getattr(self.pogema_env, "history", None)
+            ),
+            "coordinator": (
+                coordinator.get_state()
+                if coordinator is not None
+                else None
+            ),
+        }
+        return deepcopy(state)
+
+    def set_state(self, state: dict, coordinator=None) -> None:
+        """Restore a state captured by :meth:`get_state`."""
+        if state.get("schema_version") != self.STATE_SCHEMA_VERSION:
+            raise ValueError(
+                "Unsupported environment state schema: "
+                f"{state.get('schema_version')!r}"
+            )
+        restored = deepcopy(state)
+        self.env_timeline = int(restored["env_timeline"])
+        self.pogema_env.set_state(restored["pogema_env"])
+        self.exception_injector.set_state(
+            restored["exception_injector"],
+            self.pogema_env,
+        )
+        self.metrics_hub.set_state(restored["metrics_hub"])
+        if (
+            coordinator is not None
+            and restored.get("coordinator") is not None
+        ):
+            coordinator.set_state(restored["coordinator"])
+        if restored.get("animation_history") is not None:
+            self.pogema_env.history = restored["animation_history"]
+        random.setstate(restored["python_random_state"])
+        np.random.set_state(restored["numpy_random_state"])
+
+    def set_exogenous_seed(self, seed: int) -> None:
+        """Reset only future disruption and processing-time random streams."""
+        self.exception_injector.set_exogenous_seed(int(seed))
+        self.pogema_env.processing_time_sampler.set_exogenous_seed(
+            int(seed) + 1
+        )
+
+    def fork(
+        self,
+        state: dict,
+        intervention: Optional[dict | Callable] = None,
+        exogenous_seed: Optional[int] = None,
+        coordinator=None,
+    ) -> tuple[dict, dict]:
+        """Restore a branch point and optionally apply one intervention.
+
+        Branches are executed sequentially on the same environment instance.
+        Calling ``fork`` again with the same state removes all effects of the
+        previous branch.
+        """
+        self.set_state(state, coordinator=coordinator)
+        if exogenous_seed is not None:
+            self.set_exogenous_seed(exogenous_seed)
+
+        intervention_result: Any = None
+        if callable(intervention):
+            intervention_result = intervention(self, coordinator)
+        elif intervention is not None:
+            if not isinstance(intervention, dict):
+                raise TypeError("intervention must be a dict, callable, or None")
+            intervention_result = self.exception_injector.inject_manual(
+                self.pogema_env,
+                self.env_timeline,
+                intervention,
+            )
+        return self.observe(), {
+            "state_schema_version": self.STATE_SCHEMA_VERSION,
+            "exogenous_seed": exogenous_seed,
+            "intervention_result": intervention_result,
+        }
 
     def unpack_input(self, actions):
         """将输入的 actions 拆分为机器与智能体两部分"""

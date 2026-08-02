@@ -610,3 +610,44 @@ Gate 状态更新为 `B0_B1_SUPPORTED__B3_PENDING`，整体 Gate 1 仍
 - SkyEngine `f17c55f`：
   two-stage transport、connected placement、idle-signature 修复、63-pair
   static coupling 结果和正式图表。
+
+## 2026-08-02 R0：指标与反事实状态正确性
+
+### 新增能力
+
+1. MetricsHub 新增 tardiness、TWT、OTD、throughput、资源可用率、资源修复时长
+   和 outage area；
+2. 新增 paired performance loss/recovery 计算，必须显式提供 no-disturbance
+   twin，避免把资源修好误写成产出恢复；
+3. schedule nervousness 拆为 changed operations、machine changes、
+   predecessor/sequence changes 和 planned start-time shift；
+4. `GridFactoryEnv.get_state/set_state/fork` 覆盖环境、Pogema 内部状态、
+   Python/NumPy RNG、异常/加工 RNG、MetricsHub 和 Coordinator；
+5. rolling MAPF 保存 `/init` payload、消费帧和动作前缀，恢复时重建远端 cache
+   并 seek，前缀不一致立即失败；
+6. benchmark 自动生成 `skycausal.run-manifest.v1`，记录 schema、commit、
+   image digest、命令和输入输出 SHA256。
+
+### 定位并修复的错误
+
+- 旧 state 只恢复 `positions_xy`，没有恢复 Pogema occupancy grid；
+- grid RNG、action sampler RNG 和 per-agent RNG 未保存；
+- active obstacles、exception cursor、processing RNG 和 metric history 未保存；
+- machine/AGV 累积指标跨 episode 泄漏；
+- MetricsHub 因 nested task/agent termination 为 false，未识别 job terminal。
+
+### R0 验收
+
+四组 no-intervention twin replay：
+
+| FJSP | Topology | RouteSolver | 结果 |
+|---|---|---|---|
+| J10P5M6 | maze | local A* | exact |
+| J10P5M6 | random | local A* | exact |
+| J20P10M10 | maze | local A* | exact |
+| J10P5M6 | maze | LG-LaCAM HTTP | exact |
+
+所有组的 action、event、terminal 和 full-trace hash 一致，且 resource outage
+area 可由 event log 重算。R0 状态更新为 `PASSED_FOR_R1`。
+
+证据边界：尚未证明扰动级联和任一恢复动作收益；下一阶段只能进入 R1。

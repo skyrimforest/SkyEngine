@@ -10,6 +10,7 @@ from sky_executor.grid_factory.factory.Utils.structure import (
 )
 from sky_executor.grid_factory.factory.Utils.processing_time import ProcessingTimeSampler
 import pickle, json
+from copy import deepcopy
 
 
 class PogemaLifeLongWithAssign(PogemaLifeLong):
@@ -135,6 +136,13 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.agv_status = ["OK"] * self.grid_config.num_agents
         self.agv_repair_remaining = [0] * self.grid_config.num_agents
         self.agv_down_reason = [None] * self.grid_config.num_agents
+        self.agv_finished_tasks = [
+            [] for _ in range(self.grid_config.num_agents)
+        ]
+        self.agv_stats = {
+            i: {"dist": 0, "loaded": 0, "empty": 0, "idle": 0}
+            for i in range(self.grid_config.num_agents)
+        }
 
         if return_info:
             return self._obs(), self._get_infos()
@@ -175,6 +183,9 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             m.status = "OK"
             m.repair_remaining = 0
             m.down_reason = None
+            m.total_work_time = 0
+            m.processed_ops_count = 0
+            m.history_ops = []
 
         self.hash_machines = self.create_hash_machines()
 
@@ -607,8 +618,20 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
     def get_state(self) -> dict:
         grid_state = {
             "positions_xy": list(self.grid.positions_xy),
+            "positions": self.grid.positions.copy(),
             "finishes_xy": list(self.grid.finishes_xy),
             "is_active": dict(self.grid.is_active) if isinstance(self.grid.is_active, dict) else list(self.grid.is_active),
+            "obstacles": self.grid.obstacles.copy(),
+            "starts_xy": list(getattr(self.grid, "starts_xy", [])),
+            "was_on_goal": list(getattr(self, "was_on_goal", [])),
+            "grid_rng_state": deepcopy(self.grid.rnd.bit_generator.state),
+            "random_generator_states": [
+                deepcopy(generator.bit_generator.state)
+                for generator in getattr(self, "random_generators", [])
+            ],
+            "action_sampler_rng_state": deepcopy(
+                self._multi_action_sampler._rnd.bit_generator.state
+            ),
         }
 
         # 由于 Machine 对象是自定义类，pickle 会自动保存其属性包括 input_queue
@@ -635,6 +658,14 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             "job_epoch": getattr(self, "job_epoch", 0),
             "last_events": getattr(self, "last_events", []),
             "event_metrics": getattr(self, "event_metrics", {}),
+            "active_exception_obstacles": getattr(
+                self,
+                "_active_exception_obstacles",
+                [],
+            ),
+            "raw_material_depots": getattr(self, "raw_material_depots", []),
+            "processing_time_sampler": self.processing_time_sampler.get_state(),
+            "mapf_heatmaps": deepcopy(getattr(self, "_mapf_heatmaps", None)),
             "grid_state": grid_state,
         }
         return state_dict
@@ -677,6 +708,15 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         self.job_epoch = state_dict.get("job_epoch", 0)
         self.last_events = state_dict.get("last_events", [])
         self.event_metrics = state_dict.get("event_metrics", {})
+        self._active_exception_obstacles = state_dict.get(
+            "active_exception_obstacles",
+            [],
+        )
+        self.raw_material_depots = state_dict.get("raw_material_depots", [])
+        if state_dict.get("processing_time_sampler") is not None:
+            self.processing_time_sampler.set_state(
+                state_dict["processing_time_sampler"]
+            )
 
         if state_dict.get("agv_stats") is not None:
             self.agv_stats = state_dict["agv_stats"]
@@ -685,7 +725,26 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
         g_state = state_dict["grid_state"]
         self.grid.positions_xy[:] = g_state["positions_xy"]
+        self.grid.positions[:] = g_state["positions"]
         self.grid.finishes_xy[:] = g_state["finishes_xy"]
+        self.grid.obstacles[:] = g_state["obstacles"]
+        if hasattr(self.grid, "starts_xy") and "starts_xy" in g_state:
+            self.grid.starts_xy[:] = g_state["starts_xy"]
+        if hasattr(self, "was_on_goal"):
+            self.was_on_goal[:] = g_state.get("was_on_goal", [])
+        if g_state.get("grid_rng_state") is not None:
+            self.grid.rnd.bit_generator.state = deepcopy(
+                g_state["grid_rng_state"]
+            )
+        for generator, generator_state in zip(
+            getattr(self, "random_generators", []),
+            g_state.get("random_generator_states", []),
+        ):
+            generator.bit_generator.state = deepcopy(generator_state)
+        if g_state.get("action_sampler_rng_state") is not None:
+            self._multi_action_sampler._rnd.bit_generator.state = deepcopy(
+                g_state["action_sampler_rng_state"]
+            )
         if isinstance(self.grid.is_active, dict):
             if isinstance(g_state["is_active"], dict):
                 self.grid.is_active.update(g_state["is_active"])
@@ -697,6 +756,14 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
         self.hash_machines = self.create_hash_machines()
         self.hash_operations = self.create_hash_operations()
+        self._mapf_heatmaps = deepcopy(state_dict.get("mapf_heatmaps"))
+        self._mapf_hm_obstacles = (
+            self.grid.obstacles
+            if self._mapf_heatmaps is not None
+            else None
+        )
+        self._bfs_cache_obstacles = None
+        self._bfs_cache = {}
 
     def job_all_done(self):
         return all([job.is_completed for job in self.jobs])

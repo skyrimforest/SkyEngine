@@ -14,12 +14,16 @@ MetricsHub — 统一指标收集器
     # env.step()  内部会调用 hub.on_step_end()
 """
 
+from copy import deepcopy
+
 from sky_executor.grid_factory.factory.Metrics.collectors import (
     fjsp_collect,
     mapf_collect,
     mapf_get_heatmaps,
     coupling_collect,
     coupling_episode_summary,
+    delivery_collect,
+    recovery_collect,
 )
 from sky_executor.grid_factory.factory.Metrics.reward import RewardCalculator
 from sky_executor.grid_factory.factory.Metrics.persistence import PersistenceManager
@@ -77,6 +81,15 @@ class MetricsHub:
         metrics.update(fjsp_collect(penv, t))
         metrics.update(mapf_collect(penv, t, self._prev_positions))
         metrics.update(coupling_collect(penv, t))
+        metrics.update(delivery_collect(penv, t))
+        metrics.update(
+            recovery_collect(
+                penv,
+                t,
+                self.env.exception_injector.get_event_history(),
+                self.env.exception_injector.get_metrics(),
+            )
+        )
 
         # --- 记录当前位置供下一步使用 ---
         self._prev_positions = [tuple(p) for p in penv.grid.positions_xy]
@@ -129,6 +142,15 @@ class MetricsHub:
         penv = self.env.pogema_env
         ep_summary = coupling_episode_summary(penv)
         final.update(ep_summary)
+        final.update(delivery_collect(penv, penv.env_timeline))
+        final.update(
+            recovery_collect(
+                penv,
+                penv.env_timeline,
+                self.env.exception_injector.get_event_history(),
+                self.env.exception_injector.get_metrics(),
+            )
+        )
 
         # 补充热力图
         heatmaps = mapf_get_heatmaps(penv)
@@ -152,6 +174,24 @@ class MetricsHub:
         """
         self._ideal_makespan = value
 
+    def get_state(self) -> dict:
+        return {
+            "schema_version": "skycausal.metrics-state.v1",
+            "step": self._step,
+            "prev_positions": deepcopy(self._prev_positions),
+            "history": deepcopy(self._history),
+            "ideal_makespan": getattr(self, "_ideal_makespan", None),
+        }
+
+    def set_state(self, state: dict) -> None:
+        self._step = int(state.get("step", 0))
+        self._prev_positions = deepcopy(state.get("prev_positions"))
+        self._history = deepcopy(state.get("history", []))
+        if state.get("ideal_makespan") is not None:
+            self._ideal_makespan = float(state["ideal_makespan"])
+        elif hasattr(self, "_ideal_makespan"):
+            del self._ideal_makespan
+
     # ------------------------------------------------------------------
     # 内部方法
     # ------------------------------------------------------------------
@@ -159,6 +199,8 @@ class MetricsHub:
     def _check_done(self, terminations) -> bool:
         """判断 episode 是否结束"""
         if isinstance(terminations, dict):
+            if "job_done" in terminations:
+                return bool(terminations["job_done"])
             return all(terminations.values())
         if isinstance(terminations, (list, tuple)):
             return all(terminations)
