@@ -311,6 +311,25 @@ def _eligibility_summary(cases: list[dict]) -> dict:
     }
 
 
+def _case_key(row: dict) -> tuple[str, str, int]:
+    return (
+        str(row["family"]),
+        str(row["topology"]),
+        int(row["seed"]),
+    )
+
+
+def _write_checkpoint(output: Path, results: dict) -> None:
+    results["eligibility"] = _eligibility_summary(results["cases"])
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temporary = output.with_name(f".{output.name}.tmp")
+    temporary.write_text(
+        json.dumps(results, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(temporary, output)
+
+
 def _arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -342,6 +361,7 @@ def _arguments() -> argparse.Namespace:
     )
     parser.add_argument("--fjsp-image-digest")
     parser.add_argument("--eligibility-only", action="store_true")
+    parser.add_argument("--resume", action="store_true")
     parser.add_argument("--fail-fast", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -376,40 +396,58 @@ def main() -> None:
         f"{args.fjsp_service_url.rstrip('/')}/health",
         timeout=10,
     ).json()
+    config = {
+        "fjsp": args.fjsp_cases,
+        "maps": args.map_cases,
+        "seeds": args.seeds,
+        "severities": args.severities,
+        "response_actions": args.response_actions,
+        "num_agv": args.num_agv,
+        "max_steps": args.max_steps,
+        "due_factor": args.due_factor,
+        "exogenous_seed_base": args.exogenous_seed_base,
+        "route_solver": "liveness_guard",
+        "assigner": "nearest",
+        "fjsp_solver": "online_fjsp_cp_sat",
+        "fjsp_service_url": args.fjsp_service_url,
+        "fjsp_image_digest": args.fjsp_image_digest,
+        "cp_time_limit": args.cp_time_limit,
+        "cp_num_workers": 1,
+        "eligibility_only": args.eligibility_only,
+    }
     results = {
         "schema_version": RESULT_SCHEMA_VERSION,
-        "config": {
-            "fjsp": args.fjsp_cases,
-            "maps": args.map_cases,
-            "seeds": args.seeds,
-            "severities": args.severities,
-            "response_actions": args.response_actions,
-            "num_agv": args.num_agv,
-            "max_steps": args.max_steps,
-            "due_factor": args.due_factor,
-            "exogenous_seed_base": args.exogenous_seed_base,
-            "route_solver": "liveness_guard",
-            "assigner": "nearest",
-            "fjsp_solver": "online_fjsp_cp_sat",
-            "fjsp_service_url": args.fjsp_service_url,
-            "fjsp_image_digest": args.fjsp_image_digest,
-            "cp_time_limit": args.cp_time_limit,
-            "cp_num_workers": 1,
-            "eligibility_only": args.eligibility_only,
-        },
+        "config": config,
         "health_before": health_before,
         "cases": [],
         "errors": [],
+    }
+    if args.resume and args.output.exists():
+        restored = json.loads(args.output.read_text(encoding="utf-8"))
+        if restored.get("schema_version") != RESULT_SCHEMA_VERSION:
+            raise ValueError("resume output uses an incompatible schema")
+        if restored.get("config") != config:
+            raise ValueError("resume output configuration does not match")
+        results = restored
+        results.pop("health_after", None)
+    completed_keys = {
+        _case_key(case) for case in results.get("cases", [])
+    } | {
+        _case_key(error) for error in results.get("errors", [])
     }
     total = (
         len(args.fjsp_cases)
         * len(args.map_cases)
         * len(args.seeds)
     )
-    completed = 0
+    completed = len(completed_keys)
+    _write_checkpoint(args.output, results)
     for family, fjsp_path in args.fjsp_cases.items():
         for topology, mapf_spec in args.map_cases.items():
             for seed in args.seeds:
+                key = (family, topology, int(seed))
+                if key in completed_keys:
+                    continue
                 label = f"{family}/{topology}/seed-{seed}"
                 try:
                     case = run_case(
@@ -421,7 +459,9 @@ def main() -> None:
                         args,
                     )
                     results["cases"].append(case)
+                    completed_keys.add(key)
                     completed += 1
+                    _write_checkpoint(args.output, results)
                     print(
                         f"[{completed}/{total}] {label}: "
                         f"target={case['target_found']}, "
@@ -439,20 +479,17 @@ def main() -> None:
                             "traceback": traceback.format_exc(),
                         }
                     )
+                    completed_keys.add(key)
+                    _write_checkpoint(args.output, results)
                     print(f"[ERROR] {label}: {exc}", flush=True)
                     if args.fail_fast:
                         raise
-    results["eligibility"] = _eligibility_summary(results["cases"])
     results["health_after"] = requests.get(
         f"{args.fjsp_service_url.rstrip('/')}/health",
         timeout=10,
     ).json()
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(
-        json.dumps(results, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+    _write_checkpoint(args.output, results)
     manifest_path = args.output.with_name(
         f"{args.output.stem}_manifest.json"
     )

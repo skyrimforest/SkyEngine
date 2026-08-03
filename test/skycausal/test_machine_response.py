@@ -1,4 +1,7 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from experiment.skycausal.event_response import (
     ActionEligibility,
@@ -17,6 +20,7 @@ from experiment.skycausal.machine_response import (
 )
 from experiment.skycausal.run_machine_response_value import (
     _eligibility_summary,
+    _write_checkpoint,
 )
 from test.skycausal import test_online_fjsp
 
@@ -330,6 +334,19 @@ class MachineResponseTest(unittest.TestCase):
             ],
             1,
         )
+
+    def test_checkpoint_is_valid_and_contains_eligibility_summary(self):
+        results = {"cases": [], "errors": [], "config": {}}
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "raw.json"
+            _write_checkpoint(output, results)
+            restored = json.loads(output.read_text(encoding="utf-8"))
+
+        self.assertEqual(
+            restored["eligibility"]["paired_unit_count"],
+            0,
+        )
+        self.assertFalse((output.parent / ".raw.json.tmp").exists())
 
     @staticmethod
     def _coordinator(solver):
