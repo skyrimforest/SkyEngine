@@ -3728,6 +3728,1253 @@
           "win_count": 4
         }
       },
+      "fitted_reassignment_scope": {
+        "completion_rate": 1.0,
+        "fold_models": [
+          {
+            "fold_seed": 0,
+            "parameters": {
+              "action": "single_operation_reassignment",
+              "feature": "repair_scope_size",
+              "threshold": 12.0,
+              "training_mean_improvement": 13.666666666666666,
+              "training_selection_count": {
+                "single_operation_reassignment": 24,
+                "wait_for_repair": 24
+              }
+            },
+            "test_unit_count": 12,
+            "training_unit_count": 48
+          },
+          {
+            "fold_seed": 1,
+            "parameters": {
+              "action": "single_operation_reassignment",
+              "feature": "repair_scope_size",
+              "threshold": 12.0,
+              "training_mean_improvement": 10.333333333333334,
+              "training_selection_count": {
+                "single_operation_reassignment": 21,
+                "wait_for_repair": 27
+              }
+            },
+            "test_unit_count": 12,
+            "training_unit_count": 48
+          },
+          {
+            "fold_seed": 2,
+            "parameters": {
+              "action": "single_operation_reassignment",
+              "feature": "repair_scope_size",
+              "threshold": 21.0,
+              "training_mean_improvement": 6.833333333333333,
+              "training_selection_count": {
+                "single_operation_reassignment": 18,
+                "wait_for_repair": 30
+              }
+            },
+            "test_unit_count": 12,
+            "training_unit_count": 48
+          },
+          {
+            "fold_seed": 3,
+            "parameters": {
+              "action": "single_operation_reassignment",
+              "feature": "repair_scope_size",
+              "threshold": 12.0,
+              "training_mean_improvement": 10.354166666666666,
+              "training_selection_count": {
+                "single_operation_reassignment": 21,
+                "wait_for_repair": 27
+              }
+            },
+            "test_unit_count": 12,
+            "training_unit_count": 48
+          },
+          {
+            "fold_seed": 4,
+            "parameters": {
+              "action": "single_operation_reassignment",
+              "feature": "repair_scope_size",
+              "threshold": 12.0,
+              "training_mean_improvement": 8.541666666666666,
+              "training_selection_count": {
+                "single_operation_reassignment": 21,
+                "wait_for_repair": 27
+              }
+            },
+            "test_unit_count": 12,
+            "training_unit_count": 48
+          }
+        ],
+        "records": [
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              0
+            ],
+            "family": "fattahi",
+            "fold_seed": 0,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 0,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 658.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze",
+            "wait_capped_makespan": 658.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              0
+            ],
+            "family": "fattahi",
+            "fold_seed": 0,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 0,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 658.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze",
+            "wait_capped_makespan": 658.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              0
+            ],
+            "family": "fattahi",
+            "fold_seed": 0,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 0,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 639.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze",
+            "wait_capped_makespan": 639.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              0
+            ],
+            "family": "fattahi",
+            "fold_seed": 0,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 0,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 680.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random",
+            "wait_capped_makespan": 680.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              0
+            ],
+            "family": "fattahi",
+            "fold_seed": 0,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 0,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 680.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random",
+            "wait_capped_makespan": 680.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              0
+            ],
+            "family": "fattahi",
+            "fold_seed": 0,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 0,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 653.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random",
+            "wait_capped_makespan": 653.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              0
+            ],
+            "family": "brandimarte",
+            "fold_seed": 0,
+            "makespan_improvement": -20.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": -0.028089887640449437,
+            "seed": 0,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 732.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze",
+            "wait_capped_makespan": 712.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              0
+            ],
+            "family": "brandimarte",
+            "fold_seed": 0,
+            "makespan_improvement": -20.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": -0.028089887640449437,
+            "seed": 0,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 732.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze",
+            "wait_capped_makespan": 712.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              0
+            ],
+            "family": "brandimarte",
+            "fold_seed": 0,
+            "makespan_improvement": -39.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": -0.05508474576271186,
+            "seed": 0,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 747.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze",
+            "wait_capped_makespan": 708.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              0
+            ],
+            "family": "brandimarte",
+            "fold_seed": 0,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 0,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 615.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random",
+            "wait_capped_makespan": 615.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              0
+            ],
+            "family": "brandimarte",
+            "fold_seed": 0,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 0,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 615.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random",
+            "wait_capped_makespan": 615.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              0
+            ],
+            "family": "brandimarte",
+            "fold_seed": 0,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 0,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 603.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random",
+            "wait_capped_makespan": 603.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              1
+            ],
+            "family": "fattahi",
+            "fold_seed": 1,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 1,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 605.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze",
+            "wait_capped_makespan": 605.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              1
+            ],
+            "family": "fattahi",
+            "fold_seed": 1,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 1,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 599.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze",
+            "wait_capped_makespan": 599.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              1
+            ],
+            "family": "fattahi",
+            "fold_seed": 1,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 1,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 614.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze",
+            "wait_capped_makespan": 614.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              1
+            ],
+            "family": "fattahi",
+            "fold_seed": 1,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 1,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 601.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random",
+            "wait_capped_makespan": 601.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              1
+            ],
+            "family": "fattahi",
+            "fold_seed": 1,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 1,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 601.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random",
+            "wait_capped_makespan": 601.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              1
+            ],
+            "family": "fattahi",
+            "fold_seed": 1,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 1,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 603.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random",
+            "wait_capped_makespan": 603.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              1
+            ],
+            "family": "brandimarte",
+            "fold_seed": 1,
+            "makespan_improvement": 26.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0377906976744186,
+            "seed": 1,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 662.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze",
+            "wait_capped_makespan": 688.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              1
+            ],
+            "family": "brandimarte",
+            "fold_seed": 1,
+            "makespan_improvement": 26.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0377906976744186,
+            "seed": 1,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 662.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze",
+            "wait_capped_makespan": 688.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              1
+            ],
+            "family": "brandimarte",
+            "fold_seed": 1,
+            "makespan_improvement": 26.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0377906976744186,
+            "seed": 1,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 662.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze",
+            "wait_capped_makespan": 688.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              1
+            ],
+            "family": "brandimarte",
+            "fold_seed": 1,
+            "makespan_improvement": 7.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.014462809917355372,
+            "seed": 1,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 477.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random",
+            "wait_capped_makespan": 484.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              1
+            ],
+            "family": "brandimarte",
+            "fold_seed": 1,
+            "makespan_improvement": 7.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.014462809917355372,
+            "seed": 1,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 477.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random",
+            "wait_capped_makespan": 484.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              1
+            ],
+            "family": "brandimarte",
+            "fold_seed": 1,
+            "makespan_improvement": -11.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": -0.023605150214592276,
+            "seed": 1,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 477.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random",
+            "wait_capped_makespan": 466.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              2
+            ],
+            "family": "fattahi",
+            "fold_seed": 2,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 2,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 674.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze",
+            "wait_capped_makespan": 674.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              2
+            ],
+            "family": "fattahi",
+            "fold_seed": 2,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 2,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 618.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze",
+            "wait_capped_makespan": 618.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              2
+            ],
+            "family": "fattahi",
+            "fold_seed": 2,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 2,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 624.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze",
+            "wait_capped_makespan": 624.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              2
+            ],
+            "family": "fattahi",
+            "fold_seed": 2,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 2,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 552.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random",
+            "wait_capped_makespan": 552.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              2
+            ],
+            "family": "fattahi",
+            "fold_seed": 2,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 2,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 552.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random",
+            "wait_capped_makespan": 552.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              2
+            ],
+            "family": "fattahi",
+            "fold_seed": 2,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 2,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 557.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random",
+            "wait_capped_makespan": 557.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              2
+            ],
+            "family": "brandimarte",
+            "fold_seed": 2,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 2,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 596.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze",
+            "wait_capped_makespan": 596.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              2
+            ],
+            "family": "brandimarte",
+            "fold_seed": 2,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 2,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 596.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze",
+            "wait_capped_makespan": 596.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              2
+            ],
+            "family": "brandimarte",
+            "fold_seed": 2,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 2,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 596.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze",
+            "wait_capped_makespan": 596.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              2
+            ],
+            "family": "brandimarte",
+            "fold_seed": 2,
+            "makespan_improvement": 47.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.08969465648854962,
+            "seed": 2,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 477.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random",
+            "wait_capped_makespan": 524.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              2
+            ],
+            "family": "brandimarte",
+            "fold_seed": 2,
+            "makespan_improvement": 46.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.08795411089866156,
+            "seed": 2,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 477.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random",
+            "wait_capped_makespan": 523.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              2
+            ],
+            "family": "brandimarte",
+            "fold_seed": 2,
+            "makespan_improvement": 46.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.08795411089866156,
+            "seed": 2,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 477.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random",
+            "wait_capped_makespan": 523.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              3
+            ],
+            "family": "fattahi",
+            "fold_seed": 3,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 3,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 650.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze",
+            "wait_capped_makespan": 650.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              3
+            ],
+            "family": "fattahi",
+            "fold_seed": 3,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 3,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 648.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze",
+            "wait_capped_makespan": 648.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              3
+            ],
+            "family": "fattahi",
+            "fold_seed": 3,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 3,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 648.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze",
+            "wait_capped_makespan": 648.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              3
+            ],
+            "family": "fattahi",
+            "fold_seed": 3,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 3,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 602.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random",
+            "wait_capped_makespan": 602.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              3
+            ],
+            "family": "fattahi",
+            "fold_seed": 3,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 3,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 602.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random",
+            "wait_capped_makespan": 602.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              3
+            ],
+            "family": "fattahi",
+            "fold_seed": 3,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 3,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 631.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random",
+            "wait_capped_makespan": 631.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              3
+            ],
+            "family": "brandimarte",
+            "fold_seed": 3,
+            "makespan_improvement": 21.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.03129657228017884,
+            "seed": 3,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 650.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze",
+            "wait_capped_makespan": 671.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              3
+            ],
+            "family": "brandimarte",
+            "fold_seed": 3,
+            "makespan_improvement": 21.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.03129657228017884,
+            "seed": 3,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 650.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze",
+            "wait_capped_makespan": 671.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              3
+            ],
+            "family": "brandimarte",
+            "fold_seed": 3,
+            "makespan_improvement": 53.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.07539118065433854,
+            "seed": 3,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 650.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze",
+            "wait_capped_makespan": 703.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              3
+            ],
+            "family": "brandimarte",
+            "fold_seed": 3,
+            "makespan_improvement": -5.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": -0.008445945945945946,
+            "seed": 3,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 597.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random",
+            "wait_capped_makespan": 592.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              3
+            ],
+            "family": "brandimarte",
+            "fold_seed": 3,
+            "makespan_improvement": -5.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": -0.008445945945945946,
+            "seed": 3,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 597.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random",
+            "wait_capped_makespan": 592.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              3
+            ],
+            "family": "brandimarte",
+            "fold_seed": 3,
+            "makespan_improvement": -5.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": -0.008445945945945946,
+            "seed": 3,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 597.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random",
+            "wait_capped_makespan": 592.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              4
+            ],
+            "family": "fattahi",
+            "fold_seed": 4,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 4,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 577.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze",
+            "wait_capped_makespan": 577.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              4
+            ],
+            "family": "fattahi",
+            "fold_seed": 4,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 4,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 590.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze",
+            "wait_capped_makespan": 590.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              4
+            ],
+            "family": "fattahi",
+            "fold_seed": 4,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 4,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 603.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze",
+            "wait_capped_makespan": 603.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              4
+            ],
+            "family": "fattahi",
+            "fold_seed": 4,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 4,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 588.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random",
+            "wait_capped_makespan": 588.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              4
+            ],
+            "family": "fattahi",
+            "fold_seed": 4,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 4,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 588.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random",
+            "wait_capped_makespan": 588.0
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              4
+            ],
+            "family": "fattahi",
+            "fold_seed": 4,
+            "makespan_improvement": 0.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0,
+            "seed": 4,
+            "selected_action": "wait_for_repair",
+            "selected_capped_makespan": 588.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random",
+            "wait_capped_makespan": 588.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              4
+            ],
+            "family": "brandimarte",
+            "fold_seed": 4,
+            "makespan_improvement": 57.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0838235294117647,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 623.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze",
+            "wait_capped_makespan": 680.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              4
+            ],
+            "family": "brandimarte",
+            "fold_seed": 4,
+            "makespan_improvement": 57.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.0838235294117647,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 623.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze",
+            "wait_capped_makespan": 680.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              4
+            ],
+            "family": "brandimarte",
+            "fold_seed": 4,
+            "makespan_improvement": 32.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.04885496183206107,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 623.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze",
+            "wait_capped_makespan": 655.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              4
+            ],
+            "family": "brandimarte",
+            "fold_seed": 4,
+            "makespan_improvement": -14.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": -0.02666666666666667,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 539.0,
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random",
+            "wait_capped_makespan": 525.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              4
+            ],
+            "family": "brandimarte",
+            "fold_seed": 4,
+            "makespan_improvement": -14.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": -0.02666666666666667,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 539.0,
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random",
+            "wait_capped_makespan": 525.0
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              4
+            ],
+            "family": "brandimarte",
+            "fold_seed": 4,
+            "makespan_improvement": 49.0,
+            "policy": "fitted_reassignment_scope",
+            "relative_improvement": 0.08797127468581688,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_capped_makespan": 508.0,
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random",
+            "wait_capped_makespan": 557.0
+          }
+        ],
+        "selection_count": {
+          "single_operation_reassignment": 24,
+          "wait_for_repair": 36
+        },
+        "status": "NOT_PASSED",
+        "summary": {
+          "bootstrap_95_ci": [
+            -0.75,
+            14.5
+          ],
+          "ci_lower_positive": false,
+          "cluster_count": 20,
+          "loss_count": 9,
+          "mean_makespan_improvement": 6.466666666666667,
+          "mean_relative_improvement": 0.010613622821176146,
+          "median_makespan_improvement": 0.0,
+          "median_relative_improvement": 0.0,
+          "paired_count": 60,
+          "relative_bootstrap_95_ci": [
+            -0.0007207939012652022,
+            0.023706266424847692
+          ],
+          "tie_count": 36,
+          "win_count": 15
+        }
+      },
       "fitted_reassignment_threshold": {
         "completion_rate": 1.0,
         "fold_models": [

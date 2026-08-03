@@ -63,11 +63,13 @@ v2 只有轻微改善，估计器 Gate仍为 `NOT_PASSED`。
 |---|---|---:|---:|---:|
 | Estimated advantage > 0 | 改派 33、等待 27 | -6.77 | [-19.37, 6.20] | 12/27/21 |
 | Fitted reassignment threshold | 等待 60 | 0.00 | [0.00, 0.00] | 0/60/0 |
+| Fitted reassignment scope | 改派 24、等待 36 | +6.47 | [-0.75, 14.50] | 15/36/9 |
 | Fitted scope/duration | 局部重调度 10、等待 50 | -3.70 | [-12.23, 5.00] | 4/50/6 |
 | Fitted joint threshold | 局部重调度 10、等待 50 | -3.70 | [-12.23, 5.00] | 4/50/6 |
 
-没有策略同时满足 mean improvement 为正且 cluster-bootstrap CI 下界大于 0。
-选择器 Gate：`NOT_PASSED`。
+Scope 改派规则是唯一正均值策略，但 cluster-bootstrap CI 下界仍为负。没有策略
+同时满足 mean improvement 为正且 CI 下界大于 0。选择器 Gate：
+`NOT_PASSED`。
 
 ## 结论
 
@@ -90,5 +92,5 @@ v2 只有轻微改善，估计器 Gate仍为 `NOT_PASSED`。
 - v2 诊断输入 SHA256：
   `4d0b6d68705652667b188a8b79c87c31c04e8735918f3db231ddb59e1510995f`；
 - analysis SHA256：
-  `1c3a3013175b66f55e043157fa22dc4343ad667a5f4966903d7f3620bb2d8589`；
+  `25e4845e425e51783972e67a2fa2ce85d14be5033e6731c58bfe4db8ea8d1a2a`；
 - 图：`figures/machine_response_selector_screen.{png,pdf}`。

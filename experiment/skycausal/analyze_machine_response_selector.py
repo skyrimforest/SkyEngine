@@ -577,6 +577,11 @@ POLICY_SPECS = {
         SINGLE_OPERATION_REASSIGNMENT,
         "estimated_reassignment_advantage",
     ),
+    "fitted_reassignment_scope": lambda units: _fit_single_threshold(
+        units,
+        SINGLE_OPERATION_REASSIGNMENT,
+        "repair_scope_size",
+    ),
     "fitted_partial_scope_duration": _fit_partial_rule,
     "fitted_joint_threshold": _fit_joint_rule,
 }

@@ -13,12 +13,14 @@ import matplotlib.pyplot as plt
 POLICY_ORDER = (
     "estimated_advantage_positive",
     "fitted_reassignment_threshold",
+    "fitted_reassignment_scope",
     "fitted_partial_scope_duration",
     "fitted_joint_threshold",
 )
 POLICY_LABELS = {
     "estimated_advantage_positive": "Estimated advantage > 0",
     "fitted_reassignment_threshold": "Fitted reassign threshold",
+    "fitted_reassignment_scope": "Fitted reassign scope",
     "fitted_partial_scope_duration": "Fitted scope/duration",
     "fitted_joint_threshold": "Fitted joint threshold",
 }

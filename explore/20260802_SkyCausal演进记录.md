@@ -1234,3 +1234,26 @@ mean improvement: -4.93
 v2 只带来边际改善，仍未通过估计器 Gate。这进一步排除了“只补 empty travel
 和当前候选机 workload 就足够”的解释。下一版必须建模时变拥堵、完整未来
 workload、多后继 delay propagation 和 plan-change penalty。
+
+### 最小 Scope 规则冻结
+
+在增加 v3 复杂特征前，先审计所有已有在线量。`repair_scope_size` 与真实改单工序
+改派收益的开发集相关性为 `0.64`，明显高于 v2 的 `0.05`。
+
+按 seed 留一拟合 scope 阈值得到：
+
+```text
+15 win / 36 tie / 9 loss
+mean improvement: +6.47
+95% CI: [-0.75, 14.50]
+```
+
+均值为正但 CI 仍跨 0，因此不算通过。开发集 OLS 零点为 `17.27`，冻结规则：
+
+```text
+repair_scope_size >= 18 -> 单工序改派
+否则 -> 等待维修
+```
+
+该阈值不得再用验证集调整。独立验证实例冻结为 Fattahi `mfjs02` 和 Brandimarte
+`mk02`；开发实例 `mfjs01/mk01` 由 analyzer 硬拒绝。
