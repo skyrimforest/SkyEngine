@@ -235,10 +235,23 @@ def run_case(
         )
     for severity in args.severities:
         for response_action in args.response_actions:
+            branch_env = _make_env(
+                fjsp_path,
+                mapf_spec,
+                seed,
+                args.num_agv,
+                args.max_steps,
+            )
+            branch_coordinator = _make_coordinator(
+                args.fjsp_service_url,
+                seed,
+                args.cp_time_limit,
+            )
+            branch_env.reset(seed=seed)
             case["experiments"].append(
                 _run_response_branch(
-                    env,
-                    coordinator,
+                    branch_env,
+                    branch_coordinator,
                     snapshot,
                     target,
                     severity,
@@ -414,6 +427,7 @@ def main() -> None:
         "cp_time_limit": args.cp_time_limit,
         "cp_num_workers": 1,
         "eligibility_only": args.eligibility_only,
+        "branch_isolation": "fresh_environment_and_coordinator",
     }
     results = {
         "schema_version": RESULT_SCHEMA_VERSION,
