@@ -42,7 +42,7 @@ else:
 验证实例：
 
 - Fattahi `mfjs02`；
-- Brandimarte `mk02`。
+- Kacem `k2`。
 
 其它配置保持：
 
@@ -58,6 +58,32 @@ else:
 - 同 unit 使用共同外生随机数。
 
 `mfjs01` 和 `mk01` 不得进入验证结果。
+
+### 基础设施修订记录
+
+最初预注册的第二个实例为 Brandimarte `mk02`。正式 outcome rollout 开始前的
+eligibility-only 检查发现：
+
+```text
+mk02 / maze / seed-2
+clean reference @ 1500 steps: incomplete
+clean reference @ 3000 steps: incomplete
+```
+
+该检查未运行或查看 treatment terminal outcome。`mk02` 因 clean baseline
+不满足 completion 前提被整体排除，不允许只删除失败 seed。
+
+候选替换仅按 clean/eligibility 基础设施筛选。Kacem `k2` 在原 1500-step cap
+下通过：
+
+```text
+2 topologies x 5 seeds = 10/10 clean references complete
+10/10 cases found branch point
+60/60 eligibility rows generated
+```
+
+因此第二个验证实例在 terminal rollout 前修订并重新冻结为 `k2`。阈值 18、
+拓扑、seed、severity、AGV 数量和 episode cap 均未改变。
 
 ## 四、动作与 fallback
 

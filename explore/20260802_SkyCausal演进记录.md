@@ -1255,5 +1255,11 @@ repair_scope_size >= 18 -> 单工序改派
 否则 -> 等待维修
 ```
 
-该阈值不得再用验证集调整。独立验证实例冻结为 Fattahi `mfjs02` 和 Brandimarte
-`mk02`；开发实例 `mfjs01/mk01` 由 analyzer 硬拒绝。
+该阈值不得再用验证集调整。初始独立验证实例为 Fattahi `mfjs02` 和
+Brandimarte `mk02`；开发实例 `mfjs01/mk01` 由 analyzer 硬拒绝。
+
+正式 outcome rollout 前的 eligibility-only 检查发现 `mk02/maze/seed-2` 的
+clean reference 在 1500 和 3000 steps 都不能完成。没有查看 treatment
+terminal outcome，且没有删除单个失败 seed。按 1500-step clean completion
+和 branch-point 覆盖筛选后，Kacem `k2` 在 10/10 topology-seed cases 中全部
+通过，因此第二个验证实例修订为 `k2`。阈值和其它实验条件保持不变。
