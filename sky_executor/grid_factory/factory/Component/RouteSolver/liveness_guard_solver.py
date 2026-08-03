@@ -33,7 +33,8 @@ class LivenessGuardRouteSolver(RouteSolver):
         random_rate: float = 0.2,
         stall_threshold: int = 12,
         recovery_window: int = 32,
-        fallback_max_time: int = 256,
+        fallback_max_time: int = 128,
+        fallback_max_priority_orders: int = 4,
         **kwargs,
     ):
         super().__init__()
@@ -45,6 +46,10 @@ class LivenessGuardRouteSolver(RouteSolver):
             seed=random_seed,
             max_time=fallback_max_time,
             forbid_follow=False,
+        )
+        self.fallback.max_priority_orders = max(
+            1,
+            int(fallback_max_priority_orders),
         )
         self.stall_threshold = max(1, int(stall_threshold))
         self.recovery_window = max(1, int(recovery_window))
@@ -157,7 +162,6 @@ class LivenessGuardRouteSolver(RouteSolver):
                 {"type": "fallback_activated", **self._fallback_reason}
             )
             self.fallback._goal_signature = None
-            self.fallback._pibt_signature = None
 
         if self._fallback_remaining > 0:
             actions = self.fallback.plan(self._global_observation())

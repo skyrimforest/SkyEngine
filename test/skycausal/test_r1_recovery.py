@@ -172,6 +172,47 @@ class R1RecoveryTest(unittest.TestCase):
         self.assertEqual(guard.fallback_activation_count, 1)
         self.assertGreater(guard.fallback_step_count, 0)
 
+    def test_liveness_guard_reuses_pibt_failure_for_same_goals(self):
+        guard = LivenessGuardRouteSolver(
+            stall_threshold=1,
+            recovery_window=4,
+        )
+        guard.set_context(
+            {
+                "agents": [
+                    SimpleNamespace(
+                        id=0,
+                        pos=(2, 0),
+                        current_task=None,
+                        status="OK",
+                    )
+                ],
+                "obstacle_grid": np.zeros((5, 5), dtype=np.int8),
+                "env_timeline": 10,
+            }
+        )
+        cached_failure = ((("goal",),), "obstacles")
+        guard.fallback._pibt_signature = cached_failure
+
+        with (
+            patch.object(
+                guard,
+                "_update_progress",
+                return_value=(1, 0),
+            ),
+            patch.object(
+                guard.fallback,
+                "plan",
+                return_value=[0],
+            ),
+        ):
+            guard.plan(obs=None)
+
+        self.assertEqual(
+            guard.fallback._pibt_signature,
+            cached_failure,
+        )
+
     def test_liveness_guard_state_replays_fallback_action(self):
         guard = LivenessGuardRouteSolver(
             random_seed=7,
