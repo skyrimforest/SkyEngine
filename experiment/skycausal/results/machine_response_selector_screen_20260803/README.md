@@ -38,6 +38,23 @@
 
 当前在线估计几乎不能判断改派方向。估计器 Gate：`NOT_PASSED`。
 
+### v2 诊断估计
+
+v2 在不改变 treatment 的情况下增加 AGV empty travel、loaded travel、替代机器
+future workload 和 successor slack：
+
+| 指标 | v1 | v2 |
+|---|---:|---:|
+| Mean estimated advantage | +4.47 | +3.62 |
+| Pearson correlation | -0.04 | +0.05 |
+| Sign accuracy | 50.0% | 51.7% |
+| MAE | 46.70 | 45.35 |
+
+v2 advantage > 0 策略选择改派 38 次、等待 22 次，得到 15/22/23
+win/tie/loss，mean `-4.93`，95% CI `[-19.12, 9.60]`。
+
+v2 只有轻微改善，估计器 Gate仍为 `NOT_PASSED`。
+
 ## Leave-one-seed-out 结果
 
 每折使用 4 seeds、48 units 拟合，在剩余 1 seed、12 units 上测试。
@@ -64,12 +81,14 @@
 透明规则无法泛化
 ```
 
-下一步先补齐 empty travel、拥堵代理、未入队 workload、downstream slack 和计划
+下一步重点补齐时变拥堵、完整未来 workload、多后继 delay propagation 和计划
 变更成本。估计器校准通过前，不增加决策树深度，也不启动 Causal、BNN 或 RL。
 
 ## 证据
 
 - 输入：`machine_response_value_20260803/raw.json`；
+- v2 诊断输入 SHA256：
+  `4d0b6d68705652667b188a8b79c87c31c04e8735918f3db231ddb59e1510995f`；
 - analysis SHA256：
-  `6cc6e5a119135e6e7c4964767690f54c46c459d2bd51760ec1442cf9a6b2ae55`；
+  `1c3a3013175b66f55e043157fa22dc4343ad667a5f4966903d7f3620bb2d8589`；
 - 图：`figures/machine_response_selector_screen.{png,pdf}`。

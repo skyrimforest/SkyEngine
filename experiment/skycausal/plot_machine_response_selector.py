@@ -92,7 +92,15 @@ def plot_screen(payload: dict, output_dir: Path) -> None:
     ax.grid(axis="x", color="#DEE2E6", linewidth=0.8)
     ax.spines[["top", "right", "left"]].set_visible(False)
 
-    calibration = payload["reassignment_estimator_calibration"]
+    comparison = payload.get(
+        "reassignment_estimator_comparison",
+        {},
+    )
+    calibration = comparison.get(
+        "v2_end_to_end_diagnostic",
+        payload["reassignment_estimator_calibration"],
+    )
+    v1_calibration = payload["reassignment_estimator_calibration"]
     records = calibration["records"]
     ax = axes[1]
     estimates = [float(row["estimated_advantage"]) for row in records]
@@ -129,10 +137,12 @@ def plot_screen(payload: dict, output_dir: Path) -> None:
     ax.set_xlabel("Estimated reassignment advantage")
     ax.set_ylabel("Realized improvement versus wait")
     ax.set_title(
-        "Online estimator calibration failed\n"
+        f"{calibration['estimator_version']} calibration failed\n"
         f"Pearson {overall['pearson_correlation']:.2f}, "
         f"sign accuracy {100 * overall['sign_accuracy']:.0f}%, "
-        f"MAE {overall['mean_absolute_error']:.1f}",
+        f"MAE {overall['mean_absolute_error']:.1f} "
+        f"(v1 Pearson "
+        f"{v1_calibration['overall']['pearson_correlation']:.2f})",
         pad=12,
     )
     ax.set_xlim(-limit * 1.05, limit * 1.05)

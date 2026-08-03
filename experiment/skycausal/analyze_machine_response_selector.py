@@ -81,6 +81,41 @@ def _load(paths: list[Path]) -> tuple[list[dict], list[dict]]:
     return cases, configs
 
 
+def _load_diagnostic_estimates(paths: list[Path]) -> dict[tuple, dict]:
+    estimates = {}
+    for path in paths:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if payload.get("errors"):
+            raise ValueError(f"{path} contains runner errors")
+        for case in payload.get("cases", []):
+            for row in case.get("experiments", []):
+                if (
+                    row.get("response_action")
+                    != SINGLE_OPERATION_REASSIGNMENT
+                ):
+                    continue
+                selected = (
+                    row.get("response_audit", {})
+                    .get("eligibility_details", {})
+                    .get("selected", {})
+                )
+                diagnostic = selected.get("diagnostic_estimate_v2")
+                if diagnostic is None:
+                    continue
+                key = (
+                    case["family"],
+                    case["topology"],
+                    int(case["seed"]),
+                    row["severity"],
+                )
+                if key in estimates:
+                    raise ValueError(
+                        f"duplicate diagnostic estimate for {key}"
+                    )
+                estimates[key] = diagnostic
+    return estimates
+
+
 def _action_rows(case: dict, severity: str) -> dict[str, dict]:
     return {
         row["response_action"]: row
@@ -720,6 +755,38 @@ def _calibration_summary(rows: list[dict]) -> dict:
     }
 
 
+def _calibration_result(
+    rows: list[dict],
+    estimator_version: str,
+) -> dict:
+    subgroups = {}
+    for field in ("family", "topology", "severity"):
+        values = sorted({row[field] for row in rows})
+        subgroups[field] = {
+            str(value): _calibration_summary(
+                [row for row in rows if row[field] == value]
+            )
+            for value in values
+        }
+    overall = _calibration_summary(rows)
+    gate = {
+        "pearson_at_least_0_30": (
+            overall["pearson_correlation"] >= 0.30
+        ),
+        "sign_accuracy_at_least_0_65": (
+            overall["sign_accuracy"] >= 0.65
+        ),
+    }
+    return {
+        "estimator_version": estimator_version,
+        "status": "PASSED" if all(gate.values()) else "NOT_PASSED",
+        "gate": gate,
+        "overall": overall,
+        "subgroups": subgroups,
+        "records": rows,
+    }
+
+
 def reassignment_calibration(units: list[dict]) -> dict:
     rows = []
     for unit in units:
@@ -741,34 +808,113 @@ def reassignment_calibration(units: list[dict]) -> dict:
                 "realized_improvement": float(wait) - float(reassigned),
             }
         )
-    subgroups = {}
-    for field in ("family", "topology", "severity"):
-        values = sorted({row[field] for row in rows})
-        subgroups[field] = {
-            str(value): _calibration_summary(
-                [row for row in rows if row[field] == value]
+    return _calibration_result(rows, "v1_operation_completion")
+
+
+def diagnostic_v2_calibration(
+    units: list[dict],
+    estimates: dict[tuple, dict],
+) -> dict:
+    rows = []
+    unavailable = []
+    policy_records = []
+    for unit in units:
+        key = (
+            unit["family"],
+            unit["topology"],
+            int(unit["seed"]),
+            unit["severity"],
+        )
+        diagnostic = estimates.get(key)
+        if diagnostic is None or not diagnostic.get("available"):
+            unavailable.append(
+                {
+                    "family": unit["family"],
+                    "topology": unit["topology"],
+                    "seed": unit["seed"],
+                    "severity": unit["severity"],
+                    "reason": (
+                        "missing"
+                        if diagnostic is None
+                        else diagnostic.get("reason", "unavailable")
+                    ),
+                }
             )
-            for value in values
-        }
-    overall = _calibration_summary(rows)
-    gate = {
-        "pearson_at_least_0_30": (
-            overall["pearson_correlation"] >= 0.30
-        ),
-        "sign_accuracy_at_least_0_65": (
-            overall["sign_accuracy"] >= 0.65
-        ),
+            continue
+        wait = unit["outcomes"][WAIT_FOR_REPAIR]["capped_makespan"]
+        reassigned = unit["outcomes"][
+            SINGLE_OPERATION_REASSIGNMENT
+        ]["capped_makespan"]
+        estimate = float(
+            diagnostic["estimated_reassignment_advantage"]
+        )
+        realized = float(wait) - float(reassigned)
+        rows.append(
+            {
+                "family": unit["family"],
+                "topology": unit["topology"],
+                "seed": unit["seed"],
+                "severity": unit["severity"],
+                "estimated_advantage": estimate,
+                "realized_improvement": realized,
+            }
+        )
+        selected = (
+            SINGLE_OPERATION_REASSIGNMENT
+            if estimate > 0
+            else WAIT_FOR_REPAIR
+        )
+        selected_outcome = unit["outcomes"][selected]
+        improvement = (
+            float(wait)
+            - float(selected_outcome["capped_makespan"])
+        )
+        policy_records.append(
+            {
+                "family": unit["family"],
+                "topology": unit["topology"],
+                "seed": unit["seed"],
+                "severity": unit["severity"],
+                "cluster": unit["cluster"],
+                "selected_action": selected,
+                "selected_done": selected_outcome["done"],
+                "makespan_improvement": improvement,
+                "relative_improvement": (
+                    improvement / float(wait)
+                    if float(wait) > 0
+                    else 0.0
+                ),
+            }
+        )
+    result = _calibration_result(rows, "v2_end_to_end_diagnostic")
+    result["coverage"] = {
+        "available": len(rows),
+        "unavailable": len(unavailable),
+        "unavailable_units": unavailable,
     }
-    return {
-        "status": "PASSED" if all(gate.values()) else "NOT_PASSED",
-        "gate": gate,
-        "overall": overall,
-        "subgroups": subgroups,
-        "records": rows,
+    result["positive_advantage_policy"] = {
+        "summary": _comparison_summary(policy_records),
+        "selection_count": dict(
+            Counter(
+                row["selected_action"] for row in policy_records
+            )
+        ),
+        "completion_rate": (
+            sum(row["selected_done"] for row in policy_records)
+            / len(policy_records)
+            if policy_records
+            else 0.0
+        ),
+        "records": policy_records,
     }
+    return result
 
 
-def analyze(cases: list[dict], configs: list[dict]) -> dict:
+def analyze(
+    cases: list[dict],
+    configs: list[dict],
+    diagnostic_estimates: dict[tuple, dict] | None = None,
+) -> dict:
     units = build_units(cases)
     audit = leakage_audit(units)
     if not audit["passed"]:
@@ -785,6 +931,14 @@ def analyze(cases: list[dict], configs: list[dict]) -> dict:
         }
         for unit in units
     ]
+    v1_calibration = reassignment_calibration(units)
+    estimator_comparison = {
+        "v1_operation_completion": v1_calibration,
+    }
+    if diagnostic_estimates:
+        estimator_comparison["v2_end_to_end_diagnostic"] = (
+            diagnostic_v2_calibration(units, diagnostic_estimates)
+        )
     return {
         "schema_version": ANALYSIS_SCHEMA_VERSION,
         "study_type": "retrospective_hypothesis_screen",
@@ -805,9 +959,8 @@ def analyze(cases: list[dict], configs: list[dict]) -> dict:
         },
         "leakage_audit": audit,
         "feature_rows": feature_rows,
-        "reassignment_estimator_calibration": (
-            reassignment_calibration(units)
-        ),
+        "reassignment_estimator_calibration": v1_calibration,
+        "reassignment_estimator_comparison": estimator_comparison,
         "cross_fitted_screen": screen,
     }
 
@@ -815,10 +968,17 @@ def analyze(cases: list[dict], configs: list[dict]) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("inputs", nargs="+", type=Path)
+    parser.add_argument(
+        "--diagnostic-input",
+        action="append",
+        default=[],
+        type=Path,
+    )
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     cases, configs = _load(args.inputs)
-    result = analyze(cases, configs)
+    diagnostics = _load_diagnostic_estimates(args.diagnostic_input)
+    result = analyze(cases, configs, diagnostics)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
         json.dumps(result, indent=2, sort_keys=True) + "\n",

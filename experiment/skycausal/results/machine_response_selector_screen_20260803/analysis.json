@@ -8245,6 +8245,7 @@
     "schema_version": "skycausal.machine-response-features.v1"
   },
   "reassignment_estimator_calibration": {
+    "estimator_version": "v1_operation_completion",
     "gate": {
       "pearson_at_least_0_30": false,
       "sign_accuracy_at_least_0_65": false
@@ -8849,6 +8850,2162 @@
           "mean_realized_improvement": -24.0,
           "pearson_correlation": -0.12476707563691893,
           "sign_accuracy": 0.4666666666666667
+        }
+      }
+    }
+  },
+  "reassignment_estimator_comparison": {
+    "v1_operation_completion": {
+      "estimator_version": "v1_operation_completion",
+      "gate": {
+        "pearson_at_least_0_30": false,
+        "sign_accuracy_at_least_0_65": false
+      },
+      "overall": {
+        "confusion": {
+          "estimated_nonpositive__realized_nonpositive": 18,
+          "estimated_nonpositive__realized_positive": 9,
+          "estimated_positive__realized_nonpositive": 21,
+          "estimated_positive__realized_positive": 12
+        },
+        "count": 60,
+        "mean_absolute_error": 46.7,
+        "mean_estimated_advantage": 4.466666666666667,
+        "mean_realized_improvement": -14.8,
+        "pearson_correlation": -0.04146958765258155,
+        "sign_accuracy": 0.5
+      },
+      "records": [
+        {
+          "estimated_advantage": -18.0,
+          "family": "fattahi",
+          "realized_improvement": -56.0,
+          "seed": 0,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -8.0,
+          "family": "fattahi",
+          "realized_improvement": 20.0,
+          "seed": 0,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 7.0,
+          "family": "fattahi",
+          "realized_improvement": -73.0,
+          "seed": 0,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -12.0,
+          "family": "fattahi",
+          "realized_improvement": -108.0,
+          "seed": 1,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -2.0,
+          "family": "fattahi",
+          "realized_improvement": -100.0,
+          "seed": 1,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 13.0,
+          "family": "fattahi",
+          "realized_improvement": -168.0,
+          "seed": 1,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -53.0,
+          "family": "fattahi",
+          "realized_improvement": 24.0,
+          "seed": 2,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -43.0,
+          "family": "fattahi",
+          "realized_improvement": -32.0,
+          "seed": 2,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -28.0,
+          "family": "fattahi",
+          "realized_improvement": -26.0,
+          "seed": 2,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -19.0,
+          "family": "fattahi",
+          "realized_improvement": -11.0,
+          "seed": 3,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -9.0,
+          "family": "fattahi",
+          "realized_improvement": -24.0,
+          "seed": 3,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 6.0,
+          "family": "fattahi",
+          "realized_improvement": -36.0,
+          "seed": 3,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 21.0,
+          "family": "fattahi",
+          "realized_improvement": -14.0,
+          "seed": 4,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 31.0,
+          "family": "fattahi",
+          "realized_improvement": 8.0,
+          "seed": 4,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 46.0,
+          "family": "fattahi",
+          "realized_improvement": -1.0,
+          "seed": 4,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -39.0,
+          "family": "fattahi",
+          "realized_improvement": -3.0,
+          "seed": 0,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -29.0,
+          "family": "fattahi",
+          "realized_improvement": -3.0,
+          "seed": 0,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -14.0,
+          "family": "fattahi",
+          "realized_improvement": -51.0,
+          "seed": 0,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 29.0,
+          "family": "fattahi",
+          "realized_improvement": -42.0,
+          "seed": 1,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 39.0,
+          "family": "fattahi",
+          "realized_improvement": -42.0,
+          "seed": 1,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 54.0,
+          "family": "fattahi",
+          "realized_improvement": -40.0,
+          "seed": 1,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 0.0,
+          "family": "fattahi",
+          "realized_improvement": -80.0,
+          "seed": 2,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 10.0,
+          "family": "fattahi",
+          "realized_improvement": -80.0,
+          "seed": 2,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 25.0,
+          "family": "fattahi",
+          "realized_improvement": -75.0,
+          "seed": 2,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -18.0,
+          "family": "fattahi",
+          "realized_improvement": -51.0,
+          "seed": 3,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -8.0,
+          "family": "fattahi",
+          "realized_improvement": -51.0,
+          "seed": 3,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 7.0,
+          "family": "fattahi",
+          "realized_improvement": -40.0,
+          "seed": 3,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 40.0,
+          "family": "fattahi",
+          "realized_improvement": -61.0,
+          "seed": 4,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 50.0,
+          "family": "fattahi",
+          "realized_improvement": -36.0,
+          "seed": 4,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 65.0,
+          "family": "fattahi",
+          "realized_improvement": -36.0,
+          "seed": 4,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 6.0,
+          "family": "brandimarte",
+          "realized_improvement": -20.0,
+          "seed": 0,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 16.0,
+          "family": "brandimarte",
+          "realized_improvement": -20.0,
+          "seed": 0,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 31.0,
+          "family": "brandimarte",
+          "realized_improvement": -39.0,
+          "seed": 0,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 2.0,
+          "family": "brandimarte",
+          "realized_improvement": 26.0,
+          "seed": 1,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 12.0,
+          "family": "brandimarte",
+          "realized_improvement": 26.0,
+          "seed": 1,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 27.0,
+          "family": "brandimarte",
+          "realized_improvement": 26.0,
+          "seed": 1,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 5.0,
+          "family": "brandimarte",
+          "realized_improvement": 63.0,
+          "seed": 2,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 15.0,
+          "family": "brandimarte",
+          "realized_improvement": 63.0,
+          "seed": 2,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 30.0,
+          "family": "brandimarte",
+          "realized_improvement": 63.0,
+          "seed": 2,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -15.0,
+          "family": "brandimarte",
+          "realized_improvement": 21.0,
+          "seed": 3,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -5.0,
+          "family": "brandimarte",
+          "realized_improvement": 21.0,
+          "seed": 3,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 10.0,
+          "family": "brandimarte",
+          "realized_improvement": 53.0,
+          "seed": 3,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -18.0,
+          "family": "brandimarte",
+          "realized_improvement": 57.0,
+          "seed": 4,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -8.0,
+          "family": "brandimarte",
+          "realized_improvement": 57.0,
+          "seed": 4,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 7.0,
+          "family": "brandimarte",
+          "realized_improvement": 32.0,
+          "seed": 4,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -22.0,
+          "family": "brandimarte",
+          "realized_improvement": -57.0,
+          "seed": 0,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -12.0,
+          "family": "brandimarte",
+          "realized_improvement": -57.0,
+          "seed": 0,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 3.0,
+          "family": "brandimarte",
+          "realized_improvement": -63.0,
+          "seed": 0,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -20.0,
+          "family": "brandimarte",
+          "realized_improvement": 7.0,
+          "seed": 1,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -10.0,
+          "family": "brandimarte",
+          "realized_improvement": 7.0,
+          "seed": 1,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 5.0,
+          "family": "brandimarte",
+          "realized_improvement": -11.0,
+          "seed": 1,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -2.0,
+          "family": "brandimarte",
+          "realized_improvement": 47.0,
+          "seed": 2,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 8.0,
+          "family": "brandimarte",
+          "realized_improvement": 46.0,
+          "seed": 2,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 23.0,
+          "family": "brandimarte",
+          "realized_improvement": 46.0,
+          "seed": 2,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -1.0,
+          "family": "brandimarte",
+          "realized_improvement": -5.0,
+          "seed": 3,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 9.0,
+          "family": "brandimarte",
+          "realized_improvement": -5.0,
+          "seed": 3,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 24.0,
+          "family": "brandimarte",
+          "realized_improvement": -5.0,
+          "seed": 3,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -10.0,
+          "family": "brandimarte",
+          "realized_improvement": -14.0,
+          "seed": 4,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 0.0,
+          "family": "brandimarte",
+          "realized_improvement": -14.0,
+          "seed": 4,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 15.0,
+          "family": "brandimarte",
+          "realized_improvement": 49.0,
+          "seed": 4,
+          "severity": "high",
+          "topology": "random"
+        }
+      ],
+      "status": "NOT_PASSED",
+      "subgroups": {
+        "family": {
+          "brandimarte": {
+            "confusion": {
+              "estimated_nonpositive__realized_nonpositive": 5,
+              "estimated_nonpositive__realized_positive": 7,
+              "estimated_positive__realized_nonpositive": 7,
+              "estimated_positive__realized_positive": 11
+            },
+            "count": 30,
+            "mean_absolute_error": 33.166666666666664,
+            "mean_estimated_advantage": 4.166666666666667,
+            "mean_realized_improvement": 13.333333333333334,
+            "pearson_correlation": 0.20172224277453876,
+            "sign_accuracy": 0.5333333333333333
+          },
+          "fattahi": {
+            "confusion": {
+              "estimated_nonpositive__realized_nonpositive": 13,
+              "estimated_nonpositive__realized_positive": 2,
+              "estimated_positive__realized_nonpositive": 14,
+              "estimated_positive__realized_positive": 1
+            },
+            "count": 30,
+            "mean_absolute_error": 60.233333333333334,
+            "mean_estimated_advantage": 4.766666666666667,
+            "mean_realized_improvement": -42.93333333333333,
+            "pearson_correlation": -0.1563795103454701,
+            "sign_accuracy": 0.4666666666666667
+          }
+        },
+        "severity": {
+          "high": {
+            "confusion": {
+              "estimated_nonpositive__realized_nonpositive": 2,
+              "estimated_nonpositive__realized_positive": 0,
+              "estimated_positive__realized_nonpositive": 12,
+              "estimated_positive__realized_positive": 6
+            },
+            "count": 20,
+            "mean_absolute_error": 53.55,
+            "mean_estimated_advantage": 17.8,
+            "mean_realized_improvement": -19.75,
+            "pearson_correlation": 0.10565812405700568,
+            "sign_accuracy": 0.4
+          },
+          "low": {
+            "confusion": {
+              "estimated_nonpositive__realized_nonpositive": 9,
+              "estimated_nonpositive__realized_positive": 5,
+              "estimated_positive__realized_nonpositive": 4,
+              "estimated_positive__realized_positive": 2
+            },
+            "count": 20,
+            "mean_absolute_error": 45.65,
+            "mean_estimated_advantage": -7.2,
+            "mean_realized_improvement": -13.85,
+            "pearson_correlation": -0.18852445702547102,
+            "sign_accuracy": 0.55
+          },
+          "medium": {
+            "confusion": {
+              "estimated_nonpositive__realized_nonpositive": 7,
+              "estimated_nonpositive__realized_positive": 4,
+              "estimated_positive__realized_nonpositive": 5,
+              "estimated_positive__realized_positive": 4
+            },
+            "count": 20,
+            "mean_absolute_error": 40.9,
+            "mean_estimated_advantage": 2.8,
+            "mean_realized_improvement": -10.8,
+            "pearson_correlation": 0.0030489071067034282,
+            "sign_accuracy": 0.55
+          }
+        },
+        "topology": {
+          "maze": {
+            "confusion": {
+              "estimated_nonpositive__realized_nonpositive": 7,
+              "estimated_nonpositive__realized_positive": 6,
+              "estimated_positive__realized_nonpositive": 8,
+              "estimated_positive__realized_positive": 9
+            },
+            "count": 30,
+            "mean_absolute_error": 45.36666666666667,
+            "mean_estimated_advantage": 1.5666666666666667,
+            "mean_realized_improvement": -5.6,
+            "pearson_correlation": 0.06388330977698287,
+            "sign_accuracy": 0.5333333333333333
+          },
+          "random": {
+            "confusion": {
+              "estimated_nonpositive__realized_nonpositive": 11,
+              "estimated_nonpositive__realized_positive": 3,
+              "estimated_positive__realized_nonpositive": 13,
+              "estimated_positive__realized_positive": 3
+            },
+            "count": 30,
+            "mean_absolute_error": 48.03333333333333,
+            "mean_estimated_advantage": 7.366666666666666,
+            "mean_realized_improvement": -24.0,
+            "pearson_correlation": -0.12476707563691893,
+            "sign_accuracy": 0.4666666666666667
+          }
+        }
+      }
+    },
+    "v2_end_to_end_diagnostic": {
+      "coverage": {
+        "available": 60,
+        "unavailable": 0,
+        "unavailable_units": []
+      },
+      "estimator_version": "v2_end_to_end_diagnostic",
+      "gate": {
+        "pearson_at_least_0_30": false,
+        "sign_accuracy_at_least_0_65": false
+      },
+      "overall": {
+        "confusion": {
+          "estimated_nonpositive__realized_nonpositive": 16,
+          "estimated_nonpositive__realized_positive": 6,
+          "estimated_positive__realized_nonpositive": 23,
+          "estimated_positive__realized_positive": 15
+        },
+        "count": 60,
+        "mean_absolute_error": 45.35,
+        "mean_estimated_advantage": 3.6166666666666667,
+        "mean_realized_improvement": -14.8,
+        "pearson_correlation": 0.05401292935554823,
+        "sign_accuracy": 0.5166666666666667
+      },
+      "positive_advantage_policy": {
+        "completion_rate": 1.0,
+        "records": [
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              0
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 0,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              0
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 0,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              0
+            ],
+            "family": "fattahi",
+            "makespan_improvement": -73.0,
+            "relative_improvement": -0.11424100156494522,
+            "seed": 0,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              1
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 1,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              1
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 1,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              1
+            ],
+            "family": "fattahi",
+            "makespan_improvement": -168.0,
+            "relative_improvement": -0.2736156351791531,
+            "seed": 1,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              2
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 2,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              2
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 2,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              2
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 2,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              3
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 3,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              3
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 3,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              3
+            ],
+            "family": "fattahi",
+            "makespan_improvement": -36.0,
+            "relative_improvement": -0.05555555555555555,
+            "seed": 3,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              4
+            ],
+            "family": "fattahi",
+            "makespan_improvement": -14.0,
+            "relative_improvement": -0.024263431542461005,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              4
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 8.0,
+            "relative_improvement": 0.013559322033898305,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "maze",
+              4
+            ],
+            "family": "fattahi",
+            "makespan_improvement": -1.0,
+            "relative_improvement": -0.001658374792703151,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              0
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 0,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              0
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 0,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              0
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 0,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              1
+            ],
+            "family": "fattahi",
+            "makespan_improvement": -42.0,
+            "relative_improvement": -0.06988352745424292,
+            "seed": 1,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              1
+            ],
+            "family": "fattahi",
+            "makespan_improvement": -42.0,
+            "relative_improvement": -0.06988352745424292,
+            "seed": 1,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              1
+            ],
+            "family": "fattahi",
+            "makespan_improvement": -40.0,
+            "relative_improvement": -0.06633499170812604,
+            "seed": 1,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              2
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 2,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              2
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 2,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              2
+            ],
+            "family": "fattahi",
+            "makespan_improvement": -75.0,
+            "relative_improvement": -0.13464991023339318,
+            "seed": 2,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              3
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 3,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              3
+            ],
+            "family": "fattahi",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 3,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              3
+            ],
+            "family": "fattahi",
+            "makespan_improvement": -40.0,
+            "relative_improvement": -0.06339144215530904,
+            "seed": 3,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              4
+            ],
+            "family": "fattahi",
+            "makespan_improvement": -61.0,
+            "relative_improvement": -0.10374149659863946,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              4
+            ],
+            "family": "fattahi",
+            "makespan_improvement": -36.0,
+            "relative_improvement": -0.061224489795918366,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "fattahi",
+              "random",
+              4
+            ],
+            "family": "fattahi",
+            "makespan_improvement": -36.0,
+            "relative_improvement": -0.061224489795918366,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              0
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": -20.0,
+            "relative_improvement": -0.028089887640449437,
+            "seed": 0,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              0
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": -20.0,
+            "relative_improvement": -0.028089887640449437,
+            "seed": 0,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              0
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": -39.0,
+            "relative_improvement": -0.05508474576271186,
+            "seed": 0,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              1
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 26.0,
+            "relative_improvement": 0.0377906976744186,
+            "seed": 1,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              1
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 26.0,
+            "relative_improvement": 0.0377906976744186,
+            "seed": 1,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              1
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 26.0,
+            "relative_improvement": 0.0377906976744186,
+            "seed": 1,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              2
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 63.0,
+            "relative_improvement": 0.10570469798657718,
+            "seed": 2,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              2
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 63.0,
+            "relative_improvement": 0.10570469798657718,
+            "seed": 2,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              2
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 63.0,
+            "relative_improvement": 0.10570469798657718,
+            "seed": 2,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              3
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 3,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              3
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 3,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              3
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 53.0,
+            "relative_improvement": 0.07539118065433854,
+            "seed": 3,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              4
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 57.0,
+            "relative_improvement": 0.0838235294117647,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              4
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 57.0,
+            "relative_improvement": 0.0838235294117647,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "maze",
+              4
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 32.0,
+            "relative_improvement": 0.04885496183206107,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "maze"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              0
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": -57.0,
+            "relative_improvement": -0.09268292682926829,
+            "seed": 0,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              0
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": -57.0,
+            "relative_improvement": -0.09268292682926829,
+            "seed": 0,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              0
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": -63.0,
+            "relative_improvement": -0.1044776119402985,
+            "seed": 0,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              1
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 1,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              1
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 1,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              1
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 1,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              2
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 47.0,
+            "relative_improvement": 0.08969465648854962,
+            "seed": 2,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              2
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 46.0,
+            "relative_improvement": 0.08795411089866156,
+            "seed": 2,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              2
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 46.0,
+            "relative_improvement": 0.08795411089866156,
+            "seed": 2,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              3
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 0.0,
+            "relative_improvement": 0.0,
+            "seed": 3,
+            "selected_action": "wait_for_repair",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              3
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": -5.0,
+            "relative_improvement": -0.008445945945945946,
+            "seed": 3,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              3
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": -5.0,
+            "relative_improvement": -0.008445945945945946,
+            "seed": 3,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              4
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": -14.0,
+            "relative_improvement": -0.02666666666666667,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "low",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              4
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": -14.0,
+            "relative_improvement": -0.02666666666666667,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "medium",
+            "topology": "random"
+          },
+          {
+            "cluster": [
+              "brandimarte",
+              "random",
+              4
+            ],
+            "family": "brandimarte",
+            "makespan_improvement": 49.0,
+            "relative_improvement": 0.08797127468581688,
+            "seed": 4,
+            "selected_action": "single_operation_reassignment",
+            "selected_done": true,
+            "severity": "high",
+            "topology": "random"
+          }
+        ],
+        "selection_count": {
+          "single_operation_reassignment": 38,
+          "wait_for_repair": 22
+        },
+        "summary": {
+          "bootstrap_95_ci": [
+            -19.116666666666667,
+            9.6
+          ],
+          "ci_lower_positive": false,
+          "cluster_count": 20,
+          "loss_count": 23,
+          "mean_makespan_improvement": -4.933333333333334,
+          "mean_relative_improvement": -0.008024803706662911,
+          "median_makespan_improvement": 0.0,
+          "median_relative_improvement": 0.0,
+          "paired_count": 60,
+          "relative_bootstrap_95_ci": [
+            -0.03136632771876836,
+            0.015979459811190935
+          ],
+          "tie_count": 22,
+          "win_count": 15
+        }
+      },
+      "records": [
+        {
+          "estimated_advantage": -18.0,
+          "family": "fattahi",
+          "realized_improvement": -56.0,
+          "seed": 0,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -8.0,
+          "family": "fattahi",
+          "realized_improvement": 20.0,
+          "seed": 0,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 7.0,
+          "family": "fattahi",
+          "realized_improvement": -73.0,
+          "seed": 0,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -23.0,
+          "family": "fattahi",
+          "realized_improvement": -108.0,
+          "seed": 1,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -13.0,
+          "family": "fattahi",
+          "realized_improvement": -100.0,
+          "seed": 1,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 2.0,
+          "family": "fattahi",
+          "realized_improvement": -168.0,
+          "seed": 1,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -53.0,
+          "family": "fattahi",
+          "realized_improvement": 24.0,
+          "seed": 2,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -43.0,
+          "family": "fattahi",
+          "realized_improvement": -32.0,
+          "seed": 2,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -28.0,
+          "family": "fattahi",
+          "realized_improvement": -26.0,
+          "seed": 2,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -19.0,
+          "family": "fattahi",
+          "realized_improvement": -11.0,
+          "seed": 3,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -9.0,
+          "family": "fattahi",
+          "realized_improvement": -24.0,
+          "seed": 3,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 6.0,
+          "family": "fattahi",
+          "realized_improvement": -36.0,
+          "seed": 3,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 21.0,
+          "family": "fattahi",
+          "realized_improvement": -14.0,
+          "seed": 4,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 31.0,
+          "family": "fattahi",
+          "realized_improvement": 8.0,
+          "seed": 4,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 46.0,
+          "family": "fattahi",
+          "realized_improvement": -1.0,
+          "seed": 4,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -39.0,
+          "family": "fattahi",
+          "realized_improvement": -3.0,
+          "seed": 0,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -29.0,
+          "family": "fattahi",
+          "realized_improvement": -3.0,
+          "seed": 0,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -14.0,
+          "family": "fattahi",
+          "realized_improvement": -51.0,
+          "seed": 0,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 29.0,
+          "family": "fattahi",
+          "realized_improvement": -42.0,
+          "seed": 1,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 39.0,
+          "family": "fattahi",
+          "realized_improvement": -42.0,
+          "seed": 1,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 54.0,
+          "family": "fattahi",
+          "realized_improvement": -40.0,
+          "seed": 1,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -14.0,
+          "family": "fattahi",
+          "realized_improvement": -80.0,
+          "seed": 2,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -4.0,
+          "family": "fattahi",
+          "realized_improvement": -80.0,
+          "seed": 2,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 11.0,
+          "family": "fattahi",
+          "realized_improvement": -75.0,
+          "seed": 2,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -18.0,
+          "family": "fattahi",
+          "realized_improvement": -51.0,
+          "seed": 3,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -8.0,
+          "family": "fattahi",
+          "realized_improvement": -51.0,
+          "seed": 3,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 7.0,
+          "family": "fattahi",
+          "realized_improvement": -40.0,
+          "seed": 3,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 40.0,
+          "family": "fattahi",
+          "realized_improvement": -61.0,
+          "seed": 4,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 50.0,
+          "family": "fattahi",
+          "realized_improvement": -36.0,
+          "seed": 4,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 65.0,
+          "family": "fattahi",
+          "realized_improvement": -36.0,
+          "seed": 4,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 12.0,
+          "family": "brandimarte",
+          "realized_improvement": -20.0,
+          "seed": 0,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 12.0,
+          "family": "brandimarte",
+          "realized_improvement": -20.0,
+          "seed": 0,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 12.0,
+          "family": "brandimarte",
+          "realized_improvement": -39.0,
+          "seed": 0,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 5.0,
+          "family": "brandimarte",
+          "realized_improvement": 26.0,
+          "seed": 1,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 5.0,
+          "family": "brandimarte",
+          "realized_improvement": 26.0,
+          "seed": 1,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 8.0,
+          "family": "brandimarte",
+          "realized_improvement": 26.0,
+          "seed": 1,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 12.0,
+          "family": "brandimarte",
+          "realized_improvement": 63.0,
+          "seed": 2,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 12.0,
+          "family": "brandimarte",
+          "realized_improvement": 63.0,
+          "seed": 2,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 12.0,
+          "family": "brandimarte",
+          "realized_improvement": 63.0,
+          "seed": 2,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -10.0,
+          "family": "brandimarte",
+          "realized_improvement": 21.0,
+          "seed": 3,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": -10.0,
+          "family": "brandimarte",
+          "realized_improvement": 21.0,
+          "seed": 3,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 2.0,
+          "family": "brandimarte",
+          "realized_improvement": 53.0,
+          "seed": 3,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 8.0,
+          "family": "brandimarte",
+          "realized_improvement": 57.0,
+          "seed": 4,
+          "severity": "low",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 8.0,
+          "family": "brandimarte",
+          "realized_improvement": 57.0,
+          "seed": 4,
+          "severity": "medium",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 8.0,
+          "family": "brandimarte",
+          "realized_improvement": 32.0,
+          "seed": 4,
+          "severity": "high",
+          "topology": "maze"
+        },
+        {
+          "estimated_advantage": 2.0,
+          "family": "brandimarte",
+          "realized_improvement": -57.0,
+          "seed": 0,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 2.0,
+          "family": "brandimarte",
+          "realized_improvement": -57.0,
+          "seed": 0,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 2.0,
+          "family": "brandimarte",
+          "realized_improvement": -63.0,
+          "seed": 0,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -11.0,
+          "family": "brandimarte",
+          "realized_improvement": 7.0,
+          "seed": 1,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -11.0,
+          "family": "brandimarte",
+          "realized_improvement": 7.0,
+          "seed": 1,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -10.0,
+          "family": "brandimarte",
+          "realized_improvement": -11.0,
+          "seed": 1,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 9.0,
+          "family": "brandimarte",
+          "realized_improvement": 47.0,
+          "seed": 2,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 9.0,
+          "family": "brandimarte",
+          "realized_improvement": 46.0,
+          "seed": 2,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 20.0,
+          "family": "brandimarte",
+          "realized_improvement": 46.0,
+          "seed": 2,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": -4.0,
+          "family": "brandimarte",
+          "realized_improvement": -5.0,
+          "seed": 3,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 6.0,
+          "family": "brandimarte",
+          "realized_improvement": -5.0,
+          "seed": 3,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 21.0,
+          "family": "brandimarte",
+          "realized_improvement": -5.0,
+          "seed": 3,
+          "severity": "high",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 2.0,
+          "family": "brandimarte",
+          "realized_improvement": -14.0,
+          "seed": 4,
+          "severity": "low",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 2.0,
+          "family": "brandimarte",
+          "realized_improvement": -14.0,
+          "seed": 4,
+          "severity": "medium",
+          "topology": "random"
+        },
+        {
+          "estimated_advantage": 14.0,
+          "family": "brandimarte",
+          "realized_improvement": 49.0,
+          "seed": 4,
+          "severity": "high",
+          "topology": "random"
+        }
+      ],
+      "status": "NOT_PASSED",
+      "subgroups": {
+        "family": {
+          "brandimarte": {
+            "confusion": {
+              "estimated_nonpositive__realized_nonpositive": 2,
+              "estimated_nonpositive__realized_positive": 4,
+              "estimated_positive__realized_nonpositive": 10,
+              "estimated_positive__realized_positive": 14
+            },
+            "count": 30,
+            "mean_absolute_error": 32.96666666666667,
+            "mean_estimated_advantage": 4.966666666666667,
+            "mean_realized_improvement": 13.333333333333334,
+            "pearson_correlation": 0.2599612322549104,
+            "sign_accuracy": 0.5333333333333333
+          },
+          "fattahi": {
+            "confusion": {
+              "estimated_nonpositive__realized_nonpositive": 14,
+              "estimated_nonpositive__realized_positive": 2,
+              "estimated_positive__realized_nonpositive": 13,
+              "estimated_positive__realized_positive": 1
+            },
+            "count": 30,
+            "mean_absolute_error": 57.733333333333334,
+            "mean_estimated_advantage": 2.2666666666666666,
+            "mean_realized_improvement": -42.93333333333333,
+            "pearson_correlation": -0.03791883802407406,
+            "sign_accuracy": 0.5
+          }
+        },
+        "severity": {
+          "high": {
+            "confusion": {
+              "estimated_nonpositive__realized_nonpositive": 3,
+              "estimated_nonpositive__realized_positive": 0,
+              "estimated_positive__realized_nonpositive": 11,
+              "estimated_positive__realized_positive": 6
+            },
+            "count": 20,
+            "mean_absolute_error": 52.7,
+            "mean_estimated_advantage": 12.25,
+            "mean_realized_improvement": -19.75,
+            "pearson_correlation": 0.08256620681833905,
+            "sign_accuracy": 0.45
+          },
+          "low": {
+            "confusion": {
+              "estimated_nonpositive__realized_nonpositive": 7,
+              "estimated_nonpositive__realized_positive": 3,
+              "estimated_positive__realized_nonpositive": 6,
+              "estimated_positive__realized_positive": 4
+            },
+            "count": 20,
+            "mean_absolute_error": 43.3,
+            "mean_estimated_advantage": -3.45,
+            "mean_realized_improvement": -13.85,
+            "pearson_correlation": 0.04042898358351791,
+            "sign_accuracy": 0.55
+          },
+          "medium": {
+            "confusion": {
+              "estimated_nonpositive__realized_nonpositive": 6,
+              "estimated_nonpositive__realized_positive": 3,
+              "estimated_positive__realized_nonpositive": 6,
+              "estimated_positive__realized_positive": 5
+            },
+            "count": 20,
+            "mean_absolute_error": 40.05,
+            "mean_estimated_advantage": 2.05,
+            "mean_realized_improvement": -10.8,
+            "pearson_correlation": 0.10464067404308482,
+            "sign_accuracy": 0.55
+          }
+        },
+        "topology": {
+          "maze": {
+            "confusion": {
+              "estimated_nonpositive__realized_nonpositive": 7,
+              "estimated_nonpositive__realized_positive": 4,
+              "estimated_positive__realized_nonpositive": 8,
+              "estimated_positive__realized_positive": 11
+            },
+            "count": 30,
+            "mean_absolute_error": 43.7,
+            "mean_estimated_advantage": -0.16666666666666666,
+            "mean_realized_improvement": -5.6,
+            "pearson_correlation": 0.22429361821762892,
+            "sign_accuracy": 0.6
+          },
+          "random": {
+            "confusion": {
+              "estimated_nonpositive__realized_nonpositive": 9,
+              "estimated_nonpositive__realized_positive": 2,
+              "estimated_positive__realized_nonpositive": 15,
+              "estimated_positive__realized_positive": 4
+            },
+            "count": 30,
+            "mean_absolute_error": 47.0,
+            "mean_estimated_advantage": 7.4,
+            "mean_realized_improvement": -24.0,
+            "pearson_correlation": -0.06812129157719575,
+            "sign_accuracy": 0.43333333333333335
+          }
         }
       }
     }

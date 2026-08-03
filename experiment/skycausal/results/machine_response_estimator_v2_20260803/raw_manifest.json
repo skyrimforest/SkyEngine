@@ -1,0 +1,165 @@
+{
+  "command": [
+    "/workspace/experiment/skycausal/run_machine_response_value.py",
+    "--fjsp",
+    "fattahi=/fjsp/fattahi/mfjs01.json",
+    "--fjsp",
+    "brandimarte=/fjsp/brandimarte/mk01.json",
+    "--map",
+    "maze=medium-mazes-seed-0000@/workspace/dataset/mapf/medium_maps.yaml",
+    "--map",
+    "random=validation-random-seed-000@/workspace/dataset/mapf/random_maps.yaml",
+    "--seeds",
+    "0,1,2,3,4",
+    "--severities",
+    "low,medium,high",
+    "--response-actions",
+    "single_operation_reassignment",
+    "--num-agv",
+    "4",
+    "--max-steps",
+    "1500",
+    "--cp-time-limit",
+    "5",
+    "--fjsp-service-url",
+    "http://host.docker.internal:18120",
+    "--fjsp-image-digest",
+    "sha256:d2d0f9c748981bae6c502eb557d9da23d8193d237d0309bb763ad1437b790025",
+    "--eligibility-only",
+    "--fail-fast",
+    "--output",
+    "/workspace/experiment/skycausal/results/machine_response_estimator_v2_20260803/raw.json"
+  ],
+  "config": {
+    "assigner": "nearest",
+    "branch_isolation": "fresh_environment_and_coordinator",
+    "cp_num_workers": 1,
+    "cp_time_limit": 5,
+    "due_factor": 1.1,
+    "eligibility_only": true,
+    "exogenous_seed_base": 64000,
+    "fjsp": {
+      "brandimarte": "/fjsp/brandimarte/mk01.json",
+      "fattahi": "/fjsp/fattahi/mfjs01.json"
+    },
+    "fjsp_image_digest": "sha256:d2d0f9c748981bae6c502eb557d9da23d8193d237d0309bb763ad1437b790025",
+    "fjsp_service_url": "http://host.docker.internal:18120",
+    "fjsp_solver": "online_fjsp_cp_sat",
+    "maps": {
+      "maze": "medium-mazes-seed-0000@/workspace/dataset/mapf/medium_maps.yaml",
+      "random": "validation-random-seed-000@/workspace/dataset/mapf/random_maps.yaml"
+    },
+    "max_steps": 1500,
+    "num_agv": 4,
+    "response_actions": [
+      "single_operation_reassignment"
+    ],
+    "route_solver": "liveness_guard",
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "severities": [
+      "low",
+      "medium",
+      "high"
+    ]
+  },
+  "created_at_utc": "2026-08-03T06:29:10.083831+00:00",
+  "git": {
+    "branch": "trae/skycausal-evolution",
+    "commit": "68e3a5d504cd960d10f11b4c982b1a65c8b70567",
+    "dirty": false
+  },
+  "images": {
+    "fjsp": "sha256:d2d0f9c748981bae6c502eb557d9da23d8193d237d0309bb763ad1437b790025",
+    "mapf": null,
+    "skyengine": null
+  },
+  "inputs": [
+    {
+      "exists": true,
+      "path": "/fjsp/fattahi/mfjs01.json",
+      "sha256": "04335bb8128d3a730bea470e3d8e586686562baa34252452d2cab09a5fbf0a3c",
+      "size_bytes": 1796
+    },
+    {
+      "exists": true,
+      "path": "/fjsp/brandimarte/mk01.json",
+      "sha256": "93fba8a6540d9c207f6dc1276cc840c06852f144a8e1a80b291f2e372980b140",
+      "size_bytes": 5757
+    },
+    {
+      "exists": true,
+      "path": "/workspace/dataset/mapf/medium_maps.yaml",
+      "sha256": "09573226333933b6ca6ef51c6b7855d6c7c7ffb167cc9ce18de20653949f4e59",
+      "size_bytes": 4636402
+    },
+    {
+      "exists": true,
+      "path": "/workspace/dataset/mapf/random_maps.yaml",
+      "sha256": "49763f68b1995024d79e230141ee829ea060d4a357d1e0b0964d4cb21222c2bb",
+      "size_bytes": 58782
+    }
+  ],
+  "manifest_schema_version": "skycausal.run-manifest.v1",
+  "metric_schema": {
+    "delivery": [
+      "throughput_jobs",
+      "due_job_count",
+      "due_job_completion_rate",
+      "on_time_delivery_rate",
+      "tardy_job_count",
+      "total_tardiness",
+      "mean_tardiness",
+      "max_tardiness",
+      "total_weighted_tardiness"
+    ],
+    "paired_performance_recovery": [
+      "cumulative_performance_loss",
+      "max_performance_loss",
+      "performance_recovered_at",
+      "performance_time_to_recover"
+    ],
+    "resource_recovery": [
+      "machine_availability_ratio",
+      "agv_availability_ratio",
+      "active_disruption_count",
+      "resource_recovery_completed_count",
+      "resource_time_to_recover_mean",
+      "resource_time_to_recover_max",
+      "active_recovery_age_max",
+      "machine_down_steps_total",
+      "agv_down_steps_total",
+      "obstacle_blocked_steps_total",
+      "resource_disruption_loss_area",
+      "event_derived_resource_loss_area",
+      "resource_loss_recompute_matches"
+    ],
+    "schedule_nervousness": [
+      "schedule_revision_count",
+      "changed_operation_count",
+      "machine_assignment_change_count",
+      "operation_sequence_change_count",
+      "start_time_shift_total",
+      "start_time_shift_max"
+    ]
+  },
+  "metric_schema_version": "skycausal.metrics.r0.v1",
+  "outputs": [
+    {
+      "exists": true,
+      "path": "/workspace/experiment/skycausal/results/machine_response_estimator_v2_20260803/raw.json",
+      "sha256": "4d0b6d68705652667b188a8b79c87c31c04e8735918f3db231ddb59e1510995f",
+      "size_bytes": 3024282
+    }
+  ],
+  "runtime": {
+    "platform": "Linux-7.0.11-orbstack-00360-gc9bc4d96ac70-aarch64-with-glibc2.36",
+    "python": "3.11.15 (main, Jul 14 2026, 02:16:14) [GCC 12.2.0]"
+  },
+  "state_schema_version": "skycausal.counterfactual-state.v1"
+}

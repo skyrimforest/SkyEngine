@@ -1196,3 +1196,41 @@ mean: -3.70
 
 估计器必须先达到 Pearson `>= 0.30`、sign accuracy `>= 65%`，再冻结简单规则并
 使用新 FJSP 实例独立验证。复杂模型继续阻塞。
+
+### v2 端到端估计诊断
+
+在不改变改单工序改派 treatment、候选工序和候选机器的前提下，新增
+`v2_diagnostic`：
+
+- 估计每台 AGV 完成当前任务后的最早可用时间；
+- 计算到 source 的 empty distance；
+- 分别计算等待和改派的 loaded distance；
+- 统计替代机器在计划中先于目标工序的 future workload；
+- 使用 successor planned start 计算 slack-adjusted impact。
+
+clean commit `68e3a5d` 上完成 60/60 units 诊断采集，0 errors，
+`dirty=false`。
+
+```text
+v1:
+  Pearson -0.04
+  sign accuracy 50.0%
+  MAE 46.70
+
+v2:
+  Pearson +0.05
+  sign accuracy 51.7%
+  MAE 45.35
+```
+
+按 v2 advantage > 0 触发改派得到：
+
+```text
+15 win / 22 tie / 23 loss
+mean improvement: -4.93
+95% CI: [-19.12, 9.60]
+```
+
+v2 只带来边际改善，仍未通过估计器 Gate。这进一步排除了“只补 empty travel
+和当前候选机 workload 就足够”的解释。下一版必须建模时变拥堵、完整未来
+workload、多后继 delay propagation 和 plan-change penalty。

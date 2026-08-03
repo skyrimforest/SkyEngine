@@ -5,6 +5,7 @@ from experiment.skycausal.analyze_machine_response_selector import (
     _fixed_advantage_policy,
     build_units,
     cross_fitted_screen,
+    diagnostic_v2_calibration,
     leakage_audit,
     reassignment_calibration,
 )
@@ -187,6 +188,31 @@ class MachineResponseSelectorTest(unittest.TestCase):
         )
         self.assertEqual(result["overall"]["mean_absolute_error"], 0.0)
         self.assertEqual(result["overall"]["sign_accuracy"], 1.0)
+
+    def test_v2_diagnostic_calibration_reports_policy_value(self):
+        units = [_unit(seed) for seed in range(5)]
+        estimates = {
+            ("fixture", "maze", seed, "low"): {
+                "available": True,
+                "estimated_reassignment_advantage": 10.0,
+            }
+            for seed in range(5)
+        }
+
+        result = diagnostic_v2_calibration(units, estimates)
+
+        self.assertEqual(result["coverage"]["available"], 5)
+        self.assertEqual(result["coverage"]["unavailable"], 0)
+        self.assertEqual(
+            result["positive_advantage_policy"]["summary"][
+                "mean_makespan_improvement"
+            ],
+            10.0,
+        )
+        self.assertEqual(
+            result["positive_advantage_policy"]["selection_count"],
+            {SINGLE_OPERATION_REASSIGNMENT: 5},
+        )
 
 
 if __name__ == "__main__":
