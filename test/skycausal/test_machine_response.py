@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from experiment.skycausal.event_response import (
     ActionEligibility,
@@ -16,6 +17,7 @@ from experiment.skycausal.machine_response import (
     MACHINE_RESPONSE_ACTIONS,
     SINGLE_OPERATION_REASSIGNMENT,
     WAIT_FOR_REPAIR,
+    _penv,
     machine_response_controller,
 )
 from experiment.skycausal.run_machine_response_value import (
@@ -100,9 +102,21 @@ class EventResponseContractTest(unittest.TestCase):
 
 
 class MachineResponseTest(unittest.TestCase):
+    def test_physical_environment_unwraps_gym_wrapper(self):
+        physical = SimpleNamespace()
+        wrapper = SimpleNamespace(unwrapped=physical)
+        env = SimpleNamespace(pogema_env=wrapper)
+
+        self.assertIs(_penv(env), physical)
+
     @staticmethod
     def _fixture():
-        return test_online_fjsp.OnlineFJSPTest._dynamic_repair_fixture()
+        fixture = (
+            test_online_fjsp.OnlineFJSPTest._dynamic_repair_fixture()
+        )
+        env = fixture[0]
+        _penv(env).env_timeline = env.env_timeline
+        return fixture
 
     @staticmethod
     def _event(duration=10):

@@ -33,7 +33,8 @@ AFFECTED_JOB_PARTIAL_RESCHEDULING = "affected_job_partial_rescheduling"
 
 
 def _penv(env):
-    return getattr(env, "pogema_env", env)
+    candidate = getattr(env, "pogema_env", env)
+    return getattr(candidate, "unwrapped", candidate)
 
 
 def _observation(env) -> dict:
