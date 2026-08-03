@@ -1013,3 +1013,99 @@ Brandimarte 为 16 胜 14 负，方向不稳定。
 5. AGV、道路和四类主矩阵在上述基础 Gate 通过后执行。
 
 联合完全重调度、DE/PSO/DRL 扩展、Causal、BNN 和强化学习继续阻塞。
+
+## 2026-08-03 机器故障事件专属动作首轮价值验证
+
+### 新增能力
+
+1. 新增 `EventResponseRegistry` 和结构化 eligibility 契约；
+2. 机器故障四个动作改为互斥原子 treatment，不再执行历史 `level >= n` 嵌套；
+3. 实现未取料物料源头等待，覆盖 assigned-before-pickup AGV 释放；
+4. 实现单工序原子改派，并通过 `PlanRevisionActivator` 原子激活；
+5. 复用受影响 Job 的 CP-SAT 局部重调度；
+6. 不适用动作返回 `not_applicable`，不生成伪 outcome；
+7. 新 runner 支持逐 case 原子 checkpoint、`--resume` 和 fresh branch isolation；
+8. 新 analyzer 使用 pairwise eligible cohort 和 cluster bootstrap；
+9. 新增固定动作 effect、oracle selection 和 family subgroup 图。
+
+### 执行中发现并修复
+
+- 首次 formal run 在 Brandimarte maze 上超过 20 分钟。原因是 liveness guard
+  每次重新进入 fallback 都清除同目标签名的 PIBT 失败记忆，重复执行
+  `24 priority orders × 256 time layers`。现保留同目标 PIBT 状态，并将
+  supervisor 内 Reservation A* 限为 4 orders、128 时间层，失败后确定性转
+  PIBT；
+- runner 原先只在全部 cases 完成后写 raw，中断会丢失已完成结果。现每个 case
+  使用临时文件和 `os.replace` 原子 checkpoint；
+- `hold -> reassign -> partial` 在一个 case 中产生 unresolved commitments，
+  但三个动作单独运行均成功。确认共享 env/coordinator 存在 branch-order
+  污染；现每个动作创建 fresh env/coordinator 后恢复同一 snapshot；
+- 首次隔离 formal run 中源头等待 36/36 全部 capped。根因是
+  `machine_response._penv()` 返回 Gym wrapper，集合赋值创建 shadow attribute，
+  未修改真实 `AssignEnv`，并重复注入运输任务。现所有物理修改统一作用于
+  `pogema_env.unwrapped`；
+- 旧 eligibility `30/60` 和 `48/60` 受共享分支污染，已作废。clean 复跑为
+  源头等待 `36/60`、单工序改派 `60/60`。
+
+### 正式样本与工程 Gate
+
+- commit：`a1ec96b7ed6899c8c5667a3fd461559059a44591`；
+- 20/20 cases 找到 branch point；
+- 60 paired units；
+- 240 动作资格分支、216 eligible terminal outcomes；
+- runner errors：0；
+- 216/216 即时物理和终局运输不变量通过；
+- 所有 eligible 动作 completion：100%；
+- manifest：`dirty=false`。
+
+基础设施 Gate：`PASSED`。
+
+### 固定动作价值
+
+```text
+源头等待 vs 等待维修
+13 win / 12 tie / 11 loss, n=36
+mean improvement: -1.56
+95% CI: [-11.16, 6.86]
+
+单工序改派 vs 等待维修
+21 win / 0 tie / 39 loss, n=60
+mean improvement: -14.80
+95% CI: [-34.82, 4.45]
+
+局部重调度 vs 等待维修
+20 win / 6 tie / 34 loss, n=60
+mean improvement: -11.80
+95% CI: [-27.30, 3.92]
+```
+
+没有固定动作同时满足均值为正和 CI 下界大于 0。固定动作价值 Gate：
+`NOT_PASSED`。
+
+### 动作异质性上界
+
+post-hoc oracle 在 60 units 中选择：
+
+- 等待 32；
+- 源头等待 1；
+- 单工序改派 17；
+- 局部重调度 10。
+
+oracle 为 28 win / 32 tie / 0 loss，mean improvement `+18.43`，cluster
+bootstrap 95% CI `[9.27, 28.57]`。该结果使用 terminal outcome，只说明选择
+空间存在，不是在线方法贡献。
+
+### 下一步
+
+固定动作路线终止。下一步只实现简单、可审计、只使用 branch point 在线信息的
+选择规则，优先特征为：
+
+1. FJSP family/规模描述；
+2. 维修持续时间；
+3. 当前计划 slack；
+4. 受影响范围；
+5. 等待与单工序改派的在线 completion estimate 差；
+6. 计划变更成本和运输重建数量。
+
+只有简单规则在独立验证集上通过后，才重新评估 Causal、BNN 或 Offline RL。
+联合完全重调度、DE/PSO/DRL 和四事件大矩阵继续阻塞。
