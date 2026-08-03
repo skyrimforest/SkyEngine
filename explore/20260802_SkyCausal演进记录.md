@@ -1109,3 +1109,90 @@ bootstrap 95% CI `[9.27, 28.57]`。该结果使用 terminal outcome，只说明�
 
 只有简单规则在独立验证集上通过后，才重新评估 Causal、BNN 或 Offline RL。
 联合完全重调度、DE/PSO/DRL 和四事件大矩阵继续阻塞。
+
+## 2026-08-03 机器故障在线动作选择器首轮筛选
+
+### 阶段定位
+
+本阶段开始从“动作和反事实是否可信”转向“在线信号能否支持动作选择”。现有
+60 units 已参与固定动作和 oracle 分析，因此本轮明确标记为回顾性假设筛选，
+不作为独立验证。
+
+### 新增能力
+
+1. 冻结 20 个 branch-point 在线特征；
+2. 显式禁止 terminal makespan、TWT、OTD、clean critical path 和 oracle 动作
+   进入策略；
+3. 策略 `choose()` 只接收特征字典和 eligibility mask；
+4. 实现 leave-one-seed-out，五折各含两类 FJSP 和两种 topology；
+5. 实现固定改派优势规则、训练折改派阈值、scope/duration 阈值和联合阈值；
+6. 新增改派 estimated advantage 对 realized improvement 的校准诊断；
+7. 新增选择器 effect 和估计器校准图。
+
+源头等待暂不进入首个选择器：它只有 36 个 eligible units，且 oracle 仅选中
+1 次。
+
+### 执行中修复
+
+初版使用“训练最大值加一点”表示永不干预。当测试折出现更大的改派优势时，该
+阈值会意外触发动作。现改用不可达哨兵，并在结果中序列化为 `null`。修复后
+训练折选择“永不改派”的五个模型在测试折均保持等待。
+
+### 特征与估计器 Gate
+
+- 特征白名单完全匹配；
+- 禁止字段：0；
+- 非有限数值：0。
+
+特征防泄漏 Gate：`PASSED`。
+
+当前改单工序改派估计器：
+
+```text
+mean estimated advantage: +4.47
+mean realized improvement: -14.80
+Pearson correlation: -0.04
+sign accuracy: 50.0%
+MAE: 46.70
+```
+
+其中“预计改派有利但真实不利”21 次，“预计不利但真实有利”9 次。估计器 Gate：
+`NOT_PASSED`。
+
+### Cross-fitted 结果
+
+```text
+estimated advantage > 0
+12 win / 27 tie / 21 loss
+mean: -6.77
+95% CI: [-19.37, 6.20]
+
+fitted reassignment threshold
+0 win / 60 tie / 0 loss
+mean: 0.00
+
+fitted scope/duration
+4 win / 50 tie / 6 loss
+mean: -3.70
+95% CI: [-12.23, 5.00]
+
+fitted joint threshold
+4 win / 50 tie / 6 loss
+mean: -3.70
+95% CI: [-12.23, 5.00]
+```
+
+在线选择器 Gate：`NOT_PASSED`。
+
+### 下一步
+
+当前仍需修基础机制，但对象是在线成本估计，不是物理执行。下一步优先补齐：
+
+1. AGV 到 source 的 empty travel；
+2. loaded route 拥堵代理；
+3. 目标机器已承诺但未进入 input queue 的 workload；
+4. downstream operation slack；
+5. 计划变更和运输重建惩罚。
+
+估计器必须先达到 Pearson `>= 0.30`、sign accuracy `>= 65%`，再冻结简单规则并
+使用新 FJSP 实例独立验证。复杂模型继续阻塞。
