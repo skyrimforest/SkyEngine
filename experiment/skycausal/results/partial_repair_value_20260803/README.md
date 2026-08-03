@@ -1,9 +1,21 @@
-# 恢复等级 3 价值预验证证据
+# 机器故障下固定局部重调度价值预验证证据
 
 实验状态：`NOT_PASSED`
 
-基础设施 Gate 全部通过，但固定触发的恢复等级 3 没有稳定降低 terminal
-makespan。
+基础设施 Gate 全部通过，但机器故障后固定触发受影响 Job 的 CP-SAT 局部
+重调度没有稳定降低 terminal makespan。
+
+解释修订：实验运行时使用了历史通用 `recovery_level=0,1,2,3`。复核确认机器
+故障下 level 0、1、2 的物理结果 60/60 完全一致，因此它们不是三个独立
+baseline。本证据只能解释为：
+
+```text
+等待维修并继续原计划
+对
+始终进行受影响 Job 的 CP-SAT 局部重调度
+```
+
+该修订不改变原始 episode、主效应数值、bootstrap 或结果哈希。
 
 ## 实现与环境
 
@@ -25,22 +37,24 @@ makespan。
 attempted clean cases: 20
 eligible branch points: 20/20
 paired units: 60
-disturbed episodes: 240
+executed disturbed episodes: 240
+paper treatments per paired unit: 2
 runner errors: 0
 ```
 
-每个 paired unit 从同一 snapshot 分别运行恢复等级 0、1、2、3。
+每个 paired unit 从同一 snapshot 运行四个历史兼容分支。level 0、1、2 是三个
+物理重复的等待分支，仅用于工程一致性检查；level 3 是固定局部重调度分支。
 
 ## 主结果
 
 主比较：
 
 ```text
-capped makespan(恢复等级 1)
-- capped makespan(恢复等级 3)
+capped makespan(等待维修并继续原计划)
+- capped makespan(始终进行局部重调度)
 ```
 
-正值表示恢复等级 3 更好。
+正值表示始终局部重调度更好。
 
 | 指标 | 结果 |
 |---|---:|
@@ -50,11 +64,11 @@ capped makespan(恢复等级 1)
 | Median improvement | -11.00 steps |
 | Mean relative improvement | -2.52% |
 | Cluster bootstrap 95% CI | [-32.38, 0.68] |
-| 等级 1 completion | 100% |
-| 等级 3 completion | 100% |
+| 等待维修 completion | 100% |
+| 始终局部重调度 completion | 100% |
 
-固定触发的恢复等级 3 平均使 makespan 增加 15.78 步，预注册的“均值为正”和
-“CI 下界大于 0”两项未通过。
+始终局部重调度平均使 makespan 增加 15.78 步，预注册的“均值为正”和“CI
+下界大于 0”两项未通过。
 
 ## 子组
 
@@ -73,10 +87,10 @@ capped makespan(恢复等级 1)
 ## 工程验收
 
 - target coverage：100%；
-- 恢复等级 3 activation：60/60；
+- 局部重调度 activation：60/60；
 - 物料/冻结不变量：60/60；
-- 恢复等级 1 与等级 2 物理结果一致：60/60；
-- 所有恢复等级 terminal completion：100%；
+- 历史 level 0、1、2 物理结果一致：60/60；
+- 所有历史兼容分支 terminal completion：100%；
 - canceled task 进入完成历史：0；
 - 重复 Operation 交付：0；
 - CP-SAT wall time：mean 0.0168 秒，p95 0.0462 秒，max 0.0469 秒；
@@ -86,7 +100,7 @@ capped makespan(恢复等级 1)
 
 ## 排程变更成本
 
-恢复等级 3 平均产生：
+始终局部重调度平均产生：
 
 - repair scope：11.80 个工序；
 - changed operations：14.48；
@@ -109,9 +123,9 @@ start-time shift total: 21-5304
   mean `-28.72`，95% CI `[-46.23,-12.28]`；
 - 当前加工工序位于 clean realized critical path：
   mean `+8.24`，95% CI `[-19.19,33.38]`；
-- 等级 1 相对 no-event 没有正损失的 units：
+- 等待维修相对 no-event 没有正损失的 units：
   mean `-20.98`，95% CI `[-38.69,-3.40]`；
-- 等级 1 确实产生正 makespan loss 的 units：
+- 等待维修确实产生正 makespan loss 的 units：
   mean `-0.20`，95% CI `[-19.21,24.27]`。
 
 这表明“何时触发”比“能否重调度”更可能是当前瓶颈，但 realized critical path
@@ -122,15 +136,16 @@ start-time shift total: 21-5304
 支持：
 
 - 在线 CP-SAT 局部修复在多实例、多 topology、多 seed 下可稳定执行；
-- 固定升级到恢复等级 3 不是单调有益的；
+- 机器故障后固定进行局部重调度不是单调有益的；
 - 低强度、非关键影响下的过度调度变更是主要风险。
 
 不支持：
 
-- 恢复等级 3 总体改善 makespan；
+- 始终局部重调度总体改善 makespan；
+- 历史 level 0、1、2 是机器故障的三个有效 baseline；
 - 当前结果足以启动 Causal、BNN 或 RL；
 - 后验 critical-path 子组可以作为论文主结论；
-- 应立即实现恢复等级 4。
+- 应立即实现联合完全重调度。
 
 ## 文件
 
@@ -140,5 +155,9 @@ start-time shift total: 21-5304
 - `paired_value.png/pdf`：总体与子组 paired 效果；
 - `nervousness_tradeoff.png/pdf`：收益与排程变更成本。
 
-下一步应先设计简单、可在线观测的触发 baseline，例如故障持续时间、计划 slack、
-受影响工序数和受影响 Job 数；这些基线仍无稳定正结果前，不进入学习方法。
+现有图和机器可读字段仍保留历史 level 1/3 标签，以维持正式证据哈希。阅读时应将
+level 1 解释为“等待维修并继续原计划”，将 level 3 解释为“始终进行局部
+重调度”。后续新实验图不再使用通用 level 标签。
+
+下一步应先补齐机器故障的有效专属动作：未取料物料留在源头、单工序等待/改派
+成本决策，以及现有局部重调度。事件专属动作仍无稳定正结果前，不进入学习方法。
