@@ -875,3 +875,74 @@ machine queue 的替换规则尚未实现。恢复等级 3/4、DE/PSO/DRL 和恢
 改善 makespan。恢复等级 4、其它 FJSP adapter、大规模收益实验、因果模型、
 BNN 和强化学习继续阻塞；下一步需审批恢复等级 0-3 的小规模同源 paired value
 Gate。
+
+## 2026-08-03 恢复等级 3 价值预验证
+
+### 实验实现
+
+1. 新增独立 value runner，不修改历史扰动级联结果；
+2. 使用真实无状态 CP-SAT、nearest assigner 和 liveness-guard MAPF；
+3. 从同一 snapshot 分别运行恢复等级 0、1、2、3；
+4. 未完成 episode 统一按 1500 capped makespan；
+5. 使用 `(family, topology, seed)` cluster bootstrap，三个 severity 同组重采样；
+6. 每个恢复等级 3 分支记录即时冻结检查、activation、transport conservation、
+   schedule nervousness 和 solver wall time；
+7. 新增 paired value 图和 nervousness trade-off 图。
+
+### 执行中修复
+
+- runner 曾把 `truncated` 中的嵌套 list/dict 当成布尔真值，导致第一步提前停止；
+  现只按绝对 episode cap 和 `job_done` 终止；
+- 大实例中受故障工序之前可能仍有 PENDING 前驱，只开放受影响工序会缺失前驱
+  release 和物料来源；范围现扩展为受影响 Job 的最早可重排工序及后缀；
+- run manifest 原先只有 SkyEngine/MAPF image 字段，新增显式 FJSP image digest；
+- 31 MB raw JSON 使用确定性 gzip 压缩到 1.3 MB，并同时记录压缩与解压 SHA256。
+
+### 正式样本
+
+- Fattahi `mfjs01`、Brandimarte `mk01`；
+- maze、random；
+- 5 seeds、3 severity；
+- 20/20 case target 命中；
+- 60 paired units、240 扰动 episode；
+- 0 runner error；
+- manifest commit `cdaaad0`，`dirty=false`。
+
+### 工程结果
+
+- 恢复等级 3 activation：60/60；
+- 冻结和物料不变量：60/60；
+- 恢复等级 1/2 物理结果一致：60/60；
+- 所有分支 completion：100%；
+- duplicate delivery、canceled-task execution 和 solver failure 均为 0；
+- CP-SAT wall time p95 为 0.0462 秒。
+
+### 价值结果
+
+```text
+恢复等级 3 对恢复等级 1
+18 win / 6 tie / 36 loss
+mean improvement: -15.78 steps
+mean relative improvement: -2.52%
+cluster bootstrap 95% CI: [-32.38, 0.68]
+```
+
+Fattahi mean 为 `-27.90`，low severity mean 为 `-28.25`，均呈稳定负方向。
+Brandimarte 为 16 胜 14 负，方向不稳定。
+
+### 后验诊断
+
+- 当前加工工序不在 clean realized critical path：mean `-28.72`；
+- 当前加工工序位于 clean realized critical path：mean `+8.24`，但 CI 跨 0；
+- 等级 1 相对 no-event 无正损失时，恢复等级 3 mean `-20.98`；
+- 平均 repair scope 11.80、changed operations 14.48、start-time shift
+  1529.83。
+
+以上 critical-path 结果是事后 oracle，只用于定位问题，不作为在线计划贡献。
+
+### 阶段结论
+
+恢复等级 3 的执行基础设施通过，但固定触发的价值 Gate 未通过。当前主问题
+进一步收敛为“何时触发、影响是否进入关键区域、计划变更成本是否值得”。下一步
+只允许验证故障持续时间、计划 slack、影响范围和改派成本等简单在线 baseline。
+恢复等级 4、DE/PSO/DRL、Causal、BNN 和强化学习继续阻塞。

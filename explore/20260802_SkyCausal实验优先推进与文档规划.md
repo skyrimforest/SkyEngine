@@ -931,7 +931,7 @@ congestion 和 material handoff 的收益条件。
 恢复策略价值验证的门禁。协议见
 `experiment/skycausal/protocols/R1A_routing_liveness.md`。
 
-在线 FJSP 反事实前置项：前三步已通过，等待动态计划激活审批
+在线 FJSP 反事实前置项：动态激活基础设施已通过
 
 - [x] 术语冻结为恢复等级 0-4；
 - [x] 明确在线 FJSP 使用“初始计划、第 1 次修订、第 2 次修订……”；
@@ -939,8 +939,10 @@ congestion 和 material handoff 的收益条件。
 - [x] 实现统一 `OnlineFJSPGateway`；
 - [x] 用 CP-SAT 验证任意时刻 residual rescheduling 和 fork replay；
 - [x] 真实镜像 10/10 检查通过，初始计划 terminal completion；
-- [ ] 实现 buffered/assigned/active transport 的动态替换协议；
-- [ ] CP-SAT 闭环通过后再实现恢复等级 3、4 和 DE/PSO/DRL 扩展。
+- [x] 实现 buffered/assigned transport 的原子替换和 loaded transport 冻结；
+- [x] 恢复等级 3 真实 CP-SAT 动态激活 23/23 检查通过；
+- [x] 60 个 paired units 验证固定恢复等级 3 的 terminal value；
+- [ ] 恢复等级 4 和 DE/PSO/DRL 扩展保持阻塞。
 
 审批计划见
 `explore/20260802_在线FJSP反事实架构_实施计划.md`。
@@ -949,13 +951,26 @@ congestion 和 material handoff 的收益条件。
 
 优先级：`P0`
 
-- [ ] 比较 no-response、always-route-repair、always-partial-repair 和
-  always-joint-rescheduling；
+- [x] 比较 no-response、always-route-repair 和 always-partial-repair；
+- [ ] always-joint-rescheduling 因前一级价值 Gate 失败而阻塞；
 - [ ] 增加 periodic、single-threshold 和 event-type rule；
 - [ ] 实现可审计 multi-trigger baseline；
 - [ ] 绘制 quality-compute-stability 三目标 Pareto；
 - [ ] 检查是否存在简单策略支配全部状态；
 - [ ] 报告 P50/P90/P95、CVaR、OTD 和 worst-group performance。
+
+固定局部修复预验证：`已执行，未通过`
+
+- 20 cases、60 paired units、240 disturbed episodes；
+- activation、物料不变量和 completion 均为 100%；
+- always-partial-repair 对 always-route-repair：
+  `18W/6T/36L`；
+- mean improvement `-15.78`，95% CI `[-32.38,0.68]`；
+- Fattahi 和 low-severity 子组显著为负；
+- 后验 realized-critical-path 子组方向为正但 CI 跨 0，不能作为在线规则。
+
+因此恢复策略价值验证尚未通过。下一项仅允许比较故障持续时间、计划 slack、
+影响范围和改派成本等简单在线阈值，不进入 uncertainty、causal 或 RL。
 
 通过条件：
 
@@ -1029,7 +1044,7 @@ congestion 和 material handoff 的收益条件。
 | Gate 0 | 基础正确性验收 | passed |
 | Gate 1 B0/B1 | 无扰动 static coupling sanity check | supported |
 | Gate 1 B3 | 路径修复/局部排程修复 | tested, not passed |
-| Gate 2 query gate | 恢复策略价值验证 | blocked by 扰动级联验证 |
+| Gate 2 query gate | 恢复策略价值验证 | always-partial tested, not passed |
 | Gate 3 causal | 因果方法价值验证 | blocked |
 | Gate 4 RL | 长期决策方法价值验证 | blocked |
 | Gate 5 OOD | 后续方法的共同要求 | pending |
@@ -1038,8 +1053,8 @@ congestion 和 material handoff 的收益条件。
 
 1. 基础正确性验收：保证反事实 fork 和工业指标正确；
 2. 扰动级联验证：已证明多源扰动存在级联，但固定恢复等级 2/3 有负收益；
-3. 修订恢复等级 2/3 候选动作并重复扰动级联验证；
-4. 扰动级联验证通过后才进入恢复策略价值验证；
+3. 已实现保守恢复等级 3 并完成 fixed-action value Gate，结果未通过；
+4. 只验证简单在线 trigger baseline，稳定正收益前不扩大动作范围；
 5. 再决定是否保留 uncertainty、causal 和 RL。
 
 ### 18.6 审核时需要确认的决策
