@@ -1007,7 +1007,7 @@ Brandimarte 为 16 胜 14 负，方向不稳定。
 当前优先级：
 
 1. 建立 `event_type + response_action + response_scope + eligibility` 数据契约；
-2. 补齐机器故障的“源头等待”和“单工序成本改派”；
+2. 补齐机器故障的“源头等待”和“单工序原子改派”；
 3. 复用既有 60 个 branch points 运行有效机器动作集合；
 4. 随后把紧急订单接入 CP-SAT、计划修订和同源反事实；
 5. AGV、道路和四类主矩阵在上述基础 Gate 通过后执行。

@@ -1,0 +1,353 @@
+import unittest
+
+from experiment.skycausal.event_response import (
+    ActionEligibility,
+    EventResponseController,
+    EventResponseRegistry,
+    ResponseActionSpec,
+)
+from experiment.skycausal.machine_response import (
+    AFFECTED_JOB_PARTIAL_RESCHEDULING,
+    HOLD_UNPICKED_AT_SOURCE,
+    MACHINE_BREAKDOWN,
+    MACHINE_RESPONSE_ACTIONS,
+    SINGLE_OPERATION_REASSIGNMENT,
+    WAIT_FOR_REPAIR,
+    machine_response_controller,
+)
+from experiment.skycausal.run_machine_response_value import (
+    _eligibility_summary,
+)
+from test.skycausal import test_online_fjsp
+
+
+def _always_eligible(*args):
+    del args
+    return ActionEligibility.allowed()
+
+
+def _applied(*args):
+    del args
+    return {"status": "applied"}
+
+
+class EventResponseContractTest(unittest.TestCase):
+    def test_registry_rejects_duplicate_actions_and_ranks(self):
+        registry = EventResponseRegistry()
+        registry.register(
+            ResponseActionSpec(
+                event_type="machine_breakdown",
+                response_action="wait",
+                rank_within_event=0,
+                eligibility=_always_eligible,
+                handler=_applied,
+            )
+        )
+        with self.assertRaisesRegex(ValueError, "duplicate event response"):
+            registry.register(
+                ResponseActionSpec(
+                    event_type="machine_breakdown",
+                    response_action="wait",
+                    rank_within_event=1,
+                    eligibility=_always_eligible,
+                    handler=_applied,
+                )
+            )
+        with self.assertRaisesRegex(ValueError, "duplicate response rank"):
+            registry.register(
+                ResponseActionSpec(
+                    event_type="machine_breakdown",
+                    response_action="repair",
+                    rank_within_event=0,
+                    eligibility=_always_eligible,
+                    handler=_applied,
+                )
+            )
+
+    def test_event_type_mismatch_is_not_applicable(self):
+        registry = EventResponseRegistry()
+        registry.register(
+            ResponseActionSpec(
+                event_type="machine_breakdown",
+                response_action="wait",
+                rank_within_event=0,
+                eligibility=_always_eligible,
+                handler=_applied,
+            )
+        )
+        controller = EventResponseController(
+            registry,
+            "machine_breakdown",
+            "wait",
+        )
+
+        audit = controller.apply(
+            None,
+            None,
+            {"type": "agv_breakdown"},
+        )
+
+        self.assertEqual(audit["status"], "not_applicable")
+        self.assertFalse(audit["eligible"])
+        self.assertEqual(
+            audit["ineligible_reasons"],
+            ["event_type_mismatch"],
+        )
+
+
+class MachineResponseTest(unittest.TestCase):
+    @staticmethod
+    def _fixture():
+        return test_online_fjsp.OnlineFJSPTest._dynamic_repair_fixture()
+
+    @staticmethod
+    def _event(duration=10):
+        return {
+            "type": MACHINE_BREAKDOWN,
+            "machine_id": 0,
+            "duration_steps": duration,
+            "intensity": {
+                "duration_steps": duration,
+                "severity": "test",
+            },
+        }
+
+    def test_machine_registry_has_four_non_nested_actions(self):
+        self.assertEqual(
+            MACHINE_RESPONSE_ACTIONS,
+            (
+                WAIT_FOR_REPAIR,
+                HOLD_UNPICKED_AT_SOURCE,
+                SINGLE_OPERATION_REASSIGNMENT,
+                AFFECTED_JOB_PARTIAL_RESCHEDULING,
+            ),
+        )
+
+    def test_wait_action_does_not_change_the_plan(self):
+        env, solver, _session, pending, old_task = self._fixture()
+        del _session
+        revision_count = len(solver.plan_revision_ledger.revisions)
+
+        audit = machine_response_controller(WAIT_FOR_REPAIR).apply(
+            env,
+            self._coordinator(solver),
+            self._event(),
+        )
+
+        self.assertEqual(audit["status"], "applied")
+        self.assertEqual(audit["response_scope"], [])
+        self.assertEqual(
+            len(solver.plan_revision_ledger.revisions),
+            revision_count,
+        )
+        self.assertEqual(pending.assigned_machine, None)
+        self.assertIn(old_task, env.pogema_env.buffered_tasks)
+
+    def test_source_hold_releases_assigned_before_pickup_agv(self):
+        env, solver, _session, _pending, old_task = self._fixture()
+        del _session, _pending
+        penv = env.pogema_env
+        penv.buffered_tasks.clear()
+        penv.active_transfers.append(old_task)
+        penv.agv_current_task[0] = old_task
+        old_task.assigned_agent_id = 0
+        old_task.assign_time = 4
+        penv.grid.finishes_xy[0] = old_task.current_goal
+
+        audit = machine_response_controller(
+            HOLD_UNPICKED_AT_SOURCE
+        ).apply(
+            env,
+            self._coordinator(solver),
+            self._event(),
+        )
+
+        self.assertEqual(audit["status"], "applied")
+        self.assertEqual(audit["response_scope"], ["0:1"])
+        self.assertEqual(audit["released_agent_ids"], [0])
+        self.assertIsNone(penv.agv_current_task[0])
+        self.assertEqual(penv.active_transfers, [])
+        self.assertIn(old_task, solver.transfer_requests)
+        self.assertEqual(old_task.ready_time, 15)
+        self.assertEqual(
+            tuple(penv.grid.finishes_xy[0]),
+            tuple(penv.grid.positions_xy[0]),
+        )
+
+    def test_source_hold_is_ineligible_after_pickup(self):
+        env, solver, _session, _pending, old_task = self._fixture()
+        del _session, _pending
+        penv = env.pogema_env
+        old_task.pickup_time = 5
+        old_task.pickup_at = old_task.source
+        penv.buffered_tasks.clear()
+        penv.active_transfers.append(old_task)
+        penv.agv_current_task[0] = old_task
+
+        audit = machine_response_controller(
+            HOLD_UNPICKED_AT_SOURCE
+        ).apply(
+            env,
+            self._coordinator(solver),
+            self._event(),
+        )
+
+        self.assertEqual(audit["status"], "not_applicable")
+        self.assertEqual(
+            audit["ineligible_reasons"],
+            ["no_unpicked_transport_before_repair"],
+        )
+        self.assertIs(penv.agv_current_task[0], old_task)
+
+    def test_single_operation_reassignment_activates_one_operation(self):
+        env, solver, _session, pending, old_task = self._fixture()
+        del _session
+        coordinator = self._coordinator(solver)
+
+        audit = machine_response_controller(
+            SINGLE_OPERATION_REASSIGNMENT
+        ).apply(
+            env,
+            coordinator,
+            self._event(),
+        )
+
+        self.assertEqual(audit["status"], "applied")
+        self.assertEqual(audit["response_scope"], ["0:1"])
+        self.assertEqual(pending.assigned_machine, 1)
+        self.assertNotIn(old_task, env.pogema_env.buffered_tasks)
+        self.assertEqual(len(solver.transfer_requests), 1)
+        replacement = solver.transfer_requests[0]
+        self.assertEqual(replacement.candidate_machines, [1])
+        self.assertEqual(replacement.destination, (1, 0))
+        self.assertEqual(
+            audit["activation"]["affected_operations"],
+            ["0:1"],
+        )
+        self.assertGreater(
+            audit["actions"][0]["online_estimates"][
+                "estimated_wait_completion"
+            ],
+            audit["actions"][0]["online_estimates"][
+                "estimated_completion"
+            ],
+        )
+
+    def test_partial_rescheduling_uses_existing_cp_sat_path(self):
+        env, solver, session, pending, _old_task = self._fixture()
+        del _old_task
+
+        audit = machine_response_controller(
+            AFFECTED_JOB_PARTIAL_RESCHEDULING
+        ).apply(
+            env,
+            self._coordinator(solver),
+            self._event(),
+        )
+
+        self.assertEqual(audit["status"], "applied")
+        self.assertEqual(audit["response_scope"], ["0:1"])
+        self.assertEqual(pending.assigned_machine, 1)
+        self.assertEqual(len(session.calls), 2)
+        self.assertEqual(audit["activation"]["status"], "activated")
+
+    def test_source_hold_replays_from_the_same_snapshot(self):
+        env, solver, _session, _pending, _old_task = self._fixture()
+        del _session, _pending, _old_task
+        coordinator = self._coordinator(solver)
+        snapshot = env.get_state(coordinator=coordinator)
+
+        def run_once():
+            def intervention(branch_env, branch_coordinator):
+                return machine_response_controller(
+                    HOLD_UNPICKED_AT_SOURCE
+                ).apply(
+                    branch_env,
+                    branch_coordinator,
+                    self._event(),
+                )
+
+            fork_result = env.fork(
+                snapshot,
+                intervention=intervention,
+                exogenous_seed=77,
+                coordinator=coordinator,
+            )
+            info = fork_result[1]
+            queue = [
+                (
+                    task.task_id,
+                    task.job_id,
+                    task.op_id,
+                    task.ready_time,
+                )
+                for task in solver.transfer_requests
+            ]
+            return info["intervention_result"], queue
+
+        first = run_once()
+        second = run_once()
+
+        self.assertEqual(first, second)
+
+    def test_eligibility_summary_uses_pairwise_intersections(self):
+        experiments = []
+        for action in MACHINE_RESPONSE_ACTIONS:
+            experiments.append(
+                {
+                    "severity": "low",
+                    "response_action": action,
+                    "eligible": action != HOLD_UNPICKED_AT_SOURCE,
+                    "ineligible_reasons": (
+                        []
+                        if action != HOLD_UNPICKED_AT_SOURCE
+                        else ["no_unpicked_transport_before_repair"]
+                    ),
+                }
+            )
+        cases = [
+            {
+                "family": "fixture",
+                "topology": "maze",
+                "seed": 0,
+                "experiments": experiments,
+            }
+        ]
+
+        summary = _eligibility_summary(cases)
+
+        self.assertEqual(summary["paired_unit_count"], 1)
+        self.assertEqual(
+            summary["by_action"][HOLD_UNPICKED_AT_SOURCE][
+                "not_applicable"
+            ],
+            1,
+        )
+        self.assertEqual(summary["intersection_units"]["all_actions"], 0)
+        self.assertEqual(
+            summary["intersection_units"][
+                "single_reassignment_and_partial_rescheduling"
+            ],
+            1,
+        )
+
+    @staticmethod
+    def _coordinator(solver):
+        class Coordinator:
+            def __init__(self):
+                self.job_solver = solver
+                self.route_solver = None
+
+            def get_state(self):
+                return {
+                    "job_solver": solver.get_state(),
+                }
+
+            def set_state(self, state):
+                solver.set_state(state["job_solver"])
+
+        return Coordinator()
+
+
+if __name__ == "__main__":
+    unittest.main()
