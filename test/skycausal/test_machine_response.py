@@ -250,6 +250,25 @@ class MachineResponseTest(unittest.TestCase):
                 "estimated_completion"
             ],
         )
+        diagnostic = audit["actions"][0]["online_estimates"][
+            "diagnostic_estimate_v2"
+        ]
+        self.assertEqual(
+            diagnostic["estimator_version"],
+            "v2_diagnostic",
+        )
+        self.assertIn("available", diagnostic)
+        if diagnostic["available"]:
+            self.assertIn("selected_agent", diagnostic)
+            self.assertIn(
+                "planned_workload_before",
+                diagnostic["reassignment"],
+            )
+        else:
+            self.assertEqual(
+                diagnostic["reason"],
+                "transport_estimate_unavailable",
+            )
 
     def test_partial_rescheduling_uses_existing_cp_sat_path(self):
         env, solver, session, pending, _old_task = self._fixture()

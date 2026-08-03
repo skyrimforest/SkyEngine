@@ -508,6 +508,294 @@ def _machine_available_at(penv, machine) -> float:
     return ready
 
 
+def _route_distance(
+    penv,
+    start: tuple[int, int] | None,
+    goal: tuple[int, int] | None,
+) -> int | None:
+    if start is None or goal is None:
+        return None
+    start = tuple(int(value) for value in start)
+    goal = tuple(int(value) for value in goal)
+    return _bfs_distances(
+        penv.grid.obstacles,
+        start,
+        extra_free=(start, goal),
+    ).get(goal)
+
+
+def _destination_coordinate(penv, task) -> tuple[int, int] | None:
+    destination = getattr(task, "destination", None)
+    if destination is None:
+        return None
+    destination = tuple(int(value) for value in destination)
+    if (
+        destination[1] == 0
+        and 0 <= destination[0] < len(getattr(penv, "machines", []))
+    ):
+        return tuple(penv.machines[destination[0]].location)
+    return destination
+
+
+def _earliest_pickup_estimate(
+    penv,
+    source: tuple[int, int],
+    ready_time: float,
+    selected_operation: str,
+) -> dict | None:
+    now = float(penv.env_timeline)
+    estimates = []
+    for agent in penv.get_agv_info():
+        if str(getattr(agent, "status", "OK")) != "OK":
+            continue
+        position = tuple(int(value) for value in agent.pos)
+        available_at = now
+        available_position = position
+        current = getattr(agent, "current_task", None)
+        if current is not None:
+            same_unpicked_task = (
+                _task_key(current) == selected_operation
+                and not current.is_loaded
+            )
+            if not same_unpicked_task:
+                route_points = [position]
+                if current.pickup_time < 0:
+                    current_source = _source_coordinate(penv, current)
+                    if current_source is None:
+                        continue
+                    route_points.append(current_source)
+                current_destination = _destination_coordinate(penv, current)
+                if current_destination is None:
+                    continue
+                route_points.append(current_destination)
+                remaining_distance = 0
+                reachable = True
+                for start, goal in zip(
+                    route_points,
+                    route_points[1:],
+                ):
+                    distance = _route_distance(penv, start, goal)
+                    if distance is None:
+                        reachable = False
+                        break
+                    remaining_distance += int(distance)
+                if not reachable:
+                    continue
+                available_at += float(remaining_distance)
+                available_position = current_destination
+        empty_distance = _route_distance(
+            penv,
+            available_position,
+            source,
+        )
+        if empty_distance is None:
+            continue
+        pickup_at = max(
+            float(ready_time),
+            available_at + float(empty_distance),
+        )
+        estimates.append(
+            {
+                "agent_id": int(agent.id),
+                "available_at": float(available_at),
+                "available_position": list(available_position),
+                "empty_distance": int(empty_distance),
+                "estimated_pickup_at": float(pickup_at),
+            }
+        )
+    if not estimates:
+        return None
+    return min(
+        estimates,
+        key=lambda item: (
+            item["estimated_pickup_at"],
+            item["empty_distance"],
+            item["agent_id"],
+        ),
+    )
+
+
+def _planned_workload_before(
+    penv,
+    machine_id: int,
+    selected_operation: str,
+    selected_planned_start: float,
+    assignments: dict,
+    planned_starts: dict,
+    operations: dict,
+) -> dict:
+    machine = penv.machines[int(machine_id)]
+    physically_committed = set()
+    if machine.current_op is not None:
+        physically_committed.add(_task_key(machine.current_op))
+    physically_committed.update(
+        _task_key(operation)
+        for operation in getattr(machine, "input_queue", [])
+    )
+    physically_committed.update(
+        _task_key(operation)
+        for operation in getattr(machine, "suspended_ops", [])
+    )
+    included = []
+    workload = 0.0
+    for key, assigned_machine in assignments.items():
+        if key == selected_operation:
+            continue
+        if int(assigned_machine) != int(machine_id):
+            continue
+        if key in physically_committed:
+            continue
+        if float(planned_starts.get(key, float("inf"))) > float(
+            selected_planned_start
+        ):
+            continue
+        operation = operations.get(key)
+        if operation is None or str(operation.status) != "PENDING":
+            continue
+        duration = _processing_time(operation, machine_id)
+        workload += float(duration)
+        included.append(key)
+    return {
+        "operation_count": len(included),
+        "operations": sorted(included),
+        "processing_time": float(workload),
+    }
+
+
+def _diagnostic_estimate_v2(
+    penv,
+    task,
+    operation,
+    selected_operation: str,
+    failed_machine,
+    alternative_machine,
+    alternative_processing_time: float,
+    planned_start: float,
+    assignments: dict,
+    planned_starts: dict,
+    operations: dict,
+) -> dict:
+    source = _source_coordinate(penv, task)
+    pickup = _earliest_pickup_estimate(
+        penv,
+        source,
+        float(task.ready_time),
+        selected_operation,
+    )
+    failed_destination = tuple(failed_machine.location)
+    alternative_destination = tuple(alternative_machine.location)
+    failed_loaded_distance = _route_distance(
+        penv,
+        source,
+        failed_destination,
+    )
+    alternative_loaded_distance = _route_distance(
+        penv,
+        source,
+        alternative_destination,
+    )
+    if (
+        pickup is None
+        or failed_loaded_distance is None
+        or alternative_loaded_distance is None
+    ):
+        return {
+            "estimator_version": "v2_diagnostic",
+            "available": False,
+            "reason": "transport_estimate_unavailable",
+        }
+    wait_arrival = (
+        float(pickup["estimated_pickup_at"])
+        + float(failed_loaded_distance)
+    )
+    reassignment_arrival = (
+        float(pickup["estimated_pickup_at"])
+        + float(alternative_loaded_distance)
+    )
+    workload = _planned_workload_before(
+        penv,
+        int(alternative_machine.id),
+        selected_operation,
+        planned_start,
+        assignments,
+        planned_starts,
+        operations,
+    )
+    wait_machine_available = _machine_available_at(
+        penv,
+        failed_machine,
+    )
+    reassignment_machine_available = (
+        _machine_available_at(penv, alternative_machine)
+        + float(workload["processing_time"])
+    )
+    wait_start = max(
+        wait_arrival,
+        wait_machine_available,
+        float(planned_start),
+    )
+    reassignment_start = max(
+        reassignment_arrival,
+        reassignment_machine_available,
+    )
+    wait_completion = wait_start + _processing_time(
+        operation,
+        failed_machine.id,
+    )
+    reassignment_completion = (
+        reassignment_start + float(alternative_processing_time)
+    )
+    job_id, op_id = (
+        int(value) for value in selected_operation.split(":", 1)
+    )
+    successor_key = operation_key(job_id, op_id + 1)
+    successor_planned_start = planned_starts.get(successor_key)
+    if successor_planned_start is None:
+        wait_impact = wait_completion
+        reassignment_impact = reassignment_completion
+    else:
+        wait_impact = max(
+            0.0,
+            wait_completion - float(successor_planned_start),
+        )
+        reassignment_impact = max(
+            0.0,
+            reassignment_completion - float(successor_planned_start),
+        )
+    return {
+        "estimator_version": "v2_diagnostic",
+        "available": True,
+        "selected_agent": pickup,
+        "wait": {
+            "loaded_distance": int(failed_loaded_distance),
+            "estimated_arrival": float(wait_arrival),
+            "machine_available_at": float(wait_machine_available),
+            "estimated_start": float(wait_start),
+            "estimated_completion": float(wait_completion),
+            "slack_adjusted_impact": float(wait_impact),
+        },
+        "reassignment": {
+            "loaded_distance": int(alternative_loaded_distance),
+            "estimated_arrival": float(reassignment_arrival),
+            "machine_available_at": float(
+                reassignment_machine_available
+            ),
+            "planned_workload_before": workload,
+            "estimated_start": float(reassignment_start),
+            "estimated_completion": float(reassignment_completion),
+            "slack_adjusted_impact": float(reassignment_impact),
+        },
+        "successor_planned_start": (
+            float(successor_planned_start)
+            if successor_planned_start is not None
+            else None
+        ),
+        "estimated_reassignment_advantage": float(
+            wait_impact - reassignment_impact
+        ),
+    }
+
+
 def _single_reassignment_candidates(
     env,
     coordinator,
@@ -603,6 +891,19 @@ def _single_reassignment_candidates(
             machine.id,
         )
         selected = alternatives[0]
+        diagnostic_v2 = _diagnostic_estimate_v2(
+            penv,
+            task,
+            operation,
+            key,
+            machine,
+            penv.machines[int(selected["machine_id"])],
+            float(selected["processing_time"]),
+            float(planned_starts.get(key, float("inf"))),
+            assignments,
+            planned_starts,
+            operations,
+        )
         candidates.append(
             {
                 "operation": key,
@@ -625,6 +926,7 @@ def _single_reassignment_candidates(
                     wait_completion - selected["estimated_completion"]
                 ),
                 "alternative_estimates": alternatives,
+                "diagnostic_estimate_v2": diagnostic_v2,
                 "planned_start": float(
                     planned_starts.get(key, float("inf"))
                 ),
@@ -771,6 +1073,7 @@ def _single_reassignment_handler(
                     "estimated_wait_completion",
                     "estimated_reassignment_advantage",
                     "alternative_estimates",
+                    "diagnostic_estimate_v2",
                 )
             },
         },
@@ -800,6 +1103,9 @@ def _single_reassignment_handler(
                     "estimated_reassignment_advantage": selected[
                         "estimated_reassignment_advantage"
                     ],
+                    "diagnostic_estimate_v2": deepcopy(
+                        selected["diagnostic_estimate_v2"]
+                    ),
                 },
                 "activation": deepcopy(activation),
             }
