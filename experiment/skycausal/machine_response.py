@@ -29,6 +29,9 @@ MACHINE_BREAKDOWN = "machine_breakdown"
 WAIT_FOR_REPAIR = "wait_for_repair"
 HOLD_UNPICKED_AT_SOURCE = "hold_unpicked_material_at_source"
 SINGLE_OPERATION_REASSIGNMENT = "single_operation_reassignment"
+PHYSICAL_COST_SINGLE_OPERATION_REASSIGNMENT = (
+    "physical_cost_single_operation_reassignment"
+)
 AFFECTED_JOB_PARTIAL_RESCHEDULING = "affected_job_partial_rescheduling"
 
 
@@ -1584,34 +1587,102 @@ def _single_reassignment_candidates(
             operation,
             machine.id,
         )
-        selected = alternatives[0]
-        diagnostic_v2 = _diagnostic_estimate_v2(
-            penv,
-            task,
-            operation,
-            key,
-            machine,
-            penv.machines[int(selected["machine_id"])],
-            float(selected["processing_time"]),
-            float(planned_starts.get(key, float("inf"))),
-            assignments,
-            planned_starts,
-            operations,
+        evaluated_alternatives = []
+        for alternative_estimate in alternatives:
+            alternative_machine = penv.machines[
+                int(alternative_estimate["machine_id"])
+            ]
+            diagnostic_v2 = _diagnostic_estimate_v2(
+                penv,
+                task,
+                operation,
+                key,
+                machine,
+                alternative_machine,
+                float(alternative_estimate["processing_time"]),
+                float(planned_starts.get(key, float("inf"))),
+                assignments,
+                planned_starts,
+                operations,
+            )
+            diagnostic_v3 = _diagnostic_estimate_v3(
+                penv,
+                task,
+                operation,
+                key,
+                machine,
+                alternative_machine,
+                float(alternative_estimate["processing_time"]),
+                float(planned_starts.get(key, float("inf"))),
+                assignments,
+                planned_starts,
+                planned_finishes,
+                operations,
+            )
+            evaluated_alternatives.append(
+                {
+                    **alternative_estimate,
+                    "diagnostic_estimate_v2": diagnostic_v2,
+                    "diagnostic_estimate_v3": diagnostic_v3,
+                }
+            )
+        v1_selected = evaluated_alternatives[0]
+        available_v3 = [
+            alternative
+            for alternative in evaluated_alternatives
+            if alternative["diagnostic_estimate_v3"].get("available")
+        ]
+        v3_selected = (
+            min(
+                available_v3,
+                key=lambda item: (
+                    -float(
+                        item["diagnostic_estimate_v3"][
+                            "estimated_reassignment_advantage"
+                        ]
+                    ),
+                    item["estimated_completion"],
+                    item["loaded_distance"],
+                    item["processing_time"],
+                    item["machine_id"],
+                ),
+            )
+            if available_v3
+            else None
         )
-        diagnostic_v3 = _diagnostic_estimate_v3(
-            penv,
-            task,
-            operation,
-            key,
-            machine,
-            penv.machines[int(selected["machine_id"])],
-            float(selected["processing_time"]),
-            float(planned_starts.get(key, float("inf"))),
-            assignments,
-            planned_starts,
-            planned_finishes,
-            operations,
-        )
+
+        def selection_variant(selected, strategy):
+            if selected is None:
+                return None
+            estimated_advantage = (
+                float(
+                    selected["diagnostic_estimate_v3"][
+                        "estimated_reassignment_advantage"
+                    ]
+                )
+                if strategy == "v3_physical_cost"
+                else float(
+                    wait_completion - selected["estimated_completion"]
+                )
+            )
+            return {
+                "to_machine": int(selected["machine_id"]),
+                "processing_time": float(selected["processing_time"]),
+                "estimated_start": float(selected["estimated_start"]),
+                "estimated_completion": float(
+                    selected["estimated_completion"]
+                ),
+                "estimated_reassignment_advantage": (
+                    estimated_advantage
+                ),
+                "diagnostic_estimate_v2": deepcopy(
+                    selected["diagnostic_estimate_v2"]
+                ),
+                "diagnostic_estimate_v3": deepcopy(
+                    selected["diagnostic_estimate_v3"]
+                ),
+            }
+
         candidates.append(
             {
                 "operation": key,
@@ -1622,20 +1693,33 @@ def _single_reassignment_candidates(
                     else None
                 ),
                 "from_machine": int(machine.id),
-                "to_machine": int(selected["machine_id"]),
-                "processing_time": selected["processing_time"],
                 "ready_time": float(task.ready_time),
-                "estimated_start": selected["estimated_start"],
-                "estimated_completion": selected[
-                    "estimated_completion"
-                ],
                 "estimated_wait_completion": float(wait_completion),
-                "estimated_reassignment_advantage": float(
-                    wait_completion - selected["estimated_completion"]
-                ),
                 "alternative_estimates": alternatives,
-                "diagnostic_estimate_v2": diagnostic_v2,
-                "diagnostic_estimate_v3": diagnostic_v3,
+                "candidate_machine_estimates": evaluated_alternatives,
+                "v1_selected_machine_id": int(
+                    v1_selected["machine_id"]
+                ),
+                "v3_selected_machine_id": (
+                    int(v3_selected["machine_id"])
+                    if v3_selected is not None
+                    else None
+                ),
+                "v1_v3_machine_disagreement": (
+                    v3_selected is not None
+                    and int(v1_selected["machine_id"])
+                    != int(v3_selected["machine_id"])
+                ),
+                "_selection_variants": {
+                    "v1_local_completion": selection_variant(
+                        v1_selected,
+                        "v1_local_completion",
+                    ),
+                    "v3_physical_cost": selection_variant(
+                        v3_selected,
+                        "v3_physical_cost",
+                    ),
+                },
                 "planned_start": float(
                     planned_starts.get(key, float("inf"))
                 ),
@@ -1654,10 +1738,25 @@ def _single_reassignment_candidates(
     }
 
 
-def _single_reassignment_eligibility(
+def _materialize_reassignment_candidate(
+    candidate: dict,
+    selection_strategy: str,
+) -> dict | None:
+    selected = deepcopy(candidate)
+    variants = selected.pop("_selection_variants")
+    variant = variants.get(selection_strategy)
+    if variant is None:
+        return None
+    selected.update(variant)
+    selected["selection_strategy"] = selection_strategy
+    return selected
+
+
+def _single_reassignment_eligibility_for_strategy(
     env,
     coordinator,
     event: dict,
+    selection_strategy: str,
 ) -> ActionEligibility:
     denied = _base_eligibility(env, coordinator, event)[2]
     if denied is not None:
@@ -1692,20 +1791,58 @@ def _single_reassignment_eligibility(
             "no_uncommitted_operation_with_healthy_alternative",
             physical_state=context["physical_state"],
         )
-    selected = candidates[0]
+    selected = _materialize_reassignment_candidate(
+        candidates[0],
+        selection_strategy,
+    )
+    if selected is None:
+        return ActionEligibility.denied(
+            "no_alternative_with_available_physical_cost",
+            physical_state=context["physical_state"],
+        )
     return ActionEligibility.allowed(
         scope=[selected["operation"]],
         selected=selected,
         candidate_count=len(candidates),
+        alternative_machine_count=len(
+            selected["candidate_machine_estimates"]
+        ),
         physical_state=context["physical_state"],
     )
 
 
-def _single_reassignment_handler(
+def _single_reassignment_eligibility(
+    env,
+    coordinator,
+    event: dict,
+) -> ActionEligibility:
+    return _single_reassignment_eligibility_for_strategy(
+        env,
+        coordinator,
+        event,
+        "v1_local_completion",
+    )
+
+
+def _physical_cost_single_reassignment_eligibility(
+    env,
+    coordinator,
+    event: dict,
+) -> ActionEligibility:
+    return _single_reassignment_eligibility_for_strategy(
+        env,
+        coordinator,
+        event,
+        "v3_physical_cost",
+    )
+
+
+def _single_reassignment_handler_for_action(
     env,
     coordinator,
     event,
     eligibility,
+    response_action: str,
 ) -> dict:
     penv = _penv(env)
     job_solver = coordinator.job_solver
@@ -1767,13 +1904,13 @@ def _single_reassignment_handler(
         output_artifact=artifact,
         solver={
             "solver_type": "single_operation_reassignment",
-            "algorithm": "deterministic_online_estimate",
+            "algorithm": selected["selection_strategy"],
         },
         trigger={
             "type": MACHINE_BREAKDOWN,
             "timeline": int(penv.env_timeline),
             "machine_id": int(event["machine_id"]),
-            "response_action": SINGLE_OPERATION_REASSIGNMENT,
+            "response_action": response_action,
             "response_scope": [key],
             "online_estimates": {
                 name: deepcopy(selected[name])
@@ -1782,6 +1919,11 @@ def _single_reassignment_handler(
                     "estimated_wait_completion",
                     "estimated_reassignment_advantage",
                     "alternative_estimates",
+                    "candidate_machine_estimates",
+                    "selection_strategy",
+                    "v1_selected_machine_id",
+                    "v3_selected_machine_id",
+                    "v1_v3_machine_disagreement",
                     "diagnostic_estimate_v2",
                     "diagnostic_estimate_v3",
                 )
@@ -1799,11 +1941,23 @@ def _single_reassignment_handler(
         "plan_revision_id": revision.revision_id,
         "actions": [
             {
-                "type": SINGLE_OPERATION_REASSIGNMENT,
+                "type": response_action,
                 "operation": key,
                 "from_machine": int(selected["from_machine"]),
                 "to_machine": int(selected["to_machine"]),
                 "online_estimates": {
+                    "selection_strategy": selected[
+                        "selection_strategy"
+                    ],
+                    "v1_selected_machine_id": selected[
+                        "v1_selected_machine_id"
+                    ],
+                    "v3_selected_machine_id": selected[
+                        "v3_selected_machine_id"
+                    ],
+                    "v1_v3_machine_disagreement": selected[
+                        "v1_v3_machine_disagreement"
+                    ],
                     "estimated_completion": selected[
                         "estimated_completion"
                     ],
@@ -1825,6 +1979,36 @@ def _single_reassignment_handler(
         ],
         "activation": deepcopy(activation),
     }
+
+
+def _single_reassignment_handler(
+    env,
+    coordinator,
+    event,
+    eligibility,
+) -> dict:
+    return _single_reassignment_handler_for_action(
+        env,
+        coordinator,
+        event,
+        eligibility,
+        SINGLE_OPERATION_REASSIGNMENT,
+    )
+
+
+def _physical_cost_single_reassignment_handler(
+    env,
+    coordinator,
+    event,
+    eligibility,
+) -> dict:
+    return _single_reassignment_handler_for_action(
+        env,
+        coordinator,
+        event,
+        eligibility,
+        PHYSICAL_COST_SINGLE_OPERATION_REASSIGNMENT,
+    )
 
 
 def _partial_rescheduling_eligibility(
@@ -1919,8 +2103,14 @@ def build_machine_response_registry() -> EventResponseRegistry:
             _single_reassignment_handler,
         ),
         (
-            AFFECTED_JOB_PARTIAL_RESCHEDULING,
+            PHYSICAL_COST_SINGLE_OPERATION_REASSIGNMENT,
             3,
+            _physical_cost_single_reassignment_eligibility,
+            _physical_cost_single_reassignment_handler,
+        ),
+        (
+            AFFECTED_JOB_PARTIAL_RESCHEDULING,
+            4,
             _partial_rescheduling_eligibility,
             _partial_rescheduling_handler,
         ),

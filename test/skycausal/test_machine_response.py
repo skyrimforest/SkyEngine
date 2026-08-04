@@ -17,6 +17,7 @@ from experiment.skycausal.machine_response import (
     HOLD_UNPICKED_AT_SOURCE,
     MACHINE_BREAKDOWN,
     MACHINE_RESPONSE_ACTIONS,
+    PHYSICAL_COST_SINGLE_OPERATION_REASSIGNMENT,
     SINGLE_OPERATION_REASSIGNMENT,
     WAIT_FOR_REPAIR,
     _penv,
@@ -133,13 +134,14 @@ class MachineResponseTest(unittest.TestCase):
             },
         }
 
-    def test_machine_registry_has_four_non_nested_actions(self):
+    def test_machine_registry_has_core_and_candidate_ranking_actions(self):
         self.assertEqual(
             MACHINE_RESPONSE_ACTIONS,
             (
                 WAIT_FOR_REPAIR,
                 HOLD_UNPICKED_AT_SOURCE,
                 SINGLE_OPERATION_REASSIGNMENT,
+                PHYSICAL_COST_SINGLE_OPERATION_REASSIGNMENT,
                 AFFECTED_JOB_PARTIAL_RESCHEDULING,
             ),
         )
@@ -326,6 +328,103 @@ class MachineResponseTest(unittest.TestCase):
                     "congestion_route_estimate_unavailable",
                 },
             )
+
+    @staticmethod
+    def _three_machine_ranking_fixture():
+        env = test_online_fjsp.make_env(
+            [],
+            machine_positions=[(4, 4), (4, 6), (6, 4)],
+            custom_jobs=[
+                [([0], 5), ([0, 1, 2], 3)],
+            ],
+        )
+        env.exception_injector.enabled = False
+        env.reset(seed=7)
+        penv = _penv(env)
+        session = test_online_fjsp._SequenceSession(
+            [test_online_fjsp._initial_response_on_machine_zero()]
+        )
+        solver = test_online_fjsp.ReplayableHTTPJobSolver(
+            gateway=test_online_fjsp.OnlineFJSPGateway(
+                "http://fjsp",
+                session=session,
+            )
+        )
+        solver.set_context(env.observe()["task_observation"])
+        solver.plan(env.observe()["job_observation"])
+
+        processing, pending = penv.jobs[0].ops
+        processing.status = "PROCESSING"
+        processing.assigned_machine = 0
+        processing.start_process_at = 1
+        penv.machines[0].current_op = processing
+        penv.machine_process_time[0] = 2
+        penv.machines[0].status = "DOWN"
+        penv.machines[0].repair_remaining = 10
+        penv.env_timeline = 5
+        env.env_timeline = 5
+
+        old_task = solver.transfer_requests[0]
+        old_task.source = tuple(penv.machines[0].location)
+        old_task.destination = tuple(penv.machines[0].location)
+        penv.buffered_tasks.clear()
+        penv.buffered_tasks.append(old_task)
+
+        occupancy = np.zeros_like(penv.grid.obstacles, dtype=np.int32)
+        transit = np.zeros_like(penv.grid.obstacles, dtype=np.int32)
+        occupancy[5, 4] = 100
+        occupancy[6, 4] = 100
+        penv._mapf_heatmaps = {
+            "occupancy": occupancy,
+            "transit": transit,
+        }
+        penv._mapf_hm_obstacles = penv.grid.obstacles
+        return env, solver, pending
+
+    def test_v3_candidate_ranking_can_disagree_with_v1(self):
+        env, solver, _pending = self._three_machine_ranking_fixture()
+        coordinator = self._coordinator(solver)
+
+        v1 = machine_response_controller(
+            SINGLE_OPERATION_REASSIGNMENT
+        ).evaluate(env, coordinator, self._event())
+        v3 = machine_response_controller(
+            PHYSICAL_COST_SINGLE_OPERATION_REASSIGNMENT
+        ).evaluate(env, coordinator, self._event())
+
+        self.assertTrue(v1.eligible)
+        self.assertTrue(v3.eligible)
+        self.assertEqual(v1.details["selected"]["to_machine"], 1)
+        self.assertEqual(v3.details["selected"]["to_machine"], 2)
+        self.assertTrue(
+            v3.details["selected"]["v1_v3_machine_disagreement"]
+        )
+        self.assertEqual(
+            len(v3.details["selected"]["candidate_machine_estimates"]),
+            2,
+        )
+
+    def test_v3_candidate_action_activates_selected_machine(self):
+        env, solver, pending = self._three_machine_ranking_fixture()
+
+        audit = machine_response_controller(
+            PHYSICAL_COST_SINGLE_OPERATION_REASSIGNMENT
+        ).apply(
+            env,
+            self._coordinator(solver),
+            self._event(),
+        )
+
+        self.assertEqual(audit["status"], "applied")
+        self.assertEqual(audit["actions"][0]["to_machine"], 2)
+        self.assertEqual(
+            audit["actions"][0]["online_estimates"][
+                "selection_strategy"
+            ],
+            "v3_physical_cost",
+        )
+        self.assertEqual(pending.assigned_machine, 2)
+        self.assertEqual(solver.transfer_requests[0].destination, (2, 0))
 
     def test_partial_rescheduling_uses_existing_cp_sat_path(self):
         env, solver, session, pending, _old_task = self._fixture()

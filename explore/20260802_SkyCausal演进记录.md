@@ -1362,3 +1362,28 @@ policy mean -6.33
 这说明 v3 找到了增量信号，但信号到收益的映射不能跨 FJSP 实例稳定。当前原子
 动作仍由 v1 局部完工时间选择候选机器，v3 只评估该既定候选；下一步优先验证
 候选机器排序是否限制了估计上限，不在相同 120 units 上继续搜索权重。
+
+### 单工序改派候选机器排序修复
+
+保留历史 `single_operation_reassignment` 的 v1 候选机器语义，新增互斥实验
+动作：
+
+```text
+physical_cost_single_operation_reassignment
+```
+
+新动作对同一 selected operation 的全部健康可达机器计算 v3 物理成本，并选择
+estimated reassignment advantage 最大的候选。两个动作共享 source、ready
+time、PlanRevision 和执行路径，只允许目标机器不同。
+
+实现额外保证：
+
+- v3 全部候选 unavailable 时返回 `not_applicable`，不静默退化为 v1；
+- v1/v3 selected operation 必须一致；
+- v3 tie-break 确定性；
+- eligibility audit 保存全部候选诊断、两种机器选择和分歧标志；
+- wrapper 热力图测试必须写入 `_penv(env)`，防止 shadow state。
+
+新增 eligibility-only screen，按 independent cluster 而非 severity unit 判断
+多候选与分歧覆盖率。只有至少 15 个多候选 cluster、10 个分歧 cluster，且分歧
+跨两个实例和两类 topology，才允许启动 terminal value 实验。
