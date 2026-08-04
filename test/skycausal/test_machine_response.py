@@ -4,6 +4,8 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
+
 from experiment.skycausal.event_response import (
     ActionEligibility,
     EventResponseController,
@@ -18,6 +20,7 @@ from experiment.skycausal.machine_response import (
     SINGLE_OPERATION_REASSIGNMENT,
     WAIT_FOR_REPAIR,
     _penv,
+    _route_profile,
     machine_response_controller,
 )
 from experiment.skycausal.run_machine_response_value import (
@@ -140,6 +143,36 @@ class MachineResponseTest(unittest.TestCase):
                 AFFECTED_JOB_PARTIAL_RESCHEDULING,
             ),
         )
+
+    def test_v3_route_profile_uses_historical_and_current_congestion(self):
+        occupancy = np.zeros((3, 3), dtype=np.int32)
+        transit = np.zeros((3, 3), dtype=np.int32)
+        occupancy[1, 0] = 10
+        transit[2, 0] = 5
+        penv = SimpleNamespace(
+            env_timeline=10,
+            grid=SimpleNamespace(
+                obstacles=np.zeros((3, 3), dtype=np.int8),
+                positions_xy=[(0, 0), (0, 1)],
+            ),
+            _mapf_heatmaps={
+                "occupancy": occupancy,
+                "transit": transit,
+            },
+        )
+
+        profile = _route_profile(
+            penv,
+            (0, 0),
+            (0, 2),
+            excluded_agent_id=0,
+        )
+
+        self.assertEqual(profile["distance"], 2)
+        self.assertEqual(profile["current_agents_on_route"], 1)
+        self.assertAlmostEqual(profile["mean_occupancy_rate"], 0.5)
+        self.assertAlmostEqual(profile["mean_transit_rate"], 0.25)
+        self.assertAlmostEqual(profile["estimated_duration"], 4.5)
 
     def test_wait_action_does_not_change_the_plan(self):
         env, solver, _session, pending, old_task = self._fixture()
@@ -268,6 +301,30 @@ class MachineResponseTest(unittest.TestCase):
             self.assertEqual(
                 diagnostic["reason"],
                 "transport_estimate_unavailable",
+            )
+        diagnostic_v3 = audit["actions"][0]["online_estimates"][
+            "diagnostic_estimate_v3"
+        ]
+        self.assertEqual(
+            diagnostic_v3["estimator_version"],
+            "v3_physical_cost",
+        )
+        if diagnostic_v3["available"]:
+            self.assertIn("routes", diagnostic_v3)
+            self.assertIn("machine_commitments", diagnostic_v3)
+            self.assertIn("job_tail", diagnostic_v3["wait"])
+            self.assertIn("plan_change", diagnostic_v3)
+            self.assertIn(
+                "estimated_reassignment_advantage",
+                diagnostic_v3["components"],
+            )
+        else:
+            self.assertIn(
+                diagnostic_v3["reason"],
+                {
+                    "pickup_estimate_unavailable",
+                    "congestion_route_estimate_unavailable",
+                },
             )
 
     def test_partial_rescheduling_uses_existing_cp_sat_path(self):

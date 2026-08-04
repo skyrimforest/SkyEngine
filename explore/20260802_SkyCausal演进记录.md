@@ -1297,3 +1297,29 @@ mean improvement: +7.03
 实例规模代理，不能作为论文机制。按预注册停止条件终止该路线，不在验证集调
 阈值。下一版估计器回到等待阻塞传播、完整未来机器承诺、AGV 拥堵、多后继传播
 和计划变更成本；`mfjs02/k2` 只能作为开发数据，后续确认需使用第三组实例。
+
+### v3 物理成本估计器实现
+
+新增 `diagnostic_estimate_v3`，保持单工序改派 treatment 和候选排序不变，仅在
+branch point 只读计算：
+
+- empty/loaded 路径的 occupancy、transit 和当前 AGV 冲突暴露；
+- 故障机器与候选机器的完整未来 commitments；
+- 目标工序之后全部 job successors 的延迟传播；
+- 从故障机器移除目标工序带来的外部性收益；
+- 向候选机器插入目标工序造成的外部性成本；
+- transport rebuild 和 route-duration delta；
+- remaining operation/job/processing-time 上下文。
+
+当前 PlanRevision 激活不消耗仿真时间，因此没有人为添加固定“重调度惩罚”；
+物理变更成本只通过路线和被延迟工序进入估计。
+
+新增独立 analyzer，比较 v1/v2/v3 原始估计，并使用固定 ridge penalty `10.0`
+对五个物理分量做透明线性校准。验证切折由 leave-one-seed-out 改为：
+
+```text
+leave-one-FJSP-instance-out
+```
+
+实例名只用于切折，不作为模型输入。系统规模上下文只记录、不进入首轮模型，
+避免重演 scope 代理 benchmark size 的错误。

@@ -524,6 +524,145 @@ def _route_distance(
     ).get(goal)
 
 
+def _route_path(
+    penv,
+    start: tuple[int, int] | None,
+    goal: tuple[int, int] | None,
+) -> list[tuple[int, int]] | None:
+    if start is None or goal is None:
+        return None
+    start = tuple(int(value) for value in start)
+    goal = tuple(int(value) for value in goal)
+    obstacles = penv.grid.obstacles
+    height, width = obstacles.shape
+    if not (
+        0 <= start[0] < height
+        and 0 <= start[1] < width
+        and 0 <= goal[0] < height
+        and 0 <= goal[1] < width
+    ):
+        return None
+    extra_free = {start, goal}
+    parents = {start: None}
+    queue = deque([start])
+    while queue:
+        current = queue.popleft()
+        if current == goal:
+            path = []
+            while current is not None:
+                path.append(current)
+                current = parents[current]
+            return list(reversed(path))
+        row, col = current
+        for d_row, d_col in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            nxt = row + d_row, col + d_col
+            if (
+                0 <= nxt[0] < height
+                and 0 <= nxt[1] < width
+                and (
+                    not obstacles[nxt[0], nxt[1]]
+                    or nxt in extra_free
+                )
+                and nxt not in parents
+            ):
+                parents[nxt] = current
+                queue.append(nxt)
+    return None
+
+
+def _heatmap_value(matrix, cell: tuple[int, int]) -> float:
+    if matrix is None:
+        return 0.0
+    # MAPF metrics store positions_xy=(x, y) at heatmap[y, x].
+    row, col = int(cell[1]), int(cell[0])
+    height, width = matrix.shape
+    if not (0 <= row < height and 0 <= col < width):
+        return 0.0
+    return float(matrix[row, col])
+
+
+def _route_profile(
+    penv,
+    start: tuple[int, int] | None,
+    goal: tuple[int, int] | None,
+    excluded_agent_id: int | None = None,
+) -> dict | None:
+    path = _route_path(penv, start, goal)
+    if path is None:
+        return None
+    distance = max(0, len(path) - 1)
+    heatmaps = getattr(penv, "_mapf_heatmaps", None)
+    occupancy = (
+        heatmaps.get("occupancy")
+        if isinstance(heatmaps, dict)
+        else None
+    )
+    transit = (
+        heatmaps.get("transit")
+        if isinstance(heatmaps, dict)
+        else None
+    )
+    elapsed = max(1.0, float(penv.env_timeline))
+    sampled_cells = path[1:] if len(path) > 1 else path
+    occupancy_rates = [
+        _heatmap_value(occupancy, cell) / elapsed
+        for cell in sampled_cells
+    ]
+    transit_rates = [
+        _heatmap_value(transit, cell) / elapsed
+        for cell in sampled_cells
+    ]
+    mean_occupancy_rate = (
+        sum(occupancy_rates) / len(occupancy_rates)
+        if occupancy_rates
+        else 0.0
+    )
+    mean_transit_rate = (
+        sum(transit_rates) / len(transit_rates)
+        if transit_rates
+        else 0.0
+    )
+    path_cells = set(path)
+    on_route = 0
+    near_route = 0
+    for agent_id, position in enumerate(penv.grid.positions_xy):
+        if (
+            excluded_agent_id is not None
+            and int(agent_id) == int(excluded_agent_id)
+        ):
+            continue
+        position = tuple(int(value) for value in position)
+        if position in path_cells:
+            on_route += 1
+        elif any(
+            abs(position[0] - cell[0])
+            + abs(position[1] - cell[1])
+            == 1
+            for cell in path
+        ):
+            near_route += 1
+    historical_delay = float(distance) * (
+        mean_occupancy_rate + mean_transit_rate
+    )
+    current_conflict_delay = float(on_route if distance > 0 else 0)
+    return {
+        "distance": int(distance),
+        "path_cell_count": len(path),
+        "mean_occupancy_rate": float(mean_occupancy_rate),
+        "mean_transit_rate": float(mean_transit_rate),
+        "max_occupancy_rate": float(
+            max(occupancy_rates, default=0.0)
+        ),
+        "current_agents_on_route": int(on_route),
+        "current_agents_near_route": int(near_route),
+        "historical_congestion_delay": float(historical_delay),
+        "current_conflict_delay": current_conflict_delay,
+        "estimated_duration": float(
+            distance + historical_delay + current_conflict_delay
+        ),
+    }
+
+
 def _destination_coordinate(penv, task) -> tuple[int, int] | None:
     destination = getattr(task, "destination", None)
     if destination is None:
@@ -662,6 +801,259 @@ def _planned_workload_before(
     }
 
 
+def _machine_future_commitments(
+    penv,
+    machine_id: int,
+    selected_operation: str,
+    selected_planned_start: float,
+    assignments: dict,
+    planned_starts: dict,
+    planned_finishes: dict,
+    operations: dict,
+) -> dict:
+    machine = penv.machines[int(machine_id)]
+    physically_committed = set()
+    if machine.current_op is not None:
+        physically_committed.add(_task_key(machine.current_op))
+    physically_committed.update(
+        _task_key(operation)
+        for operation in getattr(machine, "input_queue", [])
+    )
+    physically_committed.update(
+        _task_key(operation)
+        for operation in getattr(machine, "suspended_ops", [])
+    )
+    before = []
+    after = []
+    missing_schedule = []
+    for key, assigned_machine in assignments.items():
+        if key == selected_operation:
+            continue
+        if int(assigned_machine) != int(machine_id):
+            continue
+        if key in physically_committed:
+            continue
+        operation = operations.get(key)
+        if operation is None or str(operation.status) != "PENDING":
+            continue
+        if key not in planned_starts:
+            missing_schedule.append(key)
+            continue
+        planned_start = float(planned_starts[key])
+        duration = _processing_time(operation, machine_id)
+        entry = {
+            "operation": key,
+            "planned_start": planned_start,
+            "planned_finish": float(
+                planned_finishes.get(key, planned_start + duration)
+            ),
+            "processing_time": float(duration),
+        }
+        if planned_start <= float(selected_planned_start):
+            before.append(entry)
+        else:
+            after.append(entry)
+    sort_key = lambda item: (
+        item["planned_start"],
+        item["operation"],
+    )
+    before.sort(key=sort_key)
+    after.sort(key=sort_key)
+    return {
+        "before_target": {
+            "operation_count": len(before),
+            "processing_time": float(
+                sum(item["processing_time"] for item in before)
+            ),
+            "operations": before,
+        },
+        "after_target": {
+            "operation_count": len(after),
+            "processing_time": float(
+                sum(item["processing_time"] for item in after)
+            ),
+            "operations": after,
+        },
+        "total_operation_count": len(before) + len(after),
+        "total_processing_time": float(
+            sum(item["processing_time"] for item in before + after)
+        ),
+        "missing_schedule_operations": sorted(missing_schedule),
+    }
+
+
+def _machine_commitment_projection(
+    commitments: list[dict],
+    available_at: float,
+) -> dict:
+    cursor = float(available_at)
+    rows = []
+    for commitment in commitments:
+        projected_start = max(
+            float(commitment["planned_start"]),
+            cursor,
+        )
+        projected_finish = (
+            projected_start + float(commitment["processing_time"])
+        )
+        completion_delay = max(
+            0.0,
+            projected_finish - float(commitment["planned_finish"]),
+        )
+        rows.append(
+            {
+                "operation": commitment["operation"],
+                "planned_start": float(commitment["planned_start"]),
+                "planned_finish": float(commitment["planned_finish"]),
+                "projected_start": float(projected_start),
+                "projected_finish": float(projected_finish),
+                "completion_delay": float(completion_delay),
+            }
+        )
+        cursor = projected_finish
+    return {
+        "operation_count": len(rows),
+        "projected_operations": rows,
+        "projected_finish": float(cursor),
+        "total_completion_delay": float(
+            sum(row["completion_delay"] for row in rows)
+        ),
+        "max_completion_delay": float(
+            max(
+                (row["completion_delay"] for row in rows),
+                default=0.0,
+            )
+        ),
+    }
+
+
+def _project_job_tail(
+    penv,
+    selected_operation: str,
+    selected_machine_id: int,
+    selected_completion: float,
+    assignments: dict,
+    planned_starts: dict,
+    planned_finishes: dict,
+    operations: dict,
+) -> dict:
+    job_id, selected_op_id = (
+        int(value) for value in selected_operation.split(":", 1)
+    )
+    previous_machine_id = int(selected_machine_id)
+    previous_completion = float(selected_completion)
+    rows = []
+    successor_keys = sorted(
+        (
+            key
+            for key in operations
+            if int(key.split(":", 1)[0]) == job_id
+            and int(key.split(":", 1)[1]) > selected_op_id
+        ),
+        key=lambda key: int(key.split(":", 1)[1]),
+    )
+    for key in successor_keys:
+        operation = operations[key]
+        if str(operation.status) == "FINISHED":
+            continue
+        if key not in assignments or key not in planned_starts:
+            return {
+                "available": False,
+                "reason": "successor_schedule_unavailable",
+                "operation": key,
+            }
+        machine_id = int(assignments[key])
+        route = _route_profile(
+            penv,
+            tuple(penv.machines[previous_machine_id].location),
+            tuple(penv.machines[machine_id].location),
+        )
+        if route is None:
+            return {
+                "available": False,
+                "reason": "successor_route_unavailable",
+                "operation": key,
+            }
+        planned_start = float(planned_starts[key])
+        duration = _processing_time(operation, machine_id)
+        planned_finish = float(
+            planned_finishes.get(key, planned_start + duration)
+        )
+        estimated_arrival = (
+            previous_completion + float(route["estimated_duration"])
+        )
+        estimated_start = max(
+            planned_start,
+            estimated_arrival,
+            _machine_available_at(penv, penv.machines[machine_id]),
+        )
+        estimated_completion = estimated_start + duration
+        rows.append(
+            {
+                "operation": key,
+                "machine_id": machine_id,
+                "route": route,
+                "planned_start": planned_start,
+                "planned_finish": planned_finish,
+                "estimated_arrival": float(estimated_arrival),
+                "estimated_start": float(estimated_start),
+                "estimated_completion": float(estimated_completion),
+                "completion_delay": float(
+                    max(0.0, estimated_completion - planned_finish)
+                ),
+            }
+        )
+        previous_machine_id = machine_id
+        previous_completion = estimated_completion
+    return {
+        "available": True,
+        "successor_count": len(rows),
+        "successors": rows,
+        "estimated_job_completion": float(previous_completion),
+        "total_successor_completion_delay": float(
+            sum(row["completion_delay"] for row in rows)
+        ),
+        "max_successor_completion_delay": float(
+            max(
+                (row["completion_delay"] for row in rows),
+                default=0.0,
+            )
+        ),
+    }
+
+
+def _remaining_system_scale(
+    assignments: dict,
+    operations: dict,
+) -> dict:
+    remaining = []
+    total_processing_time = 0.0
+    for key, operation in operations.items():
+        if str(operation.status) == "FINISHED":
+            continue
+        machine_id = assignments.get(key)
+        if machine_id is None:
+            alternatives = _machine_alternatives(operation)
+            duration = min(
+                (candidate[1] for candidate in alternatives),
+                default=float(operation.proc_time),
+            )
+        else:
+            duration = _processing_time(operation, int(machine_id))
+        remaining.append(key)
+        total_processing_time += float(duration)
+    return {
+        "remaining_operation_count": len(remaining),
+        "remaining_processing_time": float(total_processing_time),
+        "remaining_job_count": len(
+            {
+                int(key.split(":", 1)[0])
+                for key in remaining
+            }
+        ),
+    }
+
+
 def _diagnostic_estimate_v2(
     penv,
     task,
@@ -796,6 +1188,307 @@ def _diagnostic_estimate_v2(
     }
 
 
+def _diagnostic_estimate_v3(
+    penv,
+    task,
+    operation,
+    selected_operation: str,
+    failed_machine,
+    alternative_machine,
+    alternative_processing_time: float,
+    planned_start: float,
+    assignments: dict,
+    planned_starts: dict,
+    planned_finishes: dict,
+    operations: dict,
+) -> dict:
+    source = _source_coordinate(penv, task)
+    pickup = _earliest_pickup_estimate(
+        penv,
+        source,
+        float(task.ready_time),
+        selected_operation,
+    )
+    if pickup is None:
+        return {
+            "estimator_version": "v3_physical_cost",
+            "available": False,
+            "reason": "pickup_estimate_unavailable",
+        }
+    agent_id = int(pickup["agent_id"])
+    empty_route = _route_profile(
+        penv,
+        tuple(pickup["available_position"]),
+        source,
+        excluded_agent_id=agent_id,
+    )
+    wait_route = _route_profile(
+        penv,
+        source,
+        tuple(failed_machine.location),
+        excluded_agent_id=agent_id,
+    )
+    reassignment_route = _route_profile(
+        penv,
+        source,
+        tuple(alternative_machine.location),
+        excluded_agent_id=agent_id,
+    )
+    if (
+        empty_route is None
+        or wait_route is None
+        or reassignment_route is None
+    ):
+        return {
+            "estimator_version": "v3_physical_cost",
+            "available": False,
+            "reason": "congestion_route_estimate_unavailable",
+        }
+
+    pickup_at = max(
+        float(task.ready_time),
+        float(pickup["available_at"])
+        + float(empty_route["estimated_duration"]),
+    )
+    wait_arrival = pickup_at + float(wait_route["estimated_duration"])
+    reassignment_arrival = (
+        pickup_at + float(reassignment_route["estimated_duration"])
+    )
+
+    failed_commitments = _machine_future_commitments(
+        penv,
+        int(failed_machine.id),
+        selected_operation,
+        planned_start,
+        assignments,
+        planned_starts,
+        planned_finishes,
+        operations,
+    )
+    alternative_commitments = _machine_future_commitments(
+        penv,
+        int(alternative_machine.id),
+        selected_operation,
+        planned_start,
+        assignments,
+        planned_starts,
+        planned_finishes,
+        operations,
+    )
+    if (
+        failed_commitments["missing_schedule_operations"]
+        or alternative_commitments["missing_schedule_operations"]
+    ):
+        return {
+            "estimator_version": "v3_physical_cost",
+            "available": False,
+            "reason": "future_commitment_schedule_unavailable",
+            "failed_machine_missing": failed_commitments[
+                "missing_schedule_operations"
+            ],
+            "alternative_machine_missing": alternative_commitments[
+                "missing_schedule_operations"
+            ],
+        }
+
+    failed_base_available = (
+        _machine_available_at(penv, failed_machine)
+        + float(
+            failed_commitments["before_target"]["processing_time"]
+        )
+    )
+    alternative_base_available = (
+        _machine_available_at(penv, alternative_machine)
+        + float(
+            alternative_commitments["before_target"]["processing_time"]
+        )
+    )
+    wait_start = max(
+        wait_arrival,
+        failed_base_available,
+        float(planned_start),
+    )
+    reassignment_start = max(
+        reassignment_arrival,
+        alternative_base_available,
+    )
+    wait_completion = wait_start + _processing_time(
+        operation,
+        failed_machine.id,
+    )
+    reassignment_completion = (
+        reassignment_start + float(alternative_processing_time)
+    )
+
+    wait_job = _project_job_tail(
+        penv,
+        selected_operation,
+        int(failed_machine.id),
+        wait_completion,
+        assignments,
+        planned_starts,
+        planned_finishes,
+        operations,
+    )
+    reassignment_job = _project_job_tail(
+        penv,
+        selected_operation,
+        int(alternative_machine.id),
+        reassignment_completion,
+        assignments,
+        planned_starts,
+        planned_finishes,
+        operations,
+    )
+    if not wait_job["available"] or not reassignment_job["available"]:
+        return {
+            "estimator_version": "v3_physical_cost",
+            "available": False,
+            "reason": "job_tail_projection_unavailable",
+            "wait": wait_job,
+            "reassignment": reassignment_job,
+        }
+
+    failed_after = failed_commitments["after_target"]["operations"]
+    alternative_after = alternative_commitments["after_target"][
+        "operations"
+    ]
+    failed_wait_projection = _machine_commitment_projection(
+        failed_after,
+        wait_completion,
+    )
+    failed_reassignment_projection = _machine_commitment_projection(
+        failed_after,
+        failed_base_available,
+    )
+    alternative_wait_projection = _machine_commitment_projection(
+        alternative_after,
+        alternative_base_available,
+    )
+    alternative_reassignment_projection = (
+        _machine_commitment_projection(
+            alternative_after,
+            reassignment_completion,
+        )
+    )
+
+    wait_job_completion = float(
+        wait_job["estimated_job_completion"]
+    )
+    reassignment_job_completion = float(
+        reassignment_job["estimated_job_completion"]
+    )
+    failed_externality_advantage = (
+        float(failed_wait_projection["max_completion_delay"])
+        - float(
+            failed_reassignment_projection["max_completion_delay"]
+        )
+    )
+    alternative_externality_cost = (
+        float(
+            alternative_reassignment_projection[
+                "max_completion_delay"
+            ]
+        )
+        - float(
+            alternative_wait_projection["max_completion_delay"]
+        )
+    )
+    job_completion_advantage = (
+        wait_job_completion - reassignment_job_completion
+    )
+    estimated_advantage = (
+        job_completion_advantage
+        + failed_externality_advantage
+        - alternative_externality_cost
+    )
+    wait_transport_duration = (
+        float(empty_route["estimated_duration"])
+        + float(wait_route["estimated_duration"])
+    )
+    reassignment_transport_duration = (
+        float(empty_route["estimated_duration"])
+        + float(reassignment_route["estimated_duration"])
+    )
+    return {
+        "estimator_version": "v3_physical_cost",
+        "available": True,
+        "selected_agent": {
+            **pickup,
+            "estimated_pickup_at_with_congestion": float(pickup_at),
+        },
+        "routes": {
+            "empty_to_source": empty_route,
+            "wait_loaded": wait_route,
+            "reassignment_loaded": reassignment_route,
+            "wait_transport_duration": wait_transport_duration,
+            "reassignment_transport_duration": (
+                reassignment_transport_duration
+            ),
+            "transport_duration_delta": float(
+                reassignment_transport_duration
+                - wait_transport_duration
+            ),
+        },
+        "wait": {
+            "estimated_arrival": float(wait_arrival),
+            "machine_available_at": float(failed_base_available),
+            "estimated_start": float(wait_start),
+            "estimated_completion": float(wait_completion),
+            "job_tail": wait_job,
+            "future_commitment_projection": (
+                failed_wait_projection
+            ),
+        },
+        "reassignment": {
+            "estimated_arrival": float(reassignment_arrival),
+            "machine_available_at": float(
+                alternative_base_available
+            ),
+            "estimated_start": float(reassignment_start),
+            "estimated_completion": float(reassignment_completion),
+            "job_tail": reassignment_job,
+            "future_commitment_projection": (
+                alternative_reassignment_projection
+            ),
+        },
+        "machine_commitments": {
+            "failed_machine": failed_commitments,
+            "alternative_machine": alternative_commitments,
+            "failed_machine_without_selected_operation": (
+                failed_reassignment_projection
+            ),
+            "alternative_machine_without_selected_operation": (
+                alternative_wait_projection
+            ),
+        },
+        "plan_change": {
+            "machine_assignment_change_count": 1,
+            "transport_rebuild_count": 1,
+            "estimated_temporal_penalty": 0.0,
+            "temporal_effect_already_in_routes": True,
+        },
+        "system_scale": _remaining_system_scale(assignments, operations),
+        "components": {
+            "job_completion_advantage": float(
+                job_completion_advantage
+            ),
+            "failed_machine_externality_advantage": float(
+                failed_externality_advantage
+            ),
+            "alternative_machine_externality_cost": float(
+                alternative_externality_cost
+            ),
+            "estimated_reassignment_advantage": float(
+                estimated_advantage
+            ),
+        },
+        "estimated_reassignment_advantage": float(
+            estimated_advantage
+        ),
+    }
+
+
 def _single_reassignment_candidates(
     env,
     coordinator,
@@ -814,6 +1507,7 @@ def _single_reassignment_candidates(
     schedule = job_solver.get_schedule_audit()
     assignments = schedule.get("machine_assignments", {})
     planned_starts = schedule.get("planned_start_times", {})
+    planned_finishes = schedule.get("planned_finish_times", {})
     operations = _operation_lookup(penv)
     references = _logical_task_references(penv, job_solver)
     by_operation: dict[str, list[dict]] = {}
@@ -904,6 +1598,20 @@ def _single_reassignment_candidates(
             planned_starts,
             operations,
         )
+        diagnostic_v3 = _diagnostic_estimate_v3(
+            penv,
+            task,
+            operation,
+            key,
+            machine,
+            penv.machines[int(selected["machine_id"])],
+            float(selected["processing_time"]),
+            float(planned_starts.get(key, float("inf"))),
+            assignments,
+            planned_starts,
+            planned_finishes,
+            operations,
+        )
         candidates.append(
             {
                 "operation": key,
@@ -927,6 +1635,7 @@ def _single_reassignment_candidates(
                 ),
                 "alternative_estimates": alternatives,
                 "diagnostic_estimate_v2": diagnostic_v2,
+                "diagnostic_estimate_v3": diagnostic_v3,
                 "planned_start": float(
                     planned_starts.get(key, float("inf"))
                 ),
@@ -1074,6 +1783,7 @@ def _single_reassignment_handler(
                     "estimated_reassignment_advantage",
                     "alternative_estimates",
                     "diagnostic_estimate_v2",
+                    "diagnostic_estimate_v3",
                 )
             },
         },
@@ -1105,6 +1815,9 @@ def _single_reassignment_handler(
                     ],
                     "diagnostic_estimate_v2": deepcopy(
                         selected["diagnostic_estimate_v2"]
+                    ),
+                    "diagnostic_estimate_v3": deepcopy(
+                        selected["diagnostic_estimate_v3"]
                     ),
                 },
                 "activation": deepcopy(activation),
