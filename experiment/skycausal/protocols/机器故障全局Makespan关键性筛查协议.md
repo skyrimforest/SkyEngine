@@ -1,6 +1,6 @@
 # 机器故障全局 Makespan 关键性筛查协议
 
-状态：实现完成，等待 eligibility-only 筛查
+状态：projection v1 Infrastructure Gate 未通过，v2 修复后等待复筛
 
 日期：2026-08-04
 
@@ -144,3 +144,40 @@ v3/global selection disagreement clusters >= 10
 - 不在相同 outcomes 上拟合权重；
 - 不扩大动作范围；
 - Causal、BNN、Offline RL 和 CBQ-IQL 继续阻塞。
+
+## 九、projection v1 筛查与修复
+
+v1 clean commit：
+
+```text
+0f5cf5d06a90e691a79e76ea9d0529fbe1698c07
+dirty=false
+```
+
+结果：
+
+```text
+coverage: 92/120 = 76.7%
+Pearson: 0.288
+sign accuracy: 63.0%
+selection disagreement clusters: 10
+```
+
+28 个 unavailable units 全部来自 `mk01`。根因是 v1 用：
+
+```text
+(planned_start, operation key)
+```
+
+重建机器顺序；`mk01` 存在大量相同 planned start，该任意 tie-break 与 job
+precedence 合并后制造了原计划中不存在的环。
+
+这属于 Infrastructure Gate 失败，不能解释为 estimator value 失败。projection
+v2 改为使用 solver artifact 的权威：
+
+```text
+operation_order
+```
+
+只有被改派到新机器、未出现在该机器原顺序中的 selected operation，才按预计
+开始时间插入。v1 原始结果保留，不覆盖；v2 使用独立结果目录复筛，Gate 不变。

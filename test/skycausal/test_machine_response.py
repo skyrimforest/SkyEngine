@@ -508,6 +508,7 @@ class MachineResponseTest(unittest.TestCase):
             schedule["machine_assignments"],
             schedule["planned_start_times"],
             planned_finishes,
+            schedule["operation_order"],
             _operation_lookup(penv),
         )
         late = _project_global_schedule(
@@ -520,6 +521,7 @@ class MachineResponseTest(unittest.TestCase):
             schedule["machine_assignments"],
             schedule["planned_start_times"],
             planned_finishes,
+            schedule["operation_order"],
             _operation_lookup(penv),
         )
 

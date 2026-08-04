@@ -1508,6 +1508,7 @@ def _project_global_schedule(
     assignments: dict,
     planned_starts: dict,
     planned_finishes: dict,
+    operation_order: dict,
     operations: dict,
 ) -> dict:
     branch_assignments = {
@@ -1572,12 +1573,29 @@ def _project_global_schedule(
     for key in nodes:
         by_machine.setdefault(branch_assignments[key], []).append(key)
     for machine_id, keys in by_machine.items():
-        keys.sort(
+        authoritative = [
+            key
+            for key in operation_order.get(str(machine_id), [])
+            if key in nodes and branch_assignments[key] == machine_id
+        ]
+        missing = sorted(
+            (key for key in keys if key not in authoritative),
             key=lambda key: (
                 order_hints[key],
                 key,
-            )
+            ),
         )
+        for key in missing:
+            insertion = next(
+                (
+                    index
+                    for index, existing in enumerate(authoritative)
+                    if order_hints[key] < order_hints[existing]
+                ),
+                len(authoritative),
+            )
+            authoritative.insert(insertion, key)
+        keys = authoritative
         for source, destination in zip(keys, keys[1:]):
             add_edge(source, destination, 0.0)
 
@@ -1762,6 +1780,7 @@ def _diagnostic_global_makespan(
     assignments: dict,
     planned_starts: dict,
     planned_finishes: dict,
+    operation_order: dict,
     operations: dict,
     diagnostic_v3: dict,
 ) -> dict:
@@ -1781,6 +1800,7 @@ def _diagnostic_global_makespan(
         assignments,
         planned_starts,
         planned_finishes,
+        operation_order,
         operations,
     )
     reassignment = _project_global_schedule(
@@ -1793,6 +1813,7 @@ def _diagnostic_global_makespan(
         assignments,
         planned_starts,
         planned_finishes,
+        operation_order,
         operations,
     )
     if not wait.get("available") or not reassignment.get("available"):
@@ -1841,6 +1862,7 @@ def _single_reassignment_candidates(
     assignments = schedule.get("machine_assignments", {})
     planned_starts = schedule.get("planned_start_times", {})
     planned_finishes = schedule.get("planned_finish_times", {})
+    operation_order = schedule.get("operation_order", {})
     operations = _operation_lookup(penv)
     references = _logical_task_references(penv, job_solver)
     by_operation: dict[str, list[dict]] = {}
@@ -1959,6 +1981,7 @@ def _single_reassignment_candidates(
                 assignments,
                 planned_starts,
                 planned_finishes,
+                operation_order,
                 operations,
                 diagnostic_v3,
             )

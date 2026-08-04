@@ -1551,3 +1551,22 @@ operation 不可投影时结构化 unavailable，不静默回退。
 提前不会产生伪全局收益。97 项 Docker 回归通过。下一步 eligibility-only 筛查
 同时验证已有 terminal outcomes 上的 Pearson/sign calibration 和新旧选择分歧
 覆盖率，两项 Gate 同时通过才允许新 terminal 实验。
+
+#### 全局投影 v1 Infrastructure Gate
+
+clean commit `0f5cf5d` 首轮筛查：
+
+```text
+coverage 92/120 = 76.7%
+Pearson 0.288
+sign accuracy 63.0%
+selection disagreement clusters 10
+```
+
+28 个 unavailable units 全部来自 `mk01`。诊断发现 v1 按 planned start 与
+operation key 重新排序机器队列；`mk01` 的 planned-start ties 使该任意顺序与
+job precedence 形成 38 个 wait/reassignment 计划图环。
+
+这属于基础设施失败，不能进入 estimator value 解释。projection v2 改为直接
+消费 solver artifact 的权威 `operation_order`；只有改派到新机器后缺失的
+selected operation 才按预计开始时间插入。v1 证据保留，v2 复筛沿用原 Gate。
