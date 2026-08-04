@@ -1453,3 +1453,28 @@ physical_cost_operation_machine_reassignment
 pair tie-break 固定为 advantage、planned start、operation key、machine id。
 91 项 Docker SkyCausal 回归通过。Coverage Gate 仍要求至少 15 个多工序 cluster、
 10 个 operation-disagreement cluster，且跨两个实例与两类 topology。
+
+#### 工序-机器组合 Coverage Gate
+
+clean commit `80d1a97` 的 eligibility-only 结果：
+
+```text
+multi-operation clusters: 17/40
+operation-disagreement clusters: 15/40
+disagreement instances: 2
+disagreement topologies: 2
+mean predicted pair gain: 33.21
+```
+
+分歧主要来自：
+
+```text
+mk01: 8/10 clusters
+k2:   7/10 clusters
+```
+
+maze/random 分别为 7/8 个分歧 clusters。全部预注册 Coverage Gate 通过，允许
+进入 terminal paired value 实验。terminal 分析器已冻结：主比较只使用
+operation-disagreement cohort，并要求 completion/invariants 100%、cluster
+bootstrap CI 下界大于 0、两个实例的平均改善均为正；agreement cohort 必须物理
+hash 一致。
