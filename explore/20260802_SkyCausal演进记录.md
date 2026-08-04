@@ -1570,3 +1570,29 @@ job precedence 形成 38 个 wait/reassignment 计划图环。
 这属于基础设施失败，不能进入 estimator value 解释。projection v2 改为直接
 消费 solver artifact 的权威 `operation_order`；只有改派到新机器后缺失的
 selected operation 才按预计开始时间插入。v1 证据保留，v2 复筛沿用原 Gate。
+
+#### 全局投影 v2 筛查
+
+clean commit `ad1d47b`：
+
+```text
+coverage 99/120 = 82.5%
+Pearson 0.288
+sign accuracy 60.6%
+selection disagreement clusters 11
+```
+
+权威 machine order 将 `mk01` 可校准 units 从 2 提升到 9，但没有改善总体相关性，
+且方向准确率下降。分实例：
+
+```text
+k2:     Pearson +0.387, sign 56.7%
+mfjs01: Pearson -0.682, sign 90.0%
+mfjs02: Pearson +0.118, sign 33.3%
+mk01:   Pearson +0.395, sign 66.7%
+```
+
+selection disagreement 覆盖 11 clusters、3 instances、2 topologies，但
+Estimator Gate 未通过。因此不运行 global action terminal rollout，不继续在
+相同 120 outcomes 上修改图传播或拟合权重。当前已验证固定计划图不足以近似
+AGV 到达驱动的动态在线执行。

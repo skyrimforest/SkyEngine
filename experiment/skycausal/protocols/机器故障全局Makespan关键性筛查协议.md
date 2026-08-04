@@ -1,6 +1,6 @@
 # 机器故障全局 Makespan 关键性筛查协议
 
-状态：projection v1 Infrastructure Gate 未通过，v2 修复后等待复筛
+状态：projection v1/v2 均未通过 Gate，terminal 实验停止
 
 日期：2026-08-04
 
@@ -181,3 +181,48 @@ operation_order
 
 只有被改派到新机器、未出现在该机器原顺序中的 selected operation，才按预计
 开始时间插入。v1 原始结果保留，不覆盖；v2 使用独立结果目录复筛，Gate 不变。
+
+## 十、projection v2 结果
+
+v2 clean commit：
+
+```text
+ad1d47b
+dirty=false
+```
+
+结果：
+
+```text
+coverage: 99/120 = 82.5%
+Pearson: 0.288
+sign accuracy: 60.6%
+selection disagreement clusters: 11
+```
+
+分实例校准：
+
+```text
+k2:     Pearson +0.387, sign 56.7%
+mfjs01: Pearson -0.682, sign 90.0%
+mfjs02: Pearson +0.118, sign 33.3%
+mk01:   Pearson +0.395, sign 66.7% (9 units)
+```
+
+v2 将 `mk01` 可校准数量从 2 提高到 9，但：
+
+- coverage 仍低于 95%；
+- overall Pearson 仍低于 0.30；
+- overall sign accuracy 仍低于 65%；
+- `mfjs02` sign accuracy 低于 50%。
+
+selection disagreement Gate 单独通过：
+
+```text
+11 clusters
+3 instances
+2 topologies
+```
+
+Estimator Gate 未通过，因此不运行新动作 terminal experiment。按照停止条件，
+不再在相同 120 outcomes 上修改计划投影或拟合权重。

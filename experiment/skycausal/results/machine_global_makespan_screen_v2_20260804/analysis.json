@@ -1,0 +1,4185 @@
+{
+  "calibration": {
+    "by_instance": {
+      "k2.json": {
+        "count": 30,
+        "mean_absolute_error": 30.3,
+        "mean_estimated_advantage": 2.966666666666667,
+        "mean_realized_improvement": 15.6,
+        "pearson_correlation": 0.3867948450152907,
+        "sign_accuracy": 0.5666666666666667
+      },
+      "mfjs01.json": {
+        "count": 30,
+        "mean_absolute_error": 93.16666666666667,
+        "mean_estimated_advantage": -113.43333333333334,
+        "mean_realized_improvement": -42.93333333333333,
+        "pearson_correlation": -0.681717370835251,
+        "sign_accuracy": 0.9
+      },
+      "mfjs02.json": {
+        "count": 30,
+        "mean_absolute_error": 77.9,
+        "mean_estimated_advantage": -67.73333333333333,
+        "mean_realized_improvement": 3.7,
+        "pearson_correlation": 0.11753995183842493,
+        "sign_accuracy": 0.3333333333333333
+      },
+      "mk01.json": {
+        "count": 9,
+        "mean_absolute_error": 23.77777777777778,
+        "mean_estimated_advantage": -6.555555555555555,
+        "mean_realized_improvement": -3.4444444444444446,
+        "pearson_correlation": 0.39454059853154205,
+        "sign_accuracy": 0.6666666666666666
+      }
+    },
+    "overall": {
+      "count": 99,
+      "mean_absolute_error": 63.18181818181818,
+      "mean_estimated_advantage": -54.5959595959596,
+      "mean_realized_improvement": -7.474747474747475,
+      "pearson_correlation": 0.28762848199635704,
+      "sign_accuracy": 0.6060606060606061
+    },
+    "records": [
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          0
+        ],
+        "estimated_advantage": -127.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -73.0,
+        "seed": 0,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          0
+        ],
+        "estimated_advantage": -152.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -56.0,
+        "seed": 0,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          0
+        ],
+        "estimated_advantage": -142.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": 20.0,
+        "seed": 0,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          1
+        ],
+        "estimated_advantage": -34.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -168.0,
+        "seed": 1,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          1
+        ],
+        "estimated_advantage": -59.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -108.0,
+        "seed": 1,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          1
+        ],
+        "estimated_advantage": -49.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -100.0,
+        "seed": 1,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          2
+        ],
+        "estimated_advantage": -149.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -26.0,
+        "seed": 2,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          2
+        ],
+        "estimated_advantage": -149.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": 24.0,
+        "seed": 2,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          2
+        ],
+        "estimated_advantage": -149.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -32.0,
+        "seed": 2,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          3
+        ],
+        "estimated_advantage": -146.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -36.0,
+        "seed": 3,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          3
+        ],
+        "estimated_advantage": -156.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -11.0,
+        "seed": 3,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          3
+        ],
+        "estimated_advantage": -156.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -24.0,
+        "seed": 3,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          4
+        ],
+        "estimated_advantage": -108.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -1.0,
+        "seed": 4,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          4
+        ],
+        "estimated_advantage": -133.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -14.0,
+        "seed": 4,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          4
+        ],
+        "estimated_advantage": -123.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": 8.0,
+        "seed": 4,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          0
+        ],
+        "estimated_advantage": -142.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -51.0,
+        "seed": 0,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          0
+        ],
+        "estimated_advantage": -143.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -3.0,
+        "seed": 0,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          0
+        ],
+        "estimated_advantage": -143.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -3.0,
+        "seed": 0,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          1
+        ],
+        "estimated_advantage": -82.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -40.0,
+        "seed": 1,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          1
+        ],
+        "estimated_advantage": -107.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -42.0,
+        "seed": 1,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          1
+        ],
+        "estimated_advantage": -97.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -42.0,
+        "seed": 1,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          2
+        ],
+        "estimated_advantage": -43.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -75.0,
+        "seed": 2,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          2
+        ],
+        "estimated_advantage": -43.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -80.0,
+        "seed": 2,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          2
+        ],
+        "estimated_advantage": -43.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -80.0,
+        "seed": 2,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          3
+        ],
+        "estimated_advantage": -146.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -40.0,
+        "seed": 3,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          3
+        ],
+        "estimated_advantage": -157.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -51.0,
+        "seed": 3,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          3
+        ],
+        "estimated_advantage": -157.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -51.0,
+        "seed": 3,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          4
+        ],
+        "estimated_advantage": -76.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -36.0,
+        "seed": 4,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          4
+        ],
+        "estimated_advantage": -101.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -61.0,
+        "seed": 4,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          4
+        ],
+        "estimated_advantage": -91.0,
+        "instance": "mfjs01.json",
+        "realized_improvement": -36.0,
+        "seed": 4,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mk01.json",
+          "maze",
+          0
+        ],
+        "estimated_advantage": -5.0,
+        "instance": "mk01.json",
+        "realized_improvement": -18.0,
+        "seed": 0,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mk01.json",
+          "maze",
+          0
+        ],
+        "estimated_advantage": -5.0,
+        "instance": "mk01.json",
+        "realized_improvement": -26.0,
+        "seed": 0,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mk01.json",
+          "maze",
+          1
+        ],
+        "estimated_advantage": -49.0,
+        "instance": "mk01.json",
+        "realized_improvement": -32.0,
+        "seed": 1,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mk01.json",
+          "random",
+          1
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "mk01.json",
+        "realized_improvement": -37.0,
+        "seed": 1,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mk01.json",
+          "random",
+          1
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "mk01.json",
+        "realized_improvement": -11.0,
+        "seed": 1,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mk01.json",
+          "random",
+          1
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "mk01.json",
+        "realized_improvement": -11.0,
+        "seed": 1,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mk01.json",
+          "random",
+          4
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "mk01.json",
+        "realized_improvement": 56.0,
+        "seed": 4,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mk01.json",
+          "random",
+          4
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "mk01.json",
+        "realized_improvement": 24.0,
+        "seed": 4,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mk01.json",
+          "random",
+          4
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "mk01.json",
+        "realized_improvement": 24.0,
+        "seed": 4,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          0
+        ],
+        "estimated_advantage": -105.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": -86.0,
+        "seed": 0,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          0
+        ],
+        "estimated_advantage": -130.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 14.0,
+        "seed": 0,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          0
+        ],
+        "estimated_advantage": -120.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 23.0,
+        "seed": 0,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          1
+        ],
+        "estimated_advantage": -69.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": -1.0,
+        "seed": 1,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          1
+        ],
+        "estimated_advantage": -94.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 9.0,
+        "seed": 1,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          1
+        ],
+        "estimated_advantage": -84.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 13.0,
+        "seed": 1,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          2
+        ],
+        "estimated_advantage": -149.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": -120.0,
+        "seed": 2,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          2
+        ],
+        "estimated_advantage": -149.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 51.0,
+        "seed": 2,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          2
+        ],
+        "estimated_advantage": -149.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": -9.0,
+        "seed": 2,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          3
+        ],
+        "estimated_advantage": -71.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 19.0,
+        "seed": 3,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          3
+        ],
+        "estimated_advantage": -95.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 19.0,
+        "seed": 3,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          3
+        ],
+        "estimated_advantage": -86.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 5.0,
+        "seed": 3,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          4
+        ],
+        "estimated_advantage": -31.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": -9.0,
+        "seed": 4,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          4
+        ],
+        "estimated_advantage": -56.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 14.0,
+        "seed": 4,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          4
+        ],
+        "estimated_advantage": -46.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": -32.0,
+        "seed": 4,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          0
+        ],
+        "estimated_advantage": -75.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 4.0,
+        "seed": 0,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          0
+        ],
+        "estimated_advantage": -92.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 12.0,
+        "seed": 0,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          0
+        ],
+        "estimated_advantage": -90.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 0.0,
+        "seed": 0,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          1
+        ],
+        "estimated_advantage": -24.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 22.0,
+        "seed": 1,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          1
+        ],
+        "estimated_advantage": -42.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 15.0,
+        "seed": 1,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          1
+        ],
+        "estimated_advantage": -39.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 15.0,
+        "seed": 1,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          2
+        ],
+        "estimated_advantage": -28.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 73.0,
+        "seed": 2,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          2
+        ],
+        "estimated_advantage": -49.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 96.0,
+        "seed": 2,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          2
+        ],
+        "estimated_advantage": -43.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 83.0,
+        "seed": 2,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          3
+        ],
+        "estimated_advantage": 3.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": -47.0,
+        "seed": 3,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          3
+        ],
+        "estimated_advantage": -22.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 1.0,
+        "seed": 3,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          3
+        ],
+        "estimated_advantage": -12.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": -47.0,
+        "seed": 3,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          4
+        ],
+        "estimated_advantage": -15.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": -27.0,
+        "seed": 4,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          4
+        ],
+        "estimated_advantage": -40.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": 2.0,
+        "seed": 4,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          4
+        ],
+        "estimated_advantage": -30.0,
+        "instance": "mfjs02.json",
+        "realized_improvement": -1.0,
+        "seed": 4,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          0
+        ],
+        "estimated_advantage": 7.0,
+        "instance": "k2.json",
+        "realized_improvement": 97.0,
+        "seed": 0,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          0
+        ],
+        "estimated_advantage": 32.0,
+        "instance": "k2.json",
+        "realized_improvement": 97.0,
+        "seed": 0,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          0
+        ],
+        "estimated_advantage": 22.0,
+        "instance": "k2.json",
+        "realized_improvement": 97.0,
+        "seed": 0,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          1
+        ],
+        "estimated_advantage": 4.0,
+        "instance": "k2.json",
+        "realized_improvement": 104.0,
+        "seed": 1,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          1
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "k2.json",
+        "realized_improvement": 49.0,
+        "seed": 1,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          1
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "k2.json",
+        "realized_improvement": 49.0,
+        "seed": 1,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          2
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "k2.json",
+        "realized_improvement": -50.0,
+        "seed": 2,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          2
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "k2.json",
+        "realized_improvement": -36.0,
+        "seed": 2,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          2
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "k2.json",
+        "realized_improvement": -50.0,
+        "seed": 2,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          3
+        ],
+        "estimated_advantage": 2.0,
+        "instance": "k2.json",
+        "realized_improvement": -33.0,
+        "seed": 3,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          3
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "k2.json",
+        "realized_improvement": 23.0,
+        "seed": 3,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          3
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "k2.json",
+        "realized_improvement": -38.0,
+        "seed": 3,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          4
+        ],
+        "estimated_advantage": -5.0,
+        "instance": "k2.json",
+        "realized_improvement": 54.0,
+        "seed": 4,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          4
+        ],
+        "estimated_advantage": -5.0,
+        "instance": "k2.json",
+        "realized_improvement": 45.0,
+        "seed": 4,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          4
+        ],
+        "estimated_advantage": -5.0,
+        "instance": "k2.json",
+        "realized_improvement": 44.0,
+        "seed": 4,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          0
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "k2.json",
+        "realized_improvement": 0.0,
+        "seed": 0,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          0
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "k2.json",
+        "realized_improvement": 1.0,
+        "seed": 0,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          0
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "k2.json",
+        "realized_improvement": 1.0,
+        "seed": 0,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          1
+        ],
+        "estimated_advantage": 8.0,
+        "instance": "k2.json",
+        "realized_improvement": 9.0,
+        "seed": 1,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          1
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "k2.json",
+        "realized_improvement": -2.0,
+        "seed": 1,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          1
+        ],
+        "estimated_advantage": -7.0,
+        "instance": "k2.json",
+        "realized_improvement": 9.0,
+        "seed": 1,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          2
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "k2.json",
+        "realized_improvement": 0.0,
+        "seed": 2,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          2
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "k2.json",
+        "realized_improvement": 0.0,
+        "seed": 2,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          2
+        ],
+        "estimated_advantage": 0.0,
+        "instance": "k2.json",
+        "realized_improvement": 0.0,
+        "seed": 2,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          3
+        ],
+        "estimated_advantage": 14.0,
+        "instance": "k2.json",
+        "realized_improvement": -6.0,
+        "seed": 3,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          3
+        ],
+        "estimated_advantage": 14.0,
+        "instance": "k2.json",
+        "realized_improvement": 2.0,
+        "seed": 3,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          3
+        ],
+        "estimated_advantage": 14.0,
+        "instance": "k2.json",
+        "realized_improvement": 2.0,
+        "seed": 3,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          4
+        ],
+        "estimated_advantage": 3.0,
+        "instance": "k2.json",
+        "realized_improvement": -1.0,
+        "seed": 4,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          4
+        ],
+        "estimated_advantage": -4.0,
+        "instance": "k2.json",
+        "realized_improvement": -10.0,
+        "seed": 4,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          4
+        ],
+        "estimated_advantage": -5.0,
+        "instance": "k2.json",
+        "realized_improvement": 11.0,
+        "seed": 4,
+        "severity": "medium",
+        "topology": "random"
+      }
+    ]
+  },
+  "coverage_rate": 0.825,
+  "gate": {
+    "global_coverage_at_least_95pct": false,
+    "instance_sign_accuracy_at_least_0_50": false,
+    "no_missing_units": true,
+    "no_runner_errors": true,
+    "pearson_at_least_0_30": false,
+    "selection_disagreement_clusters_at_least_10": true,
+    "sign_accuracy_at_least_0_65": false
+  },
+  "matched_existing_outcomes": {
+    "records": [
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          0
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -73.0,
+        "matched_action": "pair",
+        "seed": 0,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          0
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -56.0,
+        "matched_action": "pair",
+        "seed": 0,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          0
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": 20.0,
+        "matched_action": "pair",
+        "seed": 0,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          1
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -168.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          1
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -108.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          1
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -100.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          2
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -26.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          2
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": 24.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          2
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -32.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          3
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -36.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          3
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -11.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          3
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -24.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          4
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -1.0,
+        "matched_action": "pair",
+        "seed": 4,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          4
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -14.0,
+        "matched_action": "pair",
+        "seed": 4,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "maze",
+          4
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": 8.0,
+        "matched_action": "pair",
+        "seed": 4,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          0
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -51.0,
+        "matched_action": "pair",
+        "seed": 0,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          0
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -3.0,
+        "matched_action": "pair",
+        "seed": 0,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          0
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -3.0,
+        "matched_action": "pair",
+        "seed": 0,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          1
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -40.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          1
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -42.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          1
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -42.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          2
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -75.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          2
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -80.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          2
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -80.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          3
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -40.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          3
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -51.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          3
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -51.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          4
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -36.0,
+        "matched_action": "pair",
+        "seed": 4,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          4
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -61.0,
+        "matched_action": "pair",
+        "seed": 4,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs01.json",
+          "random",
+          4
+        ],
+        "instance": "mfjs01.json",
+        "makespan_improvement": -36.0,
+        "matched_action": "pair",
+        "seed": 4,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mk01.json",
+          "random",
+          1
+        ],
+        "instance": "mk01.json",
+        "makespan_improvement": -37.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mk01.json",
+          "random",
+          1
+        ],
+        "instance": "mk01.json",
+        "makespan_improvement": -11.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mk01.json",
+          "random",
+          1
+        ],
+        "instance": "mk01.json",
+        "makespan_improvement": -11.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          1
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": -1.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          1
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": 9.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          1
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": 13.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          3
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": 19.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          3
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": 19.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          3
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": 5.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          4
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": -9.0,
+        "matched_action": "pair",
+        "seed": 4,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          4
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": 14.0,
+        "matched_action": "pair",
+        "seed": 4,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "maze",
+          4
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": -32.0,
+        "matched_action": "pair",
+        "seed": 4,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          1
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": 22.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          1
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": 15.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          1
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": 15.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          2
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": 73.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          2
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": 96.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          2
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": 83.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          3
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": -47.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          3
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": 1.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          3
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": -47.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          4
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": -27.0,
+        "matched_action": "pair",
+        "seed": 4,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          4
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": 2.0,
+        "matched_action": "pair",
+        "seed": 4,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "mfjs02.json",
+          "random",
+          4
+        ],
+        "instance": "mfjs02.json",
+        "makespan_improvement": -1.0,
+        "matched_action": "pair",
+        "seed": 4,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          0
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": 97.0,
+        "matched_action": "pair",
+        "seed": 0,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          0
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": 97.0,
+        "matched_action": "pair",
+        "seed": 0,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          0
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": 97.0,
+        "matched_action": "pair",
+        "seed": 0,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          1
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": 104.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          1
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": 4.0,
+        "matched_action": "machine",
+        "seed": 1,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          1
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": 4.0,
+        "matched_action": "machine",
+        "seed": 1,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          2
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": -50.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          2
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": -36.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          2
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": -50.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          3
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": -33.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "high",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          3
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": 23.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "low",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "maze",
+          3
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": -38.0,
+        "matched_action": "pair",
+        "seed": 3,
+        "severity": "medium",
+        "topology": "maze"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          0
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": 0.0,
+        "matched_action": "pair",
+        "seed": 0,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          0
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": 1.0,
+        "matched_action": "pair",
+        "seed": 0,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          0
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": 1.0,
+        "matched_action": "pair",
+        "seed": 0,
+        "severity": "medium",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          1
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": 9.0,
+        "matched_action": "pair",
+        "seed": 1,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          2
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": 0.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "high",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          2
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": 0.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "low",
+        "topology": "random"
+      },
+      {
+        "cluster": [
+          "k2.json",
+          "random",
+          2
+        ],
+        "instance": "k2.json",
+        "makespan_improvement": 0.0,
+        "matched_action": "pair",
+        "seed": 2,
+        "severity": "medium",
+        "topology": "random"
+      }
+    ],
+    "unit_count": 73
+  },
+  "missing": [],
+  "records": [
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        0
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 0,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        0
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 0,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        0
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 0,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        1
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs01.json",
+      "seed": 1,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        1
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs01.json",
+      "seed": 1,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        1
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs01.json",
+      "seed": 1,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        2
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 2,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        2
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 2,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        2
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 2,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        3
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 3,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        3
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 3,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        3
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 3,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        4
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 4,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        4
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 4,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "maze",
+        4
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 4,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        0
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 0,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        0
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 0,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        0
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 0,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        1
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 1,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        1
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 1,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        1
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 1,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        2
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs01.json",
+      "seed": 2,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        2
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs01.json",
+      "seed": 2,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        2
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs01.json",
+      "seed": 2,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        3
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 3,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        3
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 3,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        3
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 3,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        4
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 4,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        4
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 4,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs01.json",
+        "random",
+        4
+      ],
+      "global_machine": 1,
+      "global_operation": "1:1",
+      "instance": "mfjs01.json",
+      "seed": 4,
+      "selected_job_planned_slack": 136.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 1,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mk01.json",
+        "maze",
+        0
+      ],
+      "global_machine": 4,
+      "global_operation": "9:2",
+      "instance": "mk01.json",
+      "seed": 0,
+      "selected_job_planned_slack": 10.0,
+      "selection_disagreement": true,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 2,
+      "v3_operation": "3:3"
+    },
+    {
+      "cluster": [
+        "mk01.json",
+        "maze",
+        0
+      ],
+      "global_machine": 4,
+      "global_operation": "9:2",
+      "instance": "mk01.json",
+      "seed": 0,
+      "selected_job_planned_slack": 10.0,
+      "selection_disagreement": true,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 2,
+      "v3_operation": "3:3"
+    },
+    {
+      "cluster": [
+        "mk01.json",
+        "maze",
+        1
+      ],
+      "global_machine": 2,
+      "global_operation": "0:5",
+      "instance": "mk01.json",
+      "seed": 1,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": true,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 0,
+      "v3_operation": "0:3"
+    },
+    {
+      "cluster": [
+        "mk01.json",
+        "random",
+        1
+      ],
+      "global_machine": 0,
+      "global_operation": "0:3",
+      "instance": "mk01.json",
+      "seed": 1,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 0,
+      "v3_operation": "0:3"
+    },
+    {
+      "cluster": [
+        "mk01.json",
+        "random",
+        1
+      ],
+      "global_machine": 0,
+      "global_operation": "0:3",
+      "instance": "mk01.json",
+      "seed": 1,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 0,
+      "v3_operation": "0:3"
+    },
+    {
+      "cluster": [
+        "mk01.json",
+        "random",
+        1
+      ],
+      "global_machine": 0,
+      "global_operation": "0:3",
+      "instance": "mk01.json",
+      "seed": 1,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 0,
+      "v3_operation": "0:3"
+    },
+    {
+      "cluster": [
+        "mk01.json",
+        "random",
+        4
+      ],
+      "global_machine": 1,
+      "global_operation": "5:4",
+      "instance": "mk01.json",
+      "seed": 4,
+      "selected_job_planned_slack": 5.0,
+      "selection_disagreement": true,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "6:1"
+    },
+    {
+      "cluster": [
+        "mk01.json",
+        "random",
+        4
+      ],
+      "global_machine": 1,
+      "global_operation": "5:4",
+      "instance": "mk01.json",
+      "seed": 4,
+      "selected_job_planned_slack": 5.0,
+      "selection_disagreement": true,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "6:1"
+    },
+    {
+      "cluster": [
+        "mk01.json",
+        "random",
+        4
+      ],
+      "global_machine": 1,
+      "global_operation": "5:4",
+      "instance": "mk01.json",
+      "seed": 4,
+      "selected_job_planned_slack": 5.0,
+      "selection_disagreement": true,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "6:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        0
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 0,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": true,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 2,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        0
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 0,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": true,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 2,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        0
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 0,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": true,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 2,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        1
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 1,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        1
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 1,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        1
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 1,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        2
+      ],
+      "global_machine": 2,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 2,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": true,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        2
+      ],
+      "global_machine": 2,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 2,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": true,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        2
+      ],
+      "global_machine": 2,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 2,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": true,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        3
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 3,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        3
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 3,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        3
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 3,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        4
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 4,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        4
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 4,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "maze",
+        4
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 4,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 3,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        0
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 0,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": true,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 2,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        0
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 0,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": true,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 2,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        0
+      ],
+      "global_machine": 3,
+      "global_operation": "1:1",
+      "instance": "mfjs02.json",
+      "seed": 0,
+      "selected_job_planned_slack": 100.0,
+      "selection_disagreement": true,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 2,
+      "v3_operation": "1:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        1
+      ],
+      "global_machine": 2,
+      "global_operation": "4:1",
+      "instance": "mfjs02.json",
+      "seed": 1,
+      "selected_job_planned_slack": 15.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 2,
+      "v3_operation": "4:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        1
+      ],
+      "global_machine": 2,
+      "global_operation": "4:1",
+      "instance": "mfjs02.json",
+      "seed": 1,
+      "selected_job_planned_slack": 15.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 2,
+      "v3_operation": "4:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        1
+      ],
+      "global_machine": 2,
+      "global_operation": "4:1",
+      "instance": "mfjs02.json",
+      "seed": 1,
+      "selected_job_planned_slack": 15.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 2,
+      "v3_operation": "4:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        2
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs02.json",
+      "seed": 2,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        2
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs02.json",
+      "seed": 2,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        2
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs02.json",
+      "seed": 2,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        3
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs02.json",
+      "seed": 3,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        3
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs02.json",
+      "seed": 3,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        3
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs02.json",
+      "seed": 3,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        4
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs02.json",
+      "seed": 4,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        4
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs02.json",
+      "seed": 4,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "mfjs02.json",
+        "random",
+        4
+      ],
+      "global_machine": 3,
+      "global_operation": "0:1",
+      "instance": "mfjs02.json",
+      "seed": 4,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 3,
+      "v3_operation": "0:1"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        0
+      ],
+      "global_machine": 5,
+      "global_operation": "9:1",
+      "instance": "k2.json",
+      "seed": 0,
+      "selected_job_planned_slack": 1.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 5,
+      "v3_operation": "9:1"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        0
+      ],
+      "global_machine": 5,
+      "global_operation": "9:1",
+      "instance": "k2.json",
+      "seed": 0,
+      "selected_job_planned_slack": 1.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 5,
+      "v3_operation": "9:1"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        0
+      ],
+      "global_machine": 5,
+      "global_operation": "9:1",
+      "instance": "k2.json",
+      "seed": 0,
+      "selected_job_planned_slack": 1.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 5,
+      "v3_operation": "9:1"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        1
+      ],
+      "global_machine": 0,
+      "global_operation": "3:1",
+      "instance": "k2.json",
+      "seed": 1,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 0,
+      "v3_operation": "3:1"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        1
+      ],
+      "global_machine": 0,
+      "global_operation": "3:1",
+      "instance": "k2.json",
+      "seed": 1,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": true,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 1,
+      "v3_operation": "8:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        1
+      ],
+      "global_machine": 0,
+      "global_operation": "3:1",
+      "instance": "k2.json",
+      "seed": 1,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": true,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 1,
+      "v3_operation": "8:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        2
+      ],
+      "global_machine": 4,
+      "global_operation": "8:2",
+      "instance": "k2.json",
+      "seed": 2,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 4,
+      "v3_operation": "8:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        2
+      ],
+      "global_machine": 4,
+      "global_operation": "8:2",
+      "instance": "k2.json",
+      "seed": 2,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 4,
+      "v3_operation": "8:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        2
+      ],
+      "global_machine": 4,
+      "global_operation": "8:2",
+      "instance": "k2.json",
+      "seed": 2,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 4,
+      "v3_operation": "8:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        3
+      ],
+      "global_machine": 2,
+      "global_operation": "3:1",
+      "instance": "k2.json",
+      "seed": 3,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 2,
+      "v3_operation": "3:1"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        3
+      ],
+      "global_machine": 2,
+      "global_operation": "3:1",
+      "instance": "k2.json",
+      "seed": 3,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 2,
+      "v3_operation": "3:1"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        3
+      ],
+      "global_machine": 2,
+      "global_operation": "3:1",
+      "instance": "k2.json",
+      "seed": 3,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 2,
+      "v3_operation": "3:1"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        4
+      ],
+      "global_machine": 2,
+      "global_operation": "2:0",
+      "instance": "k2.json",
+      "seed": 4,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": true,
+      "severity": "high",
+      "topology": "maze",
+      "v3_machine": 4,
+      "v3_operation": "8:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        4
+      ],
+      "global_machine": 2,
+      "global_operation": "6:1",
+      "instance": "k2.json",
+      "seed": 4,
+      "selected_job_planned_slack": 1.0,
+      "selection_disagreement": true,
+      "severity": "low",
+      "topology": "maze",
+      "v3_machine": 4,
+      "v3_operation": "8:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "maze",
+        4
+      ],
+      "global_machine": 2,
+      "global_operation": "6:1",
+      "instance": "k2.json",
+      "seed": 4,
+      "selected_job_planned_slack": 1.0,
+      "selection_disagreement": true,
+      "severity": "medium",
+      "topology": "maze",
+      "v3_machine": 4,
+      "v3_operation": "8:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        0
+      ],
+      "global_machine": 5,
+      "global_operation": "2:2",
+      "instance": "k2.json",
+      "seed": 0,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 5,
+      "v3_operation": "2:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        0
+      ],
+      "global_machine": 5,
+      "global_operation": "2:2",
+      "instance": "k2.json",
+      "seed": 0,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 5,
+      "v3_operation": "2:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        0
+      ],
+      "global_machine": 5,
+      "global_operation": "2:2",
+      "instance": "k2.json",
+      "seed": 0,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 5,
+      "v3_operation": "2:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        1
+      ],
+      "global_machine": 6,
+      "global_operation": "1:0",
+      "instance": "k2.json",
+      "seed": 1,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 6,
+      "v3_operation": "1:0"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        1
+      ],
+      "global_machine": 2,
+      "global_operation": "1:0",
+      "instance": "k2.json",
+      "seed": 1,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": true,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 5,
+      "v3_operation": "2:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        1
+      ],
+      "global_machine": 2,
+      "global_operation": "1:0",
+      "instance": "k2.json",
+      "seed": 1,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": true,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 6,
+      "v3_operation": "1:0"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        2
+      ],
+      "global_machine": 6,
+      "global_operation": "3:2",
+      "instance": "k2.json",
+      "seed": 2,
+      "selected_job_planned_slack": 1.0,
+      "selection_disagreement": false,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 6,
+      "v3_operation": "3:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        2
+      ],
+      "global_machine": 6,
+      "global_operation": "3:2",
+      "instance": "k2.json",
+      "seed": 2,
+      "selected_job_planned_slack": 1.0,
+      "selection_disagreement": false,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 6,
+      "v3_operation": "3:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        2
+      ],
+      "global_machine": 6,
+      "global_operation": "3:2",
+      "instance": "k2.json",
+      "seed": 2,
+      "selected_job_planned_slack": 1.0,
+      "selection_disagreement": false,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 6,
+      "v3_operation": "3:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        3
+      ],
+      "global_machine": 2,
+      "global_operation": "6:1",
+      "instance": "k2.json",
+      "seed": 3,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": true,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 0,
+      "v3_operation": "6:1"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        3
+      ],
+      "global_machine": 2,
+      "global_operation": "6:1",
+      "instance": "k2.json",
+      "seed": 3,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": true,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 0,
+      "v3_operation": "6:1"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        3
+      ],
+      "global_machine": 2,
+      "global_operation": "6:1",
+      "instance": "k2.json",
+      "seed": 3,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": true,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 0,
+      "v3_operation": "6:1"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        4
+      ],
+      "global_machine": 3,
+      "global_operation": "2:0",
+      "instance": "k2.json",
+      "seed": 4,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": true,
+      "severity": "high",
+      "topology": "random",
+      "v3_machine": 2,
+      "v3_operation": "6:1"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        4
+      ],
+      "global_machine": 2,
+      "global_operation": "6:1",
+      "instance": "k2.json",
+      "seed": 4,
+      "selected_job_planned_slack": 1.0,
+      "selection_disagreement": true,
+      "severity": "low",
+      "topology": "random",
+      "v3_machine": 4,
+      "v3_operation": "8:2"
+    },
+    {
+      "cluster": [
+        "k2.json",
+        "random",
+        4
+      ],
+      "global_machine": 3,
+      "global_operation": "2:0",
+      "instance": "k2.json",
+      "seed": 4,
+      "selected_job_planned_slack": 0.0,
+      "selection_disagreement": true,
+      "severity": "medium",
+      "topology": "random",
+      "v3_machine": 4,
+      "v3_operation": "8:2"
+    }
+  ],
+  "schema_version": "skycausal.global-makespan-screen.v1",
+  "selection_disagreement": {
+    "cluster_count": 11,
+    "instance_count": 3,
+    "topology_count": 2,
+    "unit_count": 28
+  },
+  "status": "NOT_PASSED",
+  "unavailable": [
+    {
+      "key": [
+        "mk01.json",
+        "maze",
+        0,
+        "low"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "maze",
+        1,
+        "low"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "maze",
+        1,
+        "medium"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "maze",
+        2,
+        "high"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "maze",
+        2,
+        "low"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "maze",
+        2,
+        "medium"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "maze",
+        3,
+        "high"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "maze",
+        3,
+        "low"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "maze",
+        3,
+        "medium"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "maze",
+        4,
+        "high"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "maze",
+        4,
+        "low"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "maze",
+        4,
+        "medium"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "random",
+        0,
+        "high"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "random",
+        0,
+        "low"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "random",
+        0,
+        "medium"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "random",
+        2,
+        "high"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "random",
+        2,
+        "low"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "random",
+        2,
+        "medium"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "random",
+        3,
+        "high"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "random",
+        3,
+        "low"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    },
+    {
+      "key": [
+        "mk01.json",
+        "random",
+        3,
+        "medium"
+      ],
+      "reason": "global_schedule_projection_unavailable"
+    }
+  ],
+  "unit_count": 99
+}
