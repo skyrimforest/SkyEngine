@@ -1519,3 +1519,35 @@ mk01: Pearson -0.036, sign 31.8%
 makespan。失败已排除 branch 污染、动作空操作和样本无分歧，当前问题收敛为
 v3 对 FJSP 结构异质性的建模错误。下一步只做 `mk01/k2` 误差分解，不继续扩大
 动作或引入学习方法。
+
+### 全局 Makespan 关键性投影
+
+误差分解显示，旧 v3 的局部 job completion 与故障机释放分量在 `mk01` 上无法
+映射到全局收益。新增固定计划图投影：
+
+```text
+global_makespan_projection
+```
+
+它联合传播：
+
+- job 直接前后继；
+- 机器计划顺序；
+- 机器间运输；
+- 机器维修和物理可用时间；
+- 所有 job projected completion。
+
+最终只比较 wait/reassignment 的 projected global makespan，不再将局部 job
+提前量直接作为系统收益。新互斥动作：
+
+```text
+global_makespan_operation_machine_reassignment
+```
+
+对照动作仍为旧 v3 operation-machine pair。计划图环、运输不可达或 selected
+operation 不可投影时结构化 unavailable，不静默回退。
+
+新增测试验证：当其它 job 的 planned completion 已主导 makespan 时，局部工序
+提前不会产生伪全局收益。97 项 Docker 回归通过。下一步 eligibility-only 筛查
+同时验证已有 terminal outcomes 上的 Pearson/sign calibration 和新旧选择分歧
+覆盖率，两项 Gate 同时通过才允许新 terminal 实验。

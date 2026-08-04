@@ -35,6 +35,9 @@ PHYSICAL_COST_SINGLE_OPERATION_REASSIGNMENT = (
 PHYSICAL_COST_OPERATION_MACHINE_REASSIGNMENT = (
     "physical_cost_operation_machine_reassignment"
 )
+GLOBAL_MAKESPAN_OPERATION_MACHINE_REASSIGNMENT = (
+    "global_makespan_operation_machine_reassignment"
+)
 AFFECTED_JOB_PARTIAL_RESCHEDULING = "affected_job_partial_rescheduling"
 
 
@@ -1495,6 +1498,330 @@ def _diagnostic_estimate_v3(
     }
 
 
+def _project_global_schedule(
+    penv,
+    selected_operation: str,
+    selected_machine_id: int,
+    selected_processing_time: float,
+    selected_release: float,
+    selected_start_hint: float,
+    assignments: dict,
+    planned_starts: dict,
+    planned_finishes: dict,
+    operations: dict,
+) -> dict:
+    branch_assignments = {
+        key: int(machine_id)
+        for key, machine_id in assignments.items()
+    }
+    branch_assignments[selected_operation] = int(selected_machine_id)
+    physically_committed = set()
+    for machine in penv.machines:
+        if machine.current_op is not None:
+            physically_committed.add(_task_key(machine.current_op))
+        physically_committed.update(
+            _task_key(operation)
+            for operation in getattr(machine, "input_queue", [])
+        )
+        physically_committed.update(
+            _task_key(operation)
+            for operation in getattr(machine, "suspended_ops", [])
+        )
+    nodes = {
+        key
+        for key, operation in operations.items()
+        if str(operation.status) == "PENDING"
+        and key not in physically_committed
+        and key in branch_assignments
+        and key in planned_starts
+    }
+    if selected_operation not in nodes:
+        return {
+            "available": False,
+            "reason": "selected_operation_not_projectable",
+        }
+
+    durations = {}
+    releases = {}
+    order_hints = {}
+    for key in nodes:
+        machine_id = branch_assignments[key]
+        durations[key] = (
+            float(selected_processing_time)
+            if key == selected_operation
+            else _processing_time(operations[key], machine_id)
+        )
+        if key == selected_operation:
+            releases[key] = float(selected_release)
+            order_hints[key] = float(selected_start_hint)
+        else:
+            releases[key] = float(planned_starts[key])
+            order_hints[key] = float(planned_starts[key])
+
+    predecessors = {key: [] for key in nodes}
+    successors = {key: [] for key in nodes}
+
+    def add_edge(source: str, destination: str, lag: float) -> None:
+        edge = (source, float(lag))
+        if edge in predecessors[destination]:
+            return
+        predecessors[destination].append(edge)
+        successors[source].append(destination)
+
+    by_machine = {}
+    for key in nodes:
+        by_machine.setdefault(branch_assignments[key], []).append(key)
+    for machine_id, keys in by_machine.items():
+        keys.sort(
+            key=lambda key: (
+                order_hints[key],
+                key,
+            )
+        )
+        for source, destination in zip(keys, keys[1:]):
+            add_edge(source, destination, 0.0)
+
+    route_cache = {}
+    for key in sorted(nodes):
+        job_id, op_id = (int(value) for value in key.split(":", 1))
+        predecessor_key = operation_key(job_id, op_id - 1)
+        if predecessor_key not in nodes:
+            continue
+        from_machine = branch_assignments[predecessor_key]
+        to_machine = branch_assignments[key]
+        route_key = (from_machine, to_machine)
+        if route_key not in route_cache:
+            if from_machine == to_machine:
+                route_cache[route_key] = 0.0
+            else:
+                profile = _route_profile(
+                    penv,
+                    tuple(penv.machines[from_machine].location),
+                    tuple(penv.machines[to_machine].location),
+                )
+                if profile is None:
+                    return {
+                        "available": False,
+                        "reason": "job_precedence_route_unavailable",
+                        "operation": key,
+                    }
+                route_cache[route_key] = float(
+                    profile["estimated_duration"]
+                )
+        add_edge(
+            predecessor_key,
+            key,
+            route_cache[route_key],
+        )
+
+    indegree = {
+        key: len(predecessors[key]) for key in nodes
+    }
+    ready = sorted(
+        (key for key in nodes if indegree[key] == 0),
+        key=lambda key: (order_hints[key], key),
+    )
+    starts = {}
+    completions = {}
+    while ready:
+        key = ready.pop(0)
+        machine_id = branch_assignments[key]
+        estimated_start = max(
+            releases[key],
+            _machine_available_at(penv, penv.machines[machine_id]),
+        )
+        for predecessor, lag in predecessors[key]:
+            estimated_start = max(
+                estimated_start,
+                completions[predecessor] + lag,
+            )
+        starts[key] = float(estimated_start)
+        completions[key] = float(
+            estimated_start + durations[key]
+        )
+        for destination in successors[key]:
+            indegree[destination] -= 1
+            if indegree[destination] == 0:
+                ready.append(destination)
+                ready.sort(
+                    key=lambda item: (order_hints[item], item)
+                )
+    if len(completions) != len(nodes):
+        return {
+            "available": False,
+            "reason": "projected_schedule_cycle",
+            "cyclic_operations": sorted(
+                key for key in nodes if key not in completions
+            ),
+        }
+
+    planned_job_completions = {}
+    for key, planned_finish in planned_finishes.items():
+        job_id = int(key.split(":", 1)[0])
+        planned_job_completions[job_id] = max(
+            planned_job_completions.get(job_id, 0.0),
+            float(planned_finish),
+        )
+    projected_job_completions = dict(planned_job_completions)
+    for key, completion in completions.items():
+        job_id = int(key.split(":", 1)[0])
+        projected_job_completions[job_id] = max(
+            projected_job_completions.get(job_id, 0.0),
+            float(completion),
+        )
+    planned_global_makespan = max(
+        planned_job_completions.values(),
+        default=float(penv.env_timeline),
+    )
+    projected_global_makespan = max(
+        projected_job_completions.values(),
+        default=float(penv.env_timeline),
+    )
+    selected_job_id = int(selected_operation.split(":", 1)[0])
+    other_job_planned_max = max(
+        (
+            completion
+            for job_id, completion in planned_job_completions.items()
+            if job_id != selected_job_id
+        ),
+        default=float(penv.env_timeline),
+    )
+    operation_rows = [
+        {
+            "operation": key,
+            "machine_id": int(branch_assignments[key]),
+            "planned_start": float(planned_starts[key]),
+            "planned_finish": float(
+                planned_finishes.get(
+                    key,
+                    planned_starts[key] + durations[key],
+                )
+            ),
+            "projected_start": starts[key],
+            "projected_finish": completions[key],
+            "completion_delay": max(
+                0.0,
+                completions[key]
+                - float(
+                    planned_finishes.get(
+                        key,
+                        planned_starts[key] + durations[key],
+                    )
+                ),
+            ),
+        }
+        for key in sorted(
+            nodes,
+            key=lambda item: (starts[item], item),
+        )
+    ]
+    return {
+        "available": True,
+        "planned_global_makespan": float(planned_global_makespan),
+        "projected_global_makespan": float(
+            projected_global_makespan
+        ),
+        "projected_global_delay": float(
+            max(0.0, projected_global_makespan - planned_global_makespan)
+        ),
+        "planned_job_completions": {
+            str(key): float(value)
+            for key, value in sorted(planned_job_completions.items())
+        },
+        "projected_job_completions": {
+            str(key): float(value)
+            for key, value in sorted(projected_job_completions.items())
+        },
+        "selected_job_id": selected_job_id,
+        "selected_job_planned_completion": float(
+            planned_job_completions.get(
+                selected_job_id,
+                planned_global_makespan,
+            )
+        ),
+        "selected_job_planned_slack": float(
+            planned_global_makespan
+            - planned_job_completions.get(
+                selected_job_id,
+                planned_global_makespan,
+            )
+        ),
+        "other_job_planned_max": float(other_job_planned_max),
+        "projected_operation_count": len(operation_rows),
+        "operations": operation_rows,
+    }
+
+
+def _diagnostic_global_makespan(
+    penv,
+    operation,
+    selected_operation: str,
+    failed_machine,
+    alternative_machine,
+    alternative_processing_time: float,
+    assignments: dict,
+    planned_starts: dict,
+    planned_finishes: dict,
+    operations: dict,
+    diagnostic_v3: dict,
+) -> dict:
+    if not diagnostic_v3.get("available"):
+        return {
+            "estimator_version": "global_makespan_projection",
+            "available": False,
+            "reason": "v3_physical_cost_unavailable",
+        }
+    wait = _project_global_schedule(
+        penv,
+        selected_operation,
+        int(failed_machine.id),
+        _processing_time(operation, int(failed_machine.id)),
+        float(diagnostic_v3["wait"]["estimated_arrival"]),
+        float(diagnostic_v3["wait"]["estimated_start"]),
+        assignments,
+        planned_starts,
+        planned_finishes,
+        operations,
+    )
+    reassignment = _project_global_schedule(
+        penv,
+        selected_operation,
+        int(alternative_machine.id),
+        float(alternative_processing_time),
+        float(diagnostic_v3["reassignment"]["estimated_arrival"]),
+        float(diagnostic_v3["reassignment"]["estimated_start"]),
+        assignments,
+        planned_starts,
+        planned_finishes,
+        operations,
+    )
+    if not wait.get("available") or not reassignment.get("available"):
+        return {
+            "estimator_version": "global_makespan_projection",
+            "available": False,
+            "reason": "global_schedule_projection_unavailable",
+            "wait": wait,
+            "reassignment": reassignment,
+        }
+    advantage = (
+        float(wait["projected_global_makespan"])
+        - float(reassignment["projected_global_makespan"])
+    )
+    return {
+        "estimator_version": "global_makespan_projection",
+        "available": True,
+        "wait": wait,
+        "reassignment": reassignment,
+        "selected_job_planned_slack": float(
+            wait["selected_job_planned_slack"]
+        ),
+        "other_job_planned_max": float(
+            wait["other_job_planned_max"]
+        ),
+        "estimated_reassignment_advantage": float(advantage),
+    }
+
+
 def _single_reassignment_candidates(
     env,
     coordinator,
@@ -1622,11 +1949,25 @@ def _single_reassignment_candidates(
                 planned_finishes,
                 operations,
             )
+            diagnostic_global = _diagnostic_global_makespan(
+                penv,
+                operation,
+                key,
+                machine,
+                alternative_machine,
+                float(alternative_estimate["processing_time"]),
+                assignments,
+                planned_starts,
+                planned_finishes,
+                operations,
+                diagnostic_v3,
+            )
             evaluated_alternatives.append(
                 {
                     **alternative_estimate,
                     "diagnostic_estimate_v2": diagnostic_v2,
                     "diagnostic_estimate_v3": diagnostic_v3,
+                    "diagnostic_global_makespan": diagnostic_global,
                 }
             )
         v1_selected = evaluated_alternatives[0]
@@ -1653,21 +1994,51 @@ def _single_reassignment_candidates(
             if available_v3
             else None
         )
+        available_global = [
+            alternative
+            for alternative in evaluated_alternatives
+            if alternative["diagnostic_global_makespan"].get(
+                "available"
+            )
+        ]
+        global_selected = (
+            min(
+                available_global,
+                key=lambda item: (
+                    -float(
+                        item["diagnostic_global_makespan"][
+                            "estimated_reassignment_advantage"
+                        ]
+                    ),
+                    item["estimated_completion"],
+                    item["loaded_distance"],
+                    item["processing_time"],
+                    item["machine_id"],
+                ),
+            )
+            if available_global
+            else None
+        )
 
         def selection_variant(selected, strategy):
             if selected is None:
                 return None
-            estimated_advantage = (
-                float(
+            if strategy == "v3_physical_cost":
+                estimated_advantage = float(
                     selected["diagnostic_estimate_v3"][
                         "estimated_reassignment_advantage"
                     ]
                 )
-                if strategy == "v3_physical_cost"
-                else float(
+            elif strategy == "global_makespan_cost":
+                estimated_advantage = float(
+                    selected["diagnostic_global_makespan"][
+                        "estimated_reassignment_advantage"
+                    ]
+                )
+            else:
+                estimated_advantage = float(
                     wait_completion - selected["estimated_completion"]
                 )
-            )
             return {
                 "to_machine": int(selected["machine_id"]),
                 "processing_time": float(selected["processing_time"]),
@@ -1683,6 +2054,9 @@ def _single_reassignment_candidates(
                 ),
                 "diagnostic_estimate_v3": deepcopy(
                     selected["diagnostic_estimate_v3"]
+                ),
+                "diagnostic_global_makespan": deepcopy(
+                    selected["diagnostic_global_makespan"]
                 ),
             }
 
@@ -1713,6 +2087,17 @@ def _single_reassignment_candidates(
                     and int(v1_selected["machine_id"])
                     != int(v3_selected["machine_id"])
                 ),
+                "global_selected_machine_id": (
+                    int(global_selected["machine_id"])
+                    if global_selected is not None
+                    else None
+                ),
+                "v3_global_machine_disagreement": (
+                    v3_selected is not None
+                    and global_selected is not None
+                    and int(v3_selected["machine_id"])
+                    != int(global_selected["machine_id"])
+                ),
                 "_selection_variants": {
                     "v1_local_completion": selection_variant(
                         v1_selected,
@@ -1721,6 +2106,10 @@ def _single_reassignment_candidates(
                     "v3_physical_cost": selection_variant(
                         v3_selected,
                         "v3_physical_cost",
+                    ),
+                    "global_makespan_cost": selection_variant(
+                        global_selected,
+                        "global_makespan_cost",
                     ),
                 },
                 "planned_start": float(
@@ -1785,6 +2174,30 @@ def _select_reassignment_candidate(
         if v3_by_operation
         else None
     )
+    global_candidate_pairs = []
+    for candidate in candidates:
+        materialized = _materialize_reassignment_candidate(
+            candidate,
+            "global_makespan_cost",
+        )
+        if materialized is not None:
+            global_candidate_pairs.append((candidate, materialized))
+    global_by_operation = [
+        pair[1] for pair in global_candidate_pairs
+    ]
+    global_makespan_pair = (
+        min(
+            global_by_operation,
+            key=lambda item: (
+                -float(item["estimated_reassignment_advantage"]),
+                float(item["planned_start"]),
+                item["operation"],
+                int(item["to_machine"]),
+            ),
+        )
+        if global_by_operation
+        else None
+    )
     if selection_strategy == "v1_local_completion":
         selected = _materialize_reassignment_candidate(
             candidates[0],
@@ -1797,6 +2210,8 @@ def _select_reassignment_candidate(
         )
     elif selection_strategy == "v3_operation_machine_pair":
         selected = deepcopy(global_pair)
+    elif selection_strategy == "global_operation_machine_pair":
+        selected = deepcopy(global_makespan_pair)
     else:
         raise ValueError(
             f"unknown reassignment selection strategy: "
@@ -1823,6 +2238,22 @@ def _select_reassignment_candidate(
         global_pair is not None
         and candidates[0]["operation"] != global_pair["operation"]
     )
+    selected["global_pair_selected_operation"] = (
+        global_makespan_pair["operation"]
+        if global_makespan_pair is not None
+        else None
+    )
+    selected["global_pair_selected_machine_id"] = (
+        int(global_makespan_pair["to_machine"])
+        if global_makespan_pair is not None
+        else None
+    )
+    selected["v3_global_pair_operation_disagreement"] = (
+        global_pair is not None
+        and global_makespan_pair is not None
+        and global_pair["operation"]
+        != global_makespan_pair["operation"]
+    )
     selected["operation_machine_estimates"] = [
         {
             "operation": candidate["operation"],
@@ -1836,6 +2267,25 @@ def _select_reassignment_candidate(
             ),
         }
         for candidate, item in v3_candidate_pairs
+    ]
+    selected["global_operation_machine_estimates"] = [
+        {
+            "operation": candidate["operation"],
+            "planned_start": float(candidate["planned_start"]),
+            "alternative_machine_count": len(
+                candidate["candidate_machine_estimates"]
+            ),
+            "global_selected_machine_id": int(item["to_machine"]),
+            "estimated_reassignment_advantage": float(
+                item["estimated_reassignment_advantage"]
+            ),
+            "selected_job_planned_slack": float(
+                item["diagnostic_global_makespan"][
+                    "selected_job_planned_slack"
+                ]
+            ),
+        }
+        for candidate, item in global_candidate_pairs
     ]
     return selected
 
@@ -1938,6 +2388,19 @@ def _physical_cost_operation_machine_eligibility(
     )
 
 
+def _global_makespan_operation_machine_eligibility(
+    env,
+    coordinator,
+    event: dict,
+) -> ActionEligibility:
+    return _single_reassignment_eligibility_for_strategy(
+        env,
+        coordinator,
+        event,
+        "global_operation_machine_pair",
+    )
+
+
 def _single_reassignment_handler_for_action(
     env,
     coordinator,
@@ -2025,6 +2488,8 @@ def _single_reassignment_handler_for_action(
                     "v1_selected_machine_id",
                     "v3_selected_machine_id",
                     "v1_v3_machine_disagreement",
+                    "global_selected_machine_id",
+                    "v3_global_machine_disagreement",
                     "eligible_operation_count",
                     "eligible_operation_machine_pair_count",
                     "v1_selected_operation",
@@ -2032,8 +2497,13 @@ def _single_reassignment_handler_for_action(
                     "pair_selected_machine_id",
                     "v1_pair_operation_disagreement",
                     "operation_machine_estimates",
+                    "global_pair_selected_operation",
+                    "global_pair_selected_machine_id",
+                    "v3_global_pair_operation_disagreement",
+                    "global_operation_machine_estimates",
                     "diagnostic_estimate_v2",
                     "diagnostic_estimate_v3",
+                    "diagnostic_global_makespan",
                 )
             },
         },
@@ -2066,6 +2536,12 @@ def _single_reassignment_handler_for_action(
                     "v1_v3_machine_disagreement": selected[
                         "v1_v3_machine_disagreement"
                     ],
+                    "global_selected_machine_id": selected[
+                        "global_selected_machine_id"
+                    ],
+                    "v3_global_machine_disagreement": selected[
+                        "v3_global_machine_disagreement"
+                    ],
                     "eligible_operation_count": selected[
                         "eligible_operation_count"
                     ],
@@ -2084,6 +2560,15 @@ def _single_reassignment_handler_for_action(
                     "v1_pair_operation_disagreement": selected[
                         "v1_pair_operation_disagreement"
                     ],
+                    "global_pair_selected_operation": selected[
+                        "global_pair_selected_operation"
+                    ],
+                    "global_pair_selected_machine_id": selected[
+                        "global_pair_selected_machine_id"
+                    ],
+                    "v3_global_pair_operation_disagreement": selected[
+                        "v3_global_pair_operation_disagreement"
+                    ],
                     "estimated_completion": selected[
                         "estimated_completion"
                     ],
@@ -2098,6 +2583,9 @@ def _single_reassignment_handler_for_action(
                     ),
                     "diagnostic_estimate_v3": deepcopy(
                         selected["diagnostic_estimate_v3"]
+                    ),
+                    "diagnostic_global_makespan": deepcopy(
+                        selected["diagnostic_global_makespan"]
                     ),
                 },
                 "activation": deepcopy(activation),
@@ -2149,6 +2637,21 @@ def _physical_cost_operation_machine_handler(
         event,
         eligibility,
         PHYSICAL_COST_OPERATION_MACHINE_REASSIGNMENT,
+    )
+
+
+def _global_makespan_operation_machine_handler(
+    env,
+    coordinator,
+    event,
+    eligibility,
+) -> dict:
+    return _single_reassignment_handler_for_action(
+        env,
+        coordinator,
+        event,
+        eligibility,
+        GLOBAL_MAKESPAN_OPERATION_MACHINE_REASSIGNMENT,
     )
 
 
@@ -2256,8 +2759,14 @@ def build_machine_response_registry() -> EventResponseRegistry:
             _physical_cost_operation_machine_handler,
         ),
         (
-            AFFECTED_JOB_PARTIAL_RESCHEDULING,
+            GLOBAL_MAKESPAN_OPERATION_MACHINE_REASSIGNMENT,
             5,
+            _global_makespan_operation_machine_eligibility,
+            _global_makespan_operation_machine_handler,
+        ),
+        (
+            AFFECTED_JOB_PARTIAL_RESCHEDULING,
+            6,
             _partial_rescheduling_eligibility,
             _partial_rescheduling_handler,
         ),

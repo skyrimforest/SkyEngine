@@ -15,6 +15,7 @@ from experiment.skycausal.event_response import (
 from experiment.skycausal.machine_response import (
     AFFECTED_JOB_PARTIAL_RESCHEDULING,
     HOLD_UNPICKED_AT_SOURCE,
+    GLOBAL_MAKESPAN_OPERATION_MACHINE_REASSIGNMENT,
     MACHINE_BREAKDOWN,
     MACHINE_RESPONSE_ACTIONS,
     PHYSICAL_COST_OPERATION_MACHINE_REASSIGNMENT,
@@ -22,6 +23,8 @@ from experiment.skycausal.machine_response import (
     SINGLE_OPERATION_REASSIGNMENT,
     WAIT_FOR_REPAIR,
     _penv,
+    _operation_lookup,
+    _project_global_schedule,
     _route_profile,
     _select_reassignment_candidate,
     machine_response_controller,
@@ -145,6 +148,7 @@ class MachineResponseTest(unittest.TestCase):
                 SINGLE_OPERATION_REASSIGNMENT,
                 PHYSICAL_COST_SINGLE_OPERATION_REASSIGNMENT,
                 PHYSICAL_COST_OPERATION_MACHINE_REASSIGNMENT,
+                GLOBAL_MAKESPAN_OPERATION_MACHINE_REASSIGNMENT,
                 AFFECTED_JOB_PARTIAL_RESCHEDULING,
             ),
         )
@@ -486,6 +490,73 @@ class MachineResponseTest(unittest.TestCase):
             "v3_operation_machine_pair",
         )
         self.assertEqual(pending.assigned_machine, 2)
+
+    def test_global_projection_respects_other_job_makespan_competitor(self):
+        env, solver, _pending = self._three_machine_ranking_fixture()
+        penv = _penv(env)
+        schedule = solver.get_schedule_audit()
+        planned_finishes = dict(schedule["planned_finish_times"])
+        planned_finishes["9:0"] = 100.0
+
+        early = _project_global_schedule(
+            penv,
+            "0:1",
+            1,
+            3.0,
+            5.0,
+            5.0,
+            schedule["machine_assignments"],
+            schedule["planned_start_times"],
+            planned_finishes,
+            _operation_lookup(penv),
+        )
+        late = _project_global_schedule(
+            penv,
+            "0:1",
+            1,
+            3.0,
+            12.0,
+            12.0,
+            schedule["machine_assignments"],
+            schedule["planned_start_times"],
+            planned_finishes,
+            _operation_lookup(penv),
+        )
+
+        self.assertTrue(early["available"])
+        self.assertTrue(late["available"])
+        self.assertEqual(early["planned_global_makespan"], 100.0)
+        self.assertEqual(early["projected_global_makespan"], 100.0)
+        self.assertEqual(late["projected_global_makespan"], 100.0)
+        self.assertEqual(early["selected_job_planned_slack"], 92.0)
+
+    def test_global_makespan_action_uses_single_operation_activation(self):
+        env, solver, pending = self._three_machine_ranking_fixture()
+
+        audit = machine_response_controller(
+            GLOBAL_MAKESPAN_OPERATION_MACHINE_REASSIGNMENT
+        ).apply(
+            env,
+            self._coordinator(solver),
+            self._event(),
+        )
+
+        self.assertEqual(audit["status"], "applied")
+        self.assertEqual(
+            audit["actions"][0]["online_estimates"][
+                "selection_strategy"
+            ],
+            "global_operation_machine_pair",
+        )
+        diagnostic = audit["actions"][0]["online_estimates"][
+            "diagnostic_global_makespan"
+        ]
+        self.assertTrue(diagnostic["available"])
+        self.assertIn("projected_global_makespan", diagnostic["wait"])
+        self.assertIn(
+            pending.assigned_machine,
+            {1, 2},
+        )
 
     def test_partial_rescheduling_uses_existing_cp_sat_path(self):
         env, solver, session, pending, _old_task = self._fixture()
