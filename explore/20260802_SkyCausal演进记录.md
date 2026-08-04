@@ -1387,3 +1387,41 @@ time、PlanRevision 和执行路径，只允许目标机器不同。
 新增 eligibility-only screen，按 independent cluster 而非 severity unit 判断
 多候选与分歧覆盖率。只有至少 15 个多候选 cluster、10 个分歧 cluster，且分歧
 跨两个实例和两类 topology，才允许启动 terminal value 实验。
+
+#### 候选机器排序筛查结果
+
+clean commit `87d1a36` 完成 40 clusters、120 severity units：
+
+```text
+40/40 branch points
+120/120 paired eligibility
+0 errors
+0 operation-scope mismatch
+```
+
+覆盖率：
+
+```text
+multi-candidate clusters: 25/40
+v1/v3 disagreement clusters: 6/40
+disagreement instances: 3
+disagreement topologies: 2
+mean predicted ranking gain: 19.50
+```
+
+分歧 cluster 按实例为：
+
+```text
+mfjs01: 0
+mk01:   1
+mfjs02: 3
+k2:     2
+```
+
+唯一未通过项是 independent disagreement cluster `6 < 10`。三个 severity
+在每个 cluster 中机器选择完全相同，不能将 18 个 severity rows 当作 18 个独立
+样本。按预注册停止条件不运行 terminal experiment，也不事后下调门槛。
+
+工程修复保留，但当前证据不支持“只改候选机器排序”作为后续主路线。若继续基础
+机制诊断，应扩大到 operation-machine pair 选择，而不是继续调整相同 v3 排序
+权重。
