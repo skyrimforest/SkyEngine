@@ -102,12 +102,49 @@ def _selector_record(
     }
 
 
+def _fixed_reassignment_record(
+    case: dict,
+    severity: str,
+    rows: dict[str, dict],
+) -> dict:
+    wait = rows[WAIT_FOR_REPAIR]
+    reassignment = rows[SINGLE_OPERATION_REASSIGNMENT]
+    wait_outcome = wait.get("outcome")
+    reassignment_outcome = reassignment.get("outcome")
+    if wait_outcome is None or reassignment_outcome is None:
+        raise ValueError("fixed reassignment diagnostic requires outcomes")
+    wait_makespan = float(wait_outcome["capped_makespan"])
+    reassignment_makespan = float(
+        reassignment_outcome["capped_makespan"]
+    )
+    improvement = wait_makespan - reassignment_makespan
+    return {
+        "family": case["family"],
+        "topology": case["topology"],
+        "seed": int(case["seed"]),
+        "severity": severity,
+        "cluster": (
+            case["family"],
+            case["topology"],
+            int(case["seed"]),
+        ),
+        "repair_scope_size": int(
+            wait["event"]["intensity"]["repair_scope_size"]
+        ),
+        "makespan_improvement": improvement,
+        "relative_improvement": (
+            improvement / wait_makespan if wait_makespan > 0 else 0.0
+        ),
+    }
+
+
 def analyze(
     cases: list[dict],
     errors: list[dict],
     configs: list[dict],
 ) -> dict:
     records = []
+    fixed_reassignment_records = []
     missing_action_rows = []
     target_cases = [case for case in cases if case.get("target_found")]
     for case in target_cases:
@@ -139,6 +176,10 @@ def analyze(
                 )
                 continue
             records.append(_selector_record(case, severity, rows))
+            if rows[SINGLE_OPERATION_REASSIGNMENT].get("eligible"):
+                fixed_reassignment_records.append(
+                    _fixed_reassignment_record(case, severity, rows)
+                )
 
     instances = sorted({record["instance"] for record in records})
     development_contamination = sorted(
@@ -153,6 +194,27 @@ def analyze(
         subgroup_summaries[field] = {
             str(group): _comparison_summary(rows)
             for group, rows in sorted(grouped.items())
+        }
+    fixed_reassignment_subgroups = {}
+    for field in ("family", "topology", "severity"):
+        grouped = defaultdict(list)
+        for record in fixed_reassignment_records:
+            grouped[record[field]].append(record)
+        fixed_reassignment_subgroups[field] = {
+            str(group): _comparison_summary(rows)
+            for group, rows in sorted(grouped.items())
+        }
+    scope_distribution = {}
+    for family in sorted(
+        {record["family"] for record in fixed_reassignment_records}
+    ):
+        counts = Counter(
+            record["repair_scope_size"]
+            for record in fixed_reassignment_records
+            if record["family"] == family
+        )
+        scope_distribution[family] = {
+            str(scope): count for scope, count in sorted(counts.items())
         }
     selection_count = Counter(
         record["selected_action"] for record in records
@@ -252,6 +314,15 @@ def analyze(
         "selected_invariant_pass_count": selected_invariant_pass,
         "summary": summary,
         "subgroups": subgroup_summaries,
+        "diagnostics": {
+            "scope_distribution": scope_distribution,
+            "fixed_reassignment_vs_wait": _comparison_summary(
+                fixed_reassignment_records
+            ),
+            "fixed_reassignment_subgroups": (
+                fixed_reassignment_subgroups
+            ),
+        },
         "infrastructure_gate": infrastructure_gate,
         "value_gate": value_gate,
         "records": records,

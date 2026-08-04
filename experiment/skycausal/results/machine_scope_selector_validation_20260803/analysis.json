@@ -1,0 +1,2867 @@
+{
+  "attempted_case_count": 20,
+  "config_count": 1,
+  "development_contamination": [],
+  "development_instances": [
+    "mfjs01.json",
+    "mk01.json"
+  ],
+  "diagnostics": {
+    "fixed_reassignment_subgroups": {
+      "family": {
+        "fattahi": {
+          "bootstrap_95_ci": [
+            -18.133333333333333,
+            29.0
+          ],
+          "ci_lower_positive": false,
+          "cluster_count": 10,
+          "loss_count": 13,
+          "mean_makespan_improvement": 4.266666666666667,
+          "mean_relative_improvement": 0.0039729738606729985,
+          "median_makespan_improvement": 2.0,
+          "median_relative_improvement": 0.003289473684210526,
+          "paired_count": 30,
+          "relative_bootstrap_95_ci": [
+            -0.03137748627709074,
+            0.042513120605894225
+          ],
+          "tie_count": 0,
+          "win_count": 17
+        },
+        "kacem": {
+          "bootstrap_95_ci": [
+            -9.1,
+            28.733333333333334
+          ],
+          "ci_lower_positive": false,
+          "cluster_count": 10,
+          "loss_count": 10,
+          "mean_makespan_improvement": 9.8,
+          "mean_relative_improvement": 0.018675227247834304,
+          "median_makespan_improvement": 1.0,
+          "median_relative_improvement": 0.005649717514124294,
+          "paired_count": 30,
+          "relative_bootstrap_95_ci": [
+            -0.039899414885126515,
+            0.07604821094201925
+          ],
+          "tie_count": 4,
+          "win_count": 16
+        }
+      },
+      "severity": {
+        "high": {
+          "bootstrap_95_ci": [
+            -23.9,
+            16.8
+          ],
+          "ci_lower_positive": false,
+          "cluster_count": 20,
+          "loss_count": 11,
+          "mean_makespan_improvement": -3.55,
+          "mean_relative_improvement": -0.006203918523990435,
+          "median_makespan_improvement": -1.0,
+          "median_relative_improvement": -0.0015408320493066256,
+          "paired_count": 20,
+          "relative_bootstrap_95_ci": [
+            -0.04852428241102591,
+            0.037995027818286634
+          ],
+          "tie_count": 1,
+          "win_count": 8
+        },
+        "low": {
+          "bootstrap_95_ci": [
+            -0.9,
+            32.7
+          ],
+          "ci_lower_positive": false,
+          "cluster_count": 20,
+          "loss_count": 4,
+          "mean_makespan_improvement": 15.6,
+          "mean_relative_improvement": 0.023139013649450237,
+          "median_makespan_improvement": 9.0,
+          "median_relative_improvement": 0.015625,
+          "paired_count": 20,
+          "relative_bootstrap_95_ci": [
+            -0.017641478021922025,
+            0.0640227178080984
+          ],
+          "tie_count": 2,
+          "win_count": 14
+        },
+        "medium": {
+          "bootstrap_95_ci": [
+            -8.4,
+            27.4
+          ],
+          "ci_lower_positive": false,
+          "cluster_count": 20,
+          "loss_count": 8,
+          "mean_makespan_improvement": 9.05,
+          "mean_relative_improvement": 0.01703720653730116,
+          "median_makespan_improvement": 4.0,
+          "median_relative_improvement": 0.01098901098901099,
+          "paired_count": 20,
+          "relative_bootstrap_95_ci": [
+            -0.023270758267151335,
+            0.05824104907573605
+          ],
+          "tie_count": 1,
+          "win_count": 11
+        }
+      },
+      "topology": {
+        "maze": {
+          "bootstrap_95_ci": [
+            -7.866666666666666,
+            28.933333333333334
+          ],
+          "ci_lower_positive": false,
+          "cluster_count": 10,
+          "loss_count": 10,
+          "mean_makespan_improvement": 11.0,
+          "mean_relative_improvement": 0.019960535381749082,
+          "median_makespan_improvement": 9.0,
+          "median_relative_improvement": 0.014778325123152709,
+          "paired_count": 30,
+          "relative_bootstrap_95_ci": [
+            -0.030606125567590573,
+            0.06371992249710391
+          ],
+          "tie_count": 1,
+          "win_count": 19
+        },
+        "random": {
+          "bootstrap_95_ci": [
+            -19.266666666666666,
+            28.233333333333334
+          ],
+          "ci_lower_positive": false,
+          "cluster_count": 10,
+          "loss_count": 13,
+          "mean_makespan_improvement": 3.066666666666667,
+          "mean_relative_improvement": 0.0026876657267582292,
+          "median_makespan_improvement": 0.0,
+          "median_relative_improvement": 0.0,
+          "paired_count": 30,
+          "relative_bootstrap_95_ci": [
+            -0.04272158112020817,
+            0.05593841225008807
+          ],
+          "tie_count": 3,
+          "win_count": 14
+        }
+      }
+    },
+    "fixed_reassignment_vs_wait": {
+      "bootstrap_95_ci": [
+        -7.816666666666666,
+        22.433333333333334
+      ],
+      "ci_lower_positive": false,
+      "cluster_count": 20,
+      "loss_count": 23,
+      "mean_makespan_improvement": 7.033333333333333,
+      "mean_relative_improvement": 0.011324100554253654,
+      "median_makespan_improvement": 2.0,
+      "median_relative_improvement": 0.0072254335260115606,
+      "paired_count": 60,
+      "relative_bootstrap_95_ci": [
+        -0.02302257237645906,
+        0.045888338204324614
+      ],
+      "tie_count": 4,
+      "win_count": 33
+    },
+    "scope_distribution": {
+      "fattahi": {
+        "4": 27,
+        "5": 3
+      },
+      "kacem": {
+        "10": 6,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 3,
+        "7": 3,
+        "9": 6
+      }
+    }
+  },
+  "error_count": 0,
+  "errors": [],
+  "fallback_count": 0,
+  "frozen_rule": {
+    "eligible_action": "single_operation_reassignment",
+    "fallback_action": "wait_for_repair",
+    "feature": "repair_scope_size",
+    "operator": ">=",
+    "threshold": 18
+  },
+  "infrastructure_gate": {
+    "all_cases_have_target": true,
+    "all_selected_outcomes_complete": true,
+    "no_development_instance_contamination": true,
+    "no_runner_errors": true,
+    "required_actions_present": true,
+    "selected_invariants_100pct": true,
+    "wait_outcomes_complete": true
+  },
+  "infrastructure_status": "PASSED",
+  "instances": [
+    "k2.json",
+    "mfjs02.json"
+  ],
+  "missing_action_rows": [],
+  "reassignment_rate": 0.0,
+  "records": [
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        0
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 0,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 675.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 675.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        0
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 0,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 684.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 684.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        0
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 0,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 575.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 575.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        1
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 1,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 609.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 609.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        1
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 1,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 621.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 621.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        1
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 1,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 649.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 649.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        2
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 2,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 620.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 620.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        2
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 2,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 587.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 587.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        2
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 2,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 598.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 598.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        3
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 3,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 688.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 688.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        3
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 3,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 692.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 692.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        3
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 3,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 709.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 709.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        4
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 4,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 699.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 699.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        4
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 4,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 672.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 672.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "maze",
+        4
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 4,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 695.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 695.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        0
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 0,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 612.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 612.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        0
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 0,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 612.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 612.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        0
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 0,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 622.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 622.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        1
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 5,
+      "seed": 1,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 662.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 662.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        1
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 5,
+      "seed": 1,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 663.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 663.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        1
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 5,
+      "seed": 1,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 659.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 659.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        2
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 2,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 655.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 655.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        2
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 2,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 655.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 655.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        2
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 2,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 657.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 657.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        3
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 3,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 555.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 555.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        3
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 3,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 546.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 546.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        3
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 3,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 558.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 558.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        4
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 4,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 608.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 608.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        4
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 4,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 613.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 613.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "fattahi",
+        "random",
+        4
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "fattahi",
+      "instance": "mfjs02.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 4,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 601.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 601.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        0
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 10,
+      "seed": 0,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 427.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 427.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        0
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 10,
+      "seed": 0,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 427.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 427.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        0
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 10,
+      "seed": 0,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 427.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 427.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        1
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 7,
+      "seed": 1,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 361.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 361.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        1
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 7,
+      "seed": 1,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 361.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 361.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        1
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 7,
+      "seed": 1,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 404.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 404.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        2
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 2,
+      "seed": 2,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 299.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 299.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        2
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 2,
+      "seed": 2,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 284.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 284.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        2
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 2,
+      "seed": 2,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 284.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 284.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        3
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 3,
+      "seed": 3,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 371.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 371.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        3
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 3,
+      "seed": 3,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 371.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 371.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        3
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 3,
+      "seed": 3,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 342.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 342.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        4
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 9,
+      "seed": 4,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 310.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 310.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        4
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 9,
+      "seed": 4,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 299.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 299.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "maze",
+        4
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 9,
+      "seed": 4,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 299.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "maze",
+      "wait_capped_makespan": 299.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        0
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 5,
+      "seed": 0,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 337.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 337.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        0
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 5,
+      "seed": 0,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 337.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 337.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        0
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 5,
+      "seed": 0,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 306.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 306.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        1
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 6,
+      "seed": 1,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 192.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 192.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        1
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 6,
+      "seed": 1,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 208.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 208.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        1
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 6,
+      "seed": 1,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 208.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 208.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        2
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 2,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 204.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 204.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        2
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 2,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 204.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 204.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        2
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 4,
+      "seed": 2,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 204.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 204.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        3
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 9,
+      "seed": 3,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 279.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 279.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        3
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 9,
+      "seed": 3,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 279.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 279.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        3
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 9,
+      "seed": 3,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 290.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 290.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        4
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 10,
+      "seed": 4,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 173.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "low",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 173.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        4
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 10,
+      "seed": 4,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 182.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "medium",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 182.0,
+      "wait_done": true
+    },
+    {
+      "cluster": [
+        "kacem",
+        "random",
+        4
+      ],
+      "fallback_to_wait_due_to_ineligibility": false,
+      "family": "kacem",
+      "instance": "k2.json",
+      "makespan_improvement": 0.0,
+      "relative_improvement": 0.0,
+      "repair_scope_size": 10,
+      "seed": 4,
+      "selected_action": "wait_for_repair",
+      "selected_capped_makespan": 177.0,
+      "selected_done": true,
+      "selected_invariants": {
+        "checks": {
+          "cancelled_task_not_executed": true,
+          "event_applied": true,
+          "loaded_transports_preserved": true,
+          "machine_queues_preserved": true,
+          "no_duplicate_finished_task_id": true,
+          "no_duplicate_operation_delivery": true,
+          "no_gateway_failure": true,
+          "outcome_present": true,
+          "preemption_counts_preserved": true,
+          "processing_elapsed_preserved": true,
+          "processing_operations_preserved": true,
+          "response_applied": true,
+          "terminal_transport_count_valid": true,
+          "transport_semantics_valid": true
+        },
+        "passed": true
+      },
+      "severity": "high",
+      "single_reassignment_eligible": true,
+      "topology": "random",
+      "wait_capped_makespan": 177.0,
+      "wait_done": true
+    }
+  ],
+  "schema_version": "skycausal.machine-scope-selector.v1",
+  "selected_invariant_pass_count": 60,
+  "selection_count": {
+    "wait_for_repair": 60
+  },
+  "study_type": "independent_confirmation",
+  "subgroups": {
+    "family": {
+      "fattahi": {
+        "bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "ci_lower_positive": false,
+        "cluster_count": 10,
+        "loss_count": 0,
+        "mean_makespan_improvement": 0.0,
+        "mean_relative_improvement": 0.0,
+        "median_makespan_improvement": 0.0,
+        "median_relative_improvement": 0.0,
+        "paired_count": 30,
+        "relative_bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "tie_count": 30,
+        "win_count": 0
+      },
+      "kacem": {
+        "bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "ci_lower_positive": false,
+        "cluster_count": 10,
+        "loss_count": 0,
+        "mean_makespan_improvement": 0.0,
+        "mean_relative_improvement": 0.0,
+        "median_makespan_improvement": 0.0,
+        "median_relative_improvement": 0.0,
+        "paired_count": 30,
+        "relative_bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "tie_count": 30,
+        "win_count": 0
+      }
+    },
+    "severity": {
+      "high": {
+        "bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "ci_lower_positive": false,
+        "cluster_count": 20,
+        "loss_count": 0,
+        "mean_makespan_improvement": 0.0,
+        "mean_relative_improvement": 0.0,
+        "median_makespan_improvement": 0.0,
+        "median_relative_improvement": 0.0,
+        "paired_count": 20,
+        "relative_bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "tie_count": 20,
+        "win_count": 0
+      },
+      "low": {
+        "bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "ci_lower_positive": false,
+        "cluster_count": 20,
+        "loss_count": 0,
+        "mean_makespan_improvement": 0.0,
+        "mean_relative_improvement": 0.0,
+        "median_makespan_improvement": 0.0,
+        "median_relative_improvement": 0.0,
+        "paired_count": 20,
+        "relative_bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "tie_count": 20,
+        "win_count": 0
+      },
+      "medium": {
+        "bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "ci_lower_positive": false,
+        "cluster_count": 20,
+        "loss_count": 0,
+        "mean_makespan_improvement": 0.0,
+        "mean_relative_improvement": 0.0,
+        "median_makespan_improvement": 0.0,
+        "median_relative_improvement": 0.0,
+        "paired_count": 20,
+        "relative_bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "tie_count": 20,
+        "win_count": 0
+      }
+    },
+    "topology": {
+      "maze": {
+        "bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "ci_lower_positive": false,
+        "cluster_count": 10,
+        "loss_count": 0,
+        "mean_makespan_improvement": 0.0,
+        "mean_relative_improvement": 0.0,
+        "median_makespan_improvement": 0.0,
+        "median_relative_improvement": 0.0,
+        "paired_count": 30,
+        "relative_bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "tie_count": 30,
+        "win_count": 0
+      },
+      "random": {
+        "bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "ci_lower_positive": false,
+        "cluster_count": 10,
+        "loss_count": 0,
+        "mean_makespan_improvement": 0.0,
+        "mean_relative_improvement": 0.0,
+        "median_makespan_improvement": 0.0,
+        "median_relative_improvement": 0.0,
+        "paired_count": 30,
+        "relative_bootstrap_95_ci": [
+          0.0,
+          0.0
+        ],
+        "tie_count": 30,
+        "win_count": 0
+      }
+    }
+  },
+  "summary": {
+    "bootstrap_95_ci": [
+      0.0,
+      0.0
+    ],
+    "ci_lower_positive": false,
+    "cluster_count": 20,
+    "loss_count": 0,
+    "mean_makespan_improvement": 0.0,
+    "mean_relative_improvement": 0.0,
+    "median_makespan_improvement": 0.0,
+    "median_relative_improvement": 0.0,
+    "paired_count": 60,
+    "relative_bootstrap_95_ci": [
+      0.0,
+      0.0
+    ],
+    "tie_count": 60,
+    "win_count": 0
+  },
+  "target_case_count": 20,
+  "unit_count": 60,
+  "value_gate": {
+    "bootstrap_ci_lower_positive": false,
+    "both_families_nonnegative": true,
+    "completion_not_below_wait": true,
+    "mean_improvement_positive": false,
+    "reassignment_rate_at_least_20pct": false
+  },
+  "value_status": "NOT_PASSED"
+}

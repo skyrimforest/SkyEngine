@@ -1,6 +1,6 @@
 # 机器故障 Scope 选择器独立验证协议
 
-状态：规则与验证集已冻结，等待 clean-commit 执行
+状态：已执行，Infrastructure Gate 通过，Value Gate 未通过
 
 日期：2026-08-03
 
@@ -162,3 +162,49 @@ cluster 为 `(family, topology, seed)`，三个 severity 同组 bootstrap，
 
 未通过时不得用验证集重新调阈值。下一步应重新审查 branch point、动作定义或
 成本特征，并使用第三组未见实例验证新规则。
+
+## 九、验证结果
+
+正式实验 commit：
+
+```text
+b8a4b7a074477ec68bf1d2eecd61c0bf641015a0
+dirty=false
+```
+
+基础设施：
+
+```text
+20/20 cases found branch point
+0 runner errors
+60/60 selected outcomes complete
+60/60 selected invariants passed
+```
+
+验证 scope：
+
+```text
+mfjs02: 4-5
+k2:     2-10
+```
+
+冻结阈值 18 未覆盖任何验证 unit，选择器 60/60 回退为等待：
+
+```text
+mean improvement: 0.00
+95% CI: [0.00, 0.00]
+intervention rate: 0%
+Value Gate: NOT_PASSED
+```
+
+固定改单工序诊断为：
+
+```text
+mean improvement: +7.03
+95% CI: [-7.82, 22.43]
+33 win / 4 tie / 23 loss
+```
+
+结论：scope-only 关系没有跨实例外推，且规则退化为全等待。按停止条件终止该
+路线，不在 `mfjs02/k2` 上调阈值。固定动作仍有异质价值，后续估计器必须转向
+等待阻塞传播、完整机器承诺、运输拥堵和计划变更成本，并使用第三组实例验证。

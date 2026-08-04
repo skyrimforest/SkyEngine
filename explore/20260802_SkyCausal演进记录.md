@@ -1263,3 +1263,37 @@ clean reference 在 1500 和 3000 steps 都不能完成。没有查看 treatment
 terminal outcome，且没有删除单个失败 seed。按 1500-step clean completion
 和 branch-point 覆盖筛选后，Kacem `k2` 在 10/10 topology-seed cases 中全部
 通过，因此第二个验证实例修订为 `k2`。阈值和其它实验条件保持不变。
+
+#### Scope 规则独立验证结果
+
+正式实验使用 clean commit `b8a4b7a`，验证实例为 `mfjs02/k2`：
+
+```text
+Infrastructure Gate: PASSED
+20/20 branch points
+0 runner errors
+60/60 selected completion
+60/60 selected invariants
+```
+
+但验证 scope 全部落在 2-10，冻结阈值 18 从未触发：
+
+```text
+selection: 60 wait / 0 reassignment
+mean improvement: 0.00
+95% CI: [0.00, 0.00]
+Value Gate: NOT_PASSED
+```
+
+固定改单工序诊断：
+
+```text
+mean improvement: +7.03
+95% CI: [-7.82, 22.43]
+33 win / 4 tie / 23 loss
+```
+
+这说明失败的是 scope-only 外推关系，不是动作必然无价值。开发集的 scope 更像
+实例规模代理，不能作为论文机制。按预注册停止条件终止该路线，不在验证集调
+阈值。下一版估计器回到等待阻塞传播、完整未来机器承诺、AGV 拥堵、多后继传播
+和计划变更成本；`mfjs02/k2` 只能作为开发数据，后续确认需使用第三组实例。

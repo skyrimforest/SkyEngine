@@ -97,6 +97,19 @@ class MachineScopeSelectorTest(unittest.TestCase):
                 "no_development_instance_contamination"
             ]
         )
+        self.assertEqual(
+            result["diagnostics"]["scope_distribution"],
+            {
+                "brandimarte": {"18": 1},
+                "fattahi": {"17": 1},
+            },
+        )
+        self.assertEqual(
+            result["diagnostics"]["fixed_reassignment_vs_wait"][
+                "mean_makespan_improvement"
+            ],
+            10.0,
+        )
 
     def test_ineligible_reassignment_falls_back_to_wait(self):
         cases = [
