@@ -1478,3 +1478,44 @@ maze/random 分别为 7/8 个分歧 clusters。全部预注册 Coverage Gate 通
 operation-disagreement cohort，并要求 completion/invariants 100%、cluster
 bootstrap CI 下界大于 0、两个实例的平均改善均为正；agreement cohort 必须物理
 hash 一致。
+
+#### 工序-机器组合 terminal Value Gate
+
+clean commit `3ce248d` 完成 40 cases、360 terminal branches：
+
+```text
+Infrastructure Gate: PASSED
+360/360 completion
+360/360 invariants
+0 runner errors
+78/78 agreement outcomes and physical hashes identical
+```
+
+operation-disagreement cohort：
+
+```text
+42 units / 15 clusters
+21 win / 1 tie / 20 loss
+mean improvement: -5.55
+95% CI: [-24.17, 12.53]
+Value Gate: NOT_PASSED
+```
+
+实例结果方向相反：
+
+```text
+k2:   mean +13.35, CI [-13.43, 34.67]
+mk01: mean -22.73, CI [-43.00, -1.46]
+```
+
+在线 predicted pair gain 的校准也发生反转：
+
+```text
+k2:   Pearson +0.548, sign 70.0%
+mk01: Pearson -0.036, sign 31.8%
+```
+
+因此扩大 operation-machine pair 虽然产生了足够动作差异，但不能稳定提高
+makespan。失败已排除 branch 污染、动作空操作和样本无分歧，当前问题收敛为
+v3 对 FJSP 结构异质性的建模错误。下一步只做 `mk01/k2` 误差分解，不继续扩大
+动作或引入学习方法。

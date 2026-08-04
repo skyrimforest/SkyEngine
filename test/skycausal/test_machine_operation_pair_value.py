@@ -38,6 +38,15 @@ def _row(action, severity, operation, makespan, physical_hash):
                 "selected": {
                     "operation": operation,
                     "to_machine": 1,
+                    "estimated_reassignment_advantage": (
+                        8.0
+                        if (
+                            action
+                            == PHYSICAL_COST_OPERATION_MACHINE_REASSIGNMENT
+                            and operation == "1:2"
+                        )
+                        else 2.0
+                    ),
                 }
             },
         },

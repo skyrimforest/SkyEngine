@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 from experiment.skycausal.analyze_machine_response_value import (
@@ -21,6 +22,50 @@ from experiment.skycausal.machine_response import (
 
 
 ANALYSIS_SCHEMA_VERSION = "skycausal.machine-operation-pair-value.v1"
+
+
+def _pearson(xs: list[float], ys: list[float]) -> float:
+    if len(xs) != len(ys) or not xs:
+        return 0.0
+    mean_x = sum(xs) / len(xs)
+    mean_y = sum(ys) / len(ys)
+    numerator = sum(
+        (x - mean_x) * (y - mean_y)
+        for x, y in zip(xs, ys)
+    )
+    denominator = math.sqrt(
+        sum((x - mean_x) ** 2 for x in xs)
+        * sum((y - mean_y) ** 2 for y in ys)
+    )
+    return numerator / denominator if denominator > 0 else 0.0
+
+
+def _prediction_summary(records: list[dict]) -> dict:
+    predicted = [
+        float(record["predicted_pair_gain"]) for record in records
+    ]
+    realized = [
+        float(record["makespan_improvement"]) for record in records
+    ]
+    return {
+        "count": len(records),
+        "mean_predicted_pair_gain": (
+            sum(predicted) / len(predicted) if predicted else 0.0
+        ),
+        "mean_realized_improvement": (
+            sum(realized) / len(realized) if realized else 0.0
+        ),
+        "pearson_correlation": _pearson(predicted, realized),
+        "sign_accuracy": (
+            sum(
+                (estimate > 0) == (actual > 0)
+                for estimate, actual in zip(predicted, realized)
+            )
+            / len(records)
+            if records
+            else 0.0
+        ),
+    }
 
 
 def _selected(row: dict) -> dict:
@@ -159,6 +204,14 @@ def analyze(cases: list[dict], errors: list[dict] | None = None) -> dict:
                     "pair_operation": pair_selected["operation"],
                     "pair_machine": int(pair_selected["to_machine"]),
                     "operation_disagreement": operation_disagreement,
+                    "predicted_pair_gain": float(
+                        pair_selected[
+                            "estimated_reassignment_advantage"
+                        ]
+                        - machine_selected[
+                            "estimated_reassignment_advantage"
+                        ]
+                    ),
                 }
             )
             all_records.append(pair_record)
@@ -199,6 +252,30 @@ def analyze(cases: list[dict], errors: list[dict] | None = None) -> dict:
         )
         for instance in sorted(
             {row["instance"] for row in disagreement_records}
+        )
+    }
+    by_topology = {
+        topology: _comparison_summary(
+            [
+                row
+                for row in disagreement_records
+                if row["topology"] == topology
+            ]
+        )
+        for topology in sorted(
+            {row["topology"] for row in disagreement_records}
+        )
+    }
+    by_severity = {
+        severity: _comparison_summary(
+            [
+                row
+                for row in disagreement_records
+                if row["severity"] == severity
+            ]
+        )
+        for severity in sorted(
+            {row["severity"] for row in disagreement_records}
         )
     }
     positive_instances = [
@@ -268,7 +345,24 @@ def analyze(cases: list[dict], errors: list[dict] | None = None) -> dict:
             "disagreement": disagreement_summary,
             "agreement": _comparison_summary(agreement_records),
             "by_instance": by_instance,
+            "by_topology": by_topology,
+            "by_severity": by_severity,
             "positive_mean_instances": positive_instances,
+            "prediction_calibration": {
+                "overall": _prediction_summary(
+                    disagreement_records
+                ),
+                "by_instance": {
+                    instance: _prediction_summary(
+                        [
+                            row
+                            for row in disagreement_records
+                            if row["instance"] == instance
+                        ]
+                    )
+                    for instance in sorted(by_instance)
+                },
+            },
             "records": all_records,
         },
         "pair_vs_wait": _comparison_summary(pair_vs_wait),
