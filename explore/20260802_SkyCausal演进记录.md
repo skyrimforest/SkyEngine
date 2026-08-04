@@ -1425,3 +1425,31 @@ k2:     2
 工程修复保留，但当前证据不支持“只改候选机器排序”作为后续主路线。若继续基础
 机制诊断，应扩大到 operation-machine pair 选择，而不是继续调整相同 v3 排序
 权重。
+
+### 工序-机器组合选择实现
+
+新增互斥实验动作：
+
+```text
+physical_cost_operation_machine_reassignment
+```
+
+该动作仍只改派一个工序，但不再固定 planned start 最早的 operation。实现顺序：
+
+1. 枚举全部 eligible operations；
+2. 为每个 operation 选择 v3 advantage 最大的健康可达机器；
+3. 在所有 operation-machine pairs 中选择 predicted advantage 最大者；
+4. 使用既有单工序 PlanRevision 激活。
+
+历史 v1 动作和固定最早工序的 v3 机器排序动作均保持不变。新增审计字段覆盖：
+
+- eligible operation count；
+- eligible operation-machine pair count；
+- v1 selected operation；
+- global pair selected operation/machine；
+- operation disagreement；
+- 每个 operation 的最佳 v3 pair estimate。
+
+pair tie-break 固定为 advantage、planned start、operation key、machine id。
+91 项 Docker SkyCausal 回归通过。Coverage Gate 仍要求至少 15 个多工序 cluster、
+10 个 operation-disagreement cluster，且跨两个实例与两类 topology。

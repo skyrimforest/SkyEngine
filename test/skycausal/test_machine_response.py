@@ -17,11 +17,13 @@ from experiment.skycausal.machine_response import (
     HOLD_UNPICKED_AT_SOURCE,
     MACHINE_BREAKDOWN,
     MACHINE_RESPONSE_ACTIONS,
+    PHYSICAL_COST_OPERATION_MACHINE_REASSIGNMENT,
     PHYSICAL_COST_SINGLE_OPERATION_REASSIGNMENT,
     SINGLE_OPERATION_REASSIGNMENT,
     WAIT_FOR_REPAIR,
     _penv,
     _route_profile,
+    _select_reassignment_candidate,
     machine_response_controller,
 )
 from experiment.skycausal.run_machine_response_value import (
@@ -142,6 +144,7 @@ class MachineResponseTest(unittest.TestCase):
                 HOLD_UNPICKED_AT_SOURCE,
                 SINGLE_OPERATION_REASSIGNMENT,
                 PHYSICAL_COST_SINGLE_OPERATION_REASSIGNMENT,
+                PHYSICAL_COST_OPERATION_MACHINE_REASSIGNMENT,
                 AFFECTED_JOB_PARTIAL_RESCHEDULING,
             ),
         )
@@ -425,6 +428,64 @@ class MachineResponseTest(unittest.TestCase):
         )
         self.assertEqual(pending.assigned_machine, 2)
         self.assertEqual(solver.transfer_requests[0].destination, (2, 0))
+
+    def test_v3_pair_ranking_can_select_a_later_operation(self):
+        def candidate(operation, planned_start, advantage, machine_id):
+            variant = {
+                "to_machine": machine_id,
+                "estimated_reassignment_advantage": advantage,
+            }
+            return {
+                "operation": operation,
+                "planned_start": planned_start,
+                "candidate_machine_estimates": [{}, {}],
+                "_selection_variants": {
+                    "v1_local_completion": dict(variant),
+                    "v3_physical_cost": dict(variant),
+                },
+            }
+
+        candidates = [
+            candidate("0:1", 10.0, 2.0, 1),
+            candidate("1:2", 12.0, 8.0, 2),
+        ]
+
+        machine_only = _select_reassignment_candidate(
+            candidates,
+            "v3_physical_cost",
+        )
+        pair = _select_reassignment_candidate(
+            candidates,
+            "v3_operation_machine_pair",
+        )
+
+        self.assertEqual(machine_only["operation"], "0:1")
+        self.assertEqual(pair["operation"], "1:2")
+        self.assertEqual(pair["to_machine"], 2)
+        self.assertEqual(pair["eligible_operation_count"], 2)
+        self.assertTrue(pair["v1_pair_operation_disagreement"])
+
+    def test_v3_pair_action_reuses_single_operation_activation(self):
+        env, solver, pending = self._three_machine_ranking_fixture()
+
+        audit = machine_response_controller(
+            PHYSICAL_COST_OPERATION_MACHINE_REASSIGNMENT
+        ).apply(
+            env,
+            self._coordinator(solver),
+            self._event(),
+        )
+
+        self.assertEqual(audit["status"], "applied")
+        self.assertEqual(audit["actions"][0]["operation"], "0:1")
+        self.assertEqual(audit["actions"][0]["to_machine"], 2)
+        self.assertEqual(
+            audit["actions"][0]["online_estimates"][
+                "selection_strategy"
+            ],
+            "v3_operation_machine_pair",
+        )
+        self.assertEqual(pending.assigned_machine, 2)
 
     def test_partial_rescheduling_uses_existing_cp_sat_path(self):
         env, solver, session, pending, _old_task = self._fixture()
