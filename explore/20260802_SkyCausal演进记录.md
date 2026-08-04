@@ -1323,3 +1323,42 @@ leave-one-FJSP-instance-out
 
 实例名只用于切折，不作为模型输入。系统规模上下文只记录、不进入首轮模型，
 避免重演 scope 代理 benchmark size 的错误。
+
+#### v3 正式诊断结果
+
+clean commit `6001b96` 上完成四个实例、40 cases、120 units 采集：
+
+```text
+Infrastructure Gate: PASSED
+120/120 diagnostics available
+0 runner errors
+dirty=false
+```
+
+估计器比较：
+
+```text
+v1: Pearson -0.064, sign 46.7%, policy mean -2.19
+v2: Pearson -0.068, sign 48.3%, policy mean -0.92
+v3: Pearson +0.268, sign 53.3%, policy mean +3.22
+```
+
+v3 policy 95% CI 为 `[-1.86, 8.81]`，仍未通过 Value Gate。留一实例 ridge
+进一步恶化：
+
+```text
+Pearson -0.199
+sign accuracy 40.0%
+policy mean -6.33
+95% CI [-17.73, 4.19]
+```
+
+三个物理分量的 pooled Pearson 超过 0.30：
+
+- 候选机器外部性避免：`+0.391`；
+- 运输时长优势：`+0.376`；
+- 故障机器外部性优势：`+0.330`。
+
+这说明 v3 找到了增量信号，但信号到收益的映射不能跨 FJSP 实例稳定。当前原子
+动作仍由 v1 局部完工时间选择候选机器，v3 只评估该既定候选；下一步优先验证
+候选机器排序是否限制了估计上限，不在相同 120 units 上继续搜索权重。

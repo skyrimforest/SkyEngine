@@ -10,7 +10,7 @@ from experiment.skycausal.analyze_machine_reassignment_estimator import (
 
 def _outcome_unit(instance, seed, improvement):
     return {
-        "key": (instance, "fixture", "maze", seed, "low"),
+        "key": (instance, "maze", seed, "low"),
         "instance": instance,
         "family": "fixture",
         "topology": "maze",
@@ -59,7 +59,7 @@ def _v3_diagnostic(advantage):
 
 class MachineReassignmentEstimatorTest(unittest.TestCase):
     def test_build_rows_extracts_only_physical_v3_model_features(self):
-        key = ("a.json", "fixture", "maze", 0, "low")
+        key = ("a.json", "maze", 0, "low")
         outcome = _outcome_unit("a.json", 0, 5.0)
         diagnostics = {
             key: {

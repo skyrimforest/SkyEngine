@@ -52,7 +52,6 @@ def _read_json(path: Path) -> dict:
 def _unit_key(case: dict, severity: str) -> tuple:
     return (
         Path(case["fjsp_path"]).name,
-        case["family"],
         case["topology"],
         int(case["seed"]),
         severity,
@@ -109,11 +108,11 @@ def load_outcomes(paths: list[Path]) -> dict[tuple, dict]:
                 units[key] = {
                     "key": key,
                     "instance": key[0],
-                    "family": key[1],
-                    "topology": key[2],
-                    "seed": key[3],
-                    "severity": key[4],
-                    "cluster": (key[0], key[2], key[3]),
+                    "family": case["family"],
+                    "topology": key[1],
+                    "seed": key[2],
+                    "severity": key[3],
+                    "cluster": (key[0], key[1], key[2]),
                     "wait_done": bool(wait["outcome"]["done"]),
                     "reassignment_done": bool(
                         reassignment["outcome"]["done"]
