@@ -8,7 +8,8 @@ Online 模式：适配 A*、MAPF-GPT 等逐帧决策算法。
 from collections import defaultdict
 from collections import deque
 from copy import deepcopy
-from time import perf_counter
+from time import perf_counter, time_ns
+from uuid import uuid4
 
 import numpy as np
 import requests
@@ -109,6 +110,9 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         eecbs_sipp: bool = False,
         lns_sipp: bool = False,
         cbsh2_sipp: bool = False,
+        cancellation_grace_ms: int = 50,
+        cancel_ack_timeout_ms: int = 250,
+        deadline_fallback: str = "wait_and_replan",
         **kwargs,
     ):
         super().__init__(service_url=service_url, timeout=timeout)
@@ -131,6 +135,17 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         self.eecbs_sipp = bool(eecbs_sipp)
         self.lns_sipp = bool(lns_sipp)
         self.cbsh2_sipp = bool(cbsh2_sipp)
+        self.cancellation_grace_ms = int(cancellation_grace_ms)
+        self.cancel_ack_timeout_ms = int(cancel_ack_timeout_ms)
+        self.deadline_fallback = str(deadline_fallback)
+        if self.cancellation_grace_ms < 0:
+            raise ValueError("cancellation_grace_ms must be non-negative")
+        if self.cancel_ack_timeout_ms <= 0:
+            raise ValueError("cancel_ack_timeout_ms must be positive")
+        if self.deadline_fallback != "wait_and_replan":
+            raise ValueError(
+                "deadline_fallback must be 'wait_and_replan'"
+            )
         self._probe_rng = np.random.RandomState(self.seed + 991)
         self._solver_seed_count = 0
         self._steps_since_replan = 0
@@ -157,9 +172,143 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         self._remote_init_payload = None
         self._remote_steps_consumed = 0
         self._remote_consumed_actions = []
+        self._fallback_actions = None
+        self._remote_session_prefix = "mapf-session"
+        self.start_new_remote_session()
+
+    def start_new_remote_session(self) -> str:
+        self._remote_session_id = (
+            f"{self._remote_session_prefix}-{uuid4().hex}"
+        )
+        self._remote_session_initialized = False
+        return self._remote_session_id
+
+    def set_remote_session_prefix(self, prefix: str) -> str:
+        normalized = str(prefix).strip()
+        if not normalized:
+            raise ValueError("remote session prefix must not be empty")
+        self.close_remote_session()
+        self._remote_session_prefix = normalized
+        return self.start_new_remote_session()
+
+    def close_remote_session(self) -> dict:
+        if not getattr(
+            self,
+            "_remote_session_initialized",
+            False,
+        ):
+            return {"status": "not_initialized"}
+        session_id = self._remote_session_id
+        try:
+            response = requests.delete(
+                f"{self.service_url}/session/{session_id}",
+                timeout=min(max(self.timeout, 0.05), 1.0),
+            )
+            response.raise_for_status()
+            result = response.json()
+        except Exception as exc:
+            result = {
+                "status": "delete_failed",
+                "exception": f"{type(exc).__name__}: {exc}",
+            }
+        self._remote_session_initialized = False
+        return result
 
     def set_context(self, task_observation):
         self._task_context = task_observation
+
+    def _cancel_solver_request(self, request_id):
+        try:
+            response = requests.post(
+                f"{self.service_url}/cancel/{request_id}",
+                json={"reason": "client_timeout"},
+                timeout=(
+                    min(max(self.timeout, 0.05), 1.0),
+                    self.cancel_ack_timeout_ms / 1000.0,
+                ),
+            )
+            response.raise_for_status()
+            return response.json()
+        except Exception as exc:
+            return {
+                "status": "cancel_failed",
+                "exception": f"{type(exc).__name__}: {exc}",
+            }
+
+    def _post_solver_request(
+        self,
+        endpoint,
+        payload,
+        time_limit_ms,
+        *,
+        hard_deadline_unix_ns=None,
+    ):
+        time_limit_ms = max(1, int(time_limit_ms))
+        request_id = f"mapf-{uuid4().hex}"
+        now_unix_ns = time_ns()
+        request_budget_deadline_unix_ns = (
+            now_unix_ns + time_limit_ms * 1_000_000
+        )
+        if hard_deadline_unix_ns is None:
+            hard_deadline_unix_ns = request_budget_deadline_unix_ns
+        else:
+            hard_deadline_unix_ns = min(
+                int(hard_deadline_unix_ns),
+                request_budget_deadline_unix_ns,
+            )
+        request_payload = deepcopy(payload)
+        request_payload.update(
+            {
+                "request_id": request_id,
+                "session_id": self._remote_session_id,
+                "hard_deadline_unix_ns": hard_deadline_unix_ns,
+            }
+        )
+        remaining_ms = max(
+            0.0,
+            (hard_deadline_unix_ns - now_unix_ns) / 1_000_000.0,
+        )
+        connect_timeout_seconds = max(
+            0.001,
+            min(
+                max(self.timeout, 0.001),
+                1.0,
+                remaining_ms / 1000.0,
+            ),
+        )
+        read_timeout_seconds = (
+            remaining_ms
+            + self.cancellation_grace_ms
+            + self.cancel_ack_timeout_ms
+        ) / 1000.0
+        control = {
+            "request_id": request_id,
+            "hard_deadline_unix_ns": hard_deadline_unix_ns,
+            "time_limit_ms": time_limit_ms,
+            "connect_timeout_seconds": connect_timeout_seconds,
+            "read_timeout_seconds": read_timeout_seconds,
+        }
+        if remaining_ms <= 0:
+            control["cancel"] = {"status": "not_started"}
+            exc = requests.Timeout(
+                f"MAPF request {request_id} has no remaining budget"
+            )
+            exc.mapf_request_control = control
+            raise exc
+        try:
+            response = requests.post(
+                f"{self.service_url}/{endpoint}",
+                json=request_payload,
+                timeout=(
+                    connect_timeout_seconds,
+                    read_timeout_seconds,
+                ),
+            )
+        except requests.Timeout as exc:
+            control["cancel"] = self._cancel_solver_request(request_id)
+            exc.mapf_request_control = control
+            raise
+        return response, control
 
     @staticmethod
     def _extract_global_state(obs):
@@ -472,37 +621,57 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         last_error = None
         failure_attempts = []
         successful_seed = None
+        base_request_control = None
+        replan_deadline_unix_ns = (
+            time_ns() + max(1, self.time_limit_ms) * 1_000_000
+        )
         for attempt in range(self.max_init_retries + 1):
             payload["config"]["seed"] = self.seed + self._solver_seed_count
             payload["config"]["time_limit_ms"] = self.time_limit_ms * (attempt + 1)
             started = perf_counter()
             resp = None
+            request_control = None
             try:
-                resp = requests.post(
-                    f"{self.service_url}/init",
-                    json=payload,
-                    timeout=max(
-                        self.timeout,
-                        payload["config"]["time_limit_ms"] / 1000.0 + 1.0,
-                    ),
+                resp, request_control = self._post_solver_request(
+                    "init",
+                    payload,
+                    payload["config"]["time_limit_ms"],
+                    hard_deadline_unix_ns=replan_deadline_unix_ns,
                 )
                 resp.raise_for_status()
                 response_data = resp.json()
+                self._remote_session_initialized = True
                 successful_seed = payload["config"]["seed"]
+                base_request_control = request_control
                 last_error = None
                 break
             except Exception as exc:
                 self.failure_count += 1
                 last_error = exc
+                if request_control is None:
+                    request_control = getattr(
+                        exc,
+                        "mapf_request_control",
+                        None,
+                    )
                 response_data_failure = {}
                 if resp is not None:
                     try:
                         response_data_failure = resp.json()
                     except Exception:
                         response_data_failure = {}
+                default_failure_type = (
+                    "transport_timeout"
+                    if isinstance(exc, requests.Timeout)
+                    else (
+                        "http_error"
+                        if resp is not None
+                        else "request_error"
+                    )
+                )
                 failure_type = response_data_failure.get(
                     "failure_type",
-                    "http_error" if resp is not None else "request_error",
+                    default_failure_type,
                 )
                 self.failure_type_counts[failure_type] += 1
                 failure_attempts.append(
@@ -515,6 +684,10 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
                         "failure_type": failure_type,
                         "response_error": response_data_failure.get("error"),
                         "exception": f"{type(exc).__name__}: {exc}",
+                        "request_control": request_control,
+                        "deadline_audit": response_data_failure.get(
+                            "deadline_audit"
+                        ),
                     }
                 )
             finally:
@@ -522,6 +695,54 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
                 self.query_count += 1
                 self.query_time_seconds += perf_counter() - started
         if last_error is not None:
+            deadline_failures = {
+                "hard_deadline",
+                "solver_cancelled",
+                "transport_timeout",
+                "request_error",
+            }
+            deadline_or_transport_failure = bool(failure_attempts) and all(
+                item["failure_type"] in deadline_failures
+                for item in failure_attempts
+            )
+            if (
+                deadline_or_transport_failure
+                and self.deadline_fallback == "wait_and_replan"
+            ):
+                event.update(
+                    {
+                        "query_succeeded": False,
+                        "fallback_used": True,
+                        "fallback_policy": self.deadline_fallback,
+                        "base_query_seconds": (
+                            self.query_time_seconds - base_query_started
+                        ),
+                        "base_failure_count": (
+                            self.failure_count - failures_before
+                        ),
+                        "grid": obstacles.tolist(),
+                        "starts": [list(position) for position in starts],
+                        "desired_goals": [
+                            list(position) for position in desired_goals
+                        ],
+                        "assigned_goals": [
+                            list(position) for position in goals
+                        ],
+                        "active_mask": [
+                            bool(value) for value in active_mask
+                        ],
+                        "failure_attempts": failure_attempts,
+                    }
+                )
+                self.query_events.append(event)
+                self._fallback_actions = [0] * len(starts)
+                self._goal_signature = None
+                self._expected_positions = list(starts)
+                self._steps_since_replan = 0
+                self._remote_init_payload = None
+                self._remote_steps_consumed = 0
+                self._remote_consumed_actions = []
+                return
             event.update(
                 {
                     "query_succeeded": False,
@@ -558,6 +779,9 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         refinement_query_seconds = 0.0
         refined_length = None
         refinement_succeeded = False
+        refinement_request_control = None
+        refinement_deadline_audit = None
+        refinement_failure = None
         should_refine = (
             self.refine_plan_threshold > 0
             and initial_plan_length > self.refine_plan_threshold
@@ -586,16 +810,18 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
             }
             started = perf_counter()
             try:
-                refine_resp = requests.post(
-                    f"{self.service_url}/{endpoint}",
-                    json=refine_payload,
-                    timeout=max(
-                        self.timeout,
-                        query_time_limit_ms / 1000.0 + 1.0,
-                    ),
+                refine_resp, refinement_request_control = (
+                    self._post_solver_request(
+                        endpoint,
+                        refine_payload,
+                        query_time_limit_ms,
+                    )
                 )
                 refine_resp.raise_for_status()
                 refined_data = refine_resp.json()
+                refinement_deadline_audit = refined_data.get(
+                    "deadline_audit"
+                )
                 refined_length = int(
                     refined_data.get(
                         "candidate_total_timesteps",
@@ -616,8 +842,35 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
                 )
                 if should_refine and 0 < refined_length < initial_plan_length:
                     self.refinement_improved_count += 1
-            except Exception:
+            except Exception as exc:
                 self.failure_count += 1
+                if refinement_request_control is None:
+                    refinement_request_control = getattr(
+                        exc,
+                        "mapf_request_control",
+                        None,
+                    )
+                failure_payload = {}
+                if "refine_resp" in locals():
+                    try:
+                        failure_payload = refine_resp.json()
+                    except Exception:
+                        failure_payload = {}
+                refinement_deadline_audit = failure_payload.get(
+                    "deadline_audit"
+                )
+                refinement_failure = {
+                    "failure_type": failure_payload.get(
+                        "failure_type",
+                        (
+                            "transport_timeout"
+                            if isinstance(exc, requests.Timeout)
+                            else "request_error"
+                        ),
+                    ),
+                    "error": failure_payload.get("error"),
+                    "exception": f"{type(exc).__name__}: {exc}",
+                }
             finally:
                 if should_refine:
                     self._solver_seed_count += 1
@@ -639,6 +892,8 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
                 "solver": response_data.get("solver"),
                 "native_objective": response_data.get("native_objective"),
                 "solver_runtime_ms": response_data.get("runtime_ms"),
+                "request_control": base_request_control,
+                "deadline_audit": response_data.get("deadline_audit"),
                 "path_makespan": response_data.get("path_makespan"),
                 "sum_of_costs": response_data.get("sum_of_costs"),
                 "suboptimality_bound": response_data.get("suboptimality_bound"),
@@ -660,6 +915,9 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
                     else None
                 ),
                 "refinement_query_seconds": refinement_query_seconds,
+                "refinement_request_control": refinement_request_control,
+                "refinement_deadline_audit": refinement_deadline_audit,
+                "refinement_failure": refinement_failure,
             }
         )
         self.query_events.append(event)
@@ -667,6 +925,7 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
             desired_goals,
             active_mask,
         )
+        self._fallback_actions = None
         self._expected_positions = list(starts)
         self._steps_since_replan = 0
         self._remote_init_payload = selected_init_payload
@@ -697,9 +956,15 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         ):
             self._initialize_plan(obstacles, starts, desired_goals, active_mask)
 
+        if self._fallback_actions is not None:
+            actions = list(self._fallback_actions)
+            self._fallback_actions = None
+            self._expected_positions = list(starts)
+            return actions
+
         resp = requests.post(
             f"{self.service_url}/plan",
-            json={},
+            json={"session_id": self._remote_session_id},
             timeout=self.timeout,
         )
         resp.raise_for_status()
@@ -732,7 +997,13 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         attributes = {
             key: value
             for key, value in vars(self).items()
-            if key != "_task_context"
+            if key
+            not in {
+                "_task_context",
+                "_remote_session_id",
+                "_remote_session_initialized",
+                "_remote_session_prefix",
+            }
         }
         return {
             "schema_version": "skycausal.rolling-mapf-state.v1",
@@ -740,10 +1011,18 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         }
 
     def set_state(self, state):
+        session_prefix = getattr(
+            self,
+            "_remote_session_prefix",
+            "mapf-session",
+        )
+        self.close_remote_session()
         attributes = deepcopy(state.get("attributes", {}))
         vars(self).clear()
         vars(self).update(attributes)
         self._task_context = None
+        self._remote_session_prefix = session_prefix
+        self.start_new_remote_session()
         self.failure_type_counts = defaultdict(
             int,
             dict(self.failure_type_counts),
@@ -758,21 +1037,18 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         payload.setdefault("config", {})[
             "keep_shorter_cached_plan"
         ] = False
-        response = requests.post(
-            f"{self.service_url}/init",
-            json=payload,
-            timeout=max(
-                self.timeout,
-                float(payload["config"].get("time_limit_ms", 0)) / 1000.0
-                + 1.0,
-            ),
+        response, _ = self._post_solver_request(
+            "init",
+            payload,
+            payload["config"].get("time_limit_ms", self.time_limit_ms),
         )
         response.raise_for_status()
+        self._remote_session_initialized = True
         expected_actions = list(self._remote_consumed_actions)
         for step in range(self._remote_steps_consumed):
             seek_response = requests.post(
                 f"{self.service_url}/plan",
-                json={},
+                json={"session_id": self._remote_session_id},
                 timeout=self.timeout,
             )
             seek_response.raise_for_status()

@@ -140,6 +140,10 @@ def build_run_manifest(
             "fjsp": os.getenv("FJSP_IMAGE_DIGEST"),
             "mapf": os.getenv("MAPF_IMAGE_DIGEST"),
         },
+        "source_commits": {
+            "fjsp": os.getenv("FJSP_CODE_COMMIT"),
+            "mapf": os.getenv("MAPF_CODE_COMMIT"),
+        },
         "metric_schema": METRIC_SCHEMA,
         "inputs": _file_records(input_files),
         "outputs": _file_records(output_files),

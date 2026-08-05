@@ -1,10 +1,13 @@
 import unittest
 from copy import deepcopy
 
+import requests
+
 from experiment.skycausal.r1_recovery import HierarchicalRecoveryController
 from test.env_test.test_exception_injector import make_env, wait_actions
 from sky_executor.grid_factory.factory.Component.JobSolver.http_solver.online_fjsp_gateway import (
     OnlineFJSPGateway,
+    OnlineFJSPGatewayError,
 )
 from sky_executor.grid_factory.factory.Component.JobSolver.http_solver.replayable_http_job_solver import (
     ReplayableHTTPJobSolver,
@@ -105,6 +108,19 @@ class _SequenceSession:
         return _FakeResponse(self.payloads.pop(0))
 
 
+class _TimeoutThenCancelSession:
+    def __init__(self):
+        self.calls = []
+
+    def post(self, url, json, timeout):
+        self.calls.append(
+            {"url": url, "json": deepcopy(json), "timeout": timeout}
+        )
+        if "/cancel/" in url:
+            return _FakeResponse({"status": "cancelled"})
+        raise requests.Timeout("read timeout")
+
+
 def _cp_response():
     return {
         "status": "solved",
@@ -186,6 +202,107 @@ def _partial_response_on_machine_one():
 
 
 class OnlineFJSPTest(unittest.TestCase):
+    def test_gateway_propagates_budget_and_absolute_deadline(self):
+        fake = _FakeSession(_cp_response())
+        gateway = OnlineFJSPGateway(
+            "http://fjsp",
+            budget_ms=200,
+            session=fake,
+        )
+        problem = build_residual_problem(
+            _simple_observation(),
+            _context(),
+        )
+
+        artifact = gateway.solve(problem)
+
+        request = fake.calls[0]
+        self.assertTrue(
+            request["json"]["request_id"].startswith("fjsp-")
+        )
+        self.assertEqual(request["json"]["solver_budget_ms"], 200)
+        self.assertIsInstance(
+            request["json"]["hard_deadline_unix_ns"],
+            int,
+        )
+        self.assertEqual(request["timeout"], (0.2, 0.5))
+        self.assertEqual(
+            artifact["gateway_record"]["budget_ms"],
+            200,
+        )
+        self.assertEqual(len(gateway.request_audits), 1)
+
+    def test_gateway_transport_timeout_requests_cancel(self):
+        session = _TimeoutThenCancelSession()
+        gateway = OnlineFJSPGateway(
+            "http://fjsp",
+            budget_ms=100,
+            session=session,
+        )
+        problem = build_residual_problem(
+            _simple_observation(),
+            _context(),
+        )
+
+        with self.assertRaises(OnlineFJSPGatewayError) as caught:
+            gateway.solve(problem)
+
+        request_id = session.calls[0]["json"]["request_id"]
+        self.assertEqual(
+            session.calls[1]["url"],
+            f"http://fjsp/cancel/{request_id}",
+        )
+        self.assertEqual(
+            session.calls[1]["json"],
+            {"reason": "client_timeout"},
+        )
+        self.assertEqual(
+            caught.exception.failure_type,
+            "transport_timeout",
+        )
+        self.assertEqual(
+            gateway.request_audits[-1]["cancel"]["status"],
+            "cancelled",
+        )
+        self.assertEqual(gateway._artifact_cache, {})
+        self.assertEqual(len(gateway.failure_events), 1)
+
+    def test_timeout_does_not_append_or_activate_plan_revision(self):
+        gateway = OnlineFJSPGateway(
+            "http://fjsp",
+            budget_ms=100,
+            session=_FakeSession(_cp_response()),
+        )
+        solver = ReplayableHTTPJobSolver(gateway=gateway)
+        obs = _simple_observation()
+        solver.set_context(_context(timeline=0))
+        solver.plan(obs)
+        active_before = (
+            solver.plan_revision_ledger.latest_activated().revision_id
+        )
+        revision_count_before = len(
+            solver.plan_revision_ledger.revisions
+        )
+
+        gateway._session = _TimeoutThenCancelSession()
+        solver.set_context(_context(timeline=1))
+        with self.assertRaises(OnlineFJSPGatewayError):
+            solver.request_plan_revision(
+                obs,
+                recovery_level=3,
+                trigger={"type": "deadline-test"},
+                activate=False,
+            )
+
+        self.assertEqual(
+            len(solver.plan_revision_ledger.revisions),
+            revision_count_before,
+        )
+        self.assertEqual(
+            solver.plan_revision_ledger.latest_activated().revision_id,
+            active_before,
+        )
+
     @staticmethod
     def _dynamic_repair_fixture():
         env = make_env(

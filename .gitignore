@@ -741,6 +741,10 @@ model
 *.png
 *.html
 
+# Versioned DecisionBackend contracts must remain reviewable.
+!trainer/decision_backend/schemas/
+!trainer/decision_backend/schemas/*.json
+
 # Reproducible SkyCausal MAPF evidence; keep compact episode data and figures.
 !experiment/skycausal/results/pareto_20260802/*.json
 experiment/skycausal/results/pareto_20260802/*_queries.jsonl
@@ -802,3 +806,9 @@ experiment/skycausal/results/gate1_static_j20_lg_20260802/*_queries.jsonl
 !experiment/skycausal/figures/r1_cascade_20260802/
 !experiment/skycausal/figures/r1_cascade_20260802/*.png
 !experiment/skycausal/figures/r1_cascade_20260802/*.pdf
+
+# Dirty development evidence remains local and must not be publication input.
+experiment/skycausal/results/portfolio_headroom_smoke_20260805/
+
+# Locked Teacher profile provenance must remain reviewable.
+!experiment/skycausal/protocols/joint_profiles_deadline_v2.json

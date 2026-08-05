@@ -14,6 +14,7 @@ import random
 import sys
 import time
 import traceback
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -77,21 +78,24 @@ def _make_env(
     seed: int,
     num_agv: int,
     max_steps: int,
+    *,
+    obs_type: str = "default",
+    processing_time_preset: str = "no_variance",
 ):
     os.environ["SEED"] = str(seed)
     os.environ["NUM_AGV"] = str(num_agv)
     os.environ["NUM_EPOCH"] = str(max_steps)
-    os.environ["OBS_TYPE"] = "default"
+    os.environ["OBS_TYPE"] = obs_type
     os.environ["COLLISION_SYSTEM"] = "soft"
     with contextlib.redirect_stdout(io.StringIO()):
         return create_env_from_instance(
             fjsp_path,
             mapf_spec,
             random_target=False,
-            obs_type="default",
+            obs_type=obs_type,
             exception_config={"enabled": False},
             processing_time_config={
-                "preset": "no_variance",
+                "preset": processing_time_preset,
                 "random_seed": seed + 1,
             },
         )
@@ -242,15 +246,28 @@ def _rollout(
     max_steps: int,
     recovery_audit: dict,
     immediate_invariants: dict | None = None,
+    stop_condition: Callable[[object], bool] | None = None,
+    stop_label: str = "custom_physical_milestone",
 ) -> dict:
     rows = []
     started = time.perf_counter()
+    stop_reason = None
     while env.env_timeline < max_steps and not env.job_all_done():
         actions = _decide(coordinator, obs)
         obs, _rewards, terminations, _truncated, _info = env.step(actions)
         rows.append(_step_row(env))
         if terminations.get("job_done", False):
+            stop_reason = "job_done"
             break
+        if stop_condition is not None and stop_condition(env):
+            stop_reason = str(stop_label)
+            break
+    if stop_reason is None:
+        stop_reason = (
+            "job_done"
+            if env.job_all_done()
+            else "episode_cap"
+        )
     wall_time = time.perf_counter() - started
     summary = summarize_trajectory(env, rows, recovery_audit)
     summary["capped_makespan"] = (
@@ -259,6 +276,8 @@ def _rollout(
         else float(max_steps)
     )
     summary["rollout_wall_time"] = wall_time
+    summary["rollout_stop_reason"] = stop_reason
+    summary["rollout_step_count"] = len(rows)
     summary["schedule_nervousness"] = coordinator.get_schedule_nervousness()
     summary["plan_revisions"] = _compact_revisions(coordinator)
     active = coordinator.job_solver.plan_revision_ledger.latest_activated()
@@ -384,6 +403,8 @@ def _capture_target_snapshot(
     due_dates: dict[int, int],
     clean_makespan: float,
     critical_path: set[str],
+    *,
+    snapshot_predicate=None,
 ) -> tuple[dict | None, dict | None]:
     apply_due_dates(env.init_jobs, due_dates)
     obs, _ = env.reset(seed=seed)
@@ -408,7 +429,10 @@ def _capture_target_snapshot(
                 )
                 if candidate is not None:
                     candidates.append(candidate)
-            if candidates:
+            if candidates and (
+                snapshot_predicate is None
+                or snapshot_predicate(env, coordinator)
+            ):
                 candidates.sort(
                     key=lambda item: (
                         not item["current_operation_on_critical_path"],

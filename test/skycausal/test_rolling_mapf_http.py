@@ -1,4 +1,5 @@
 import copy
+import time
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -32,6 +33,180 @@ class _FailingResponse(_Response):
 
 
 class RollingMAPFHTTPRouteSolverTest(unittest.TestCase):
+    def test_solver_request_propagates_absolute_deadline(self):
+        solver = RollingMAPFHTTPRouteSolver(
+            timeout=6.0,
+            cancellation_grace_ms=50,
+            cancel_ack_timeout_ms=250,
+        )
+        calls = []
+
+        def post(url, json, timeout):
+            calls.append((url, copy.deepcopy(json), timeout))
+            return _Response({"status": "initialized"})
+
+        before = time.time_ns()
+        with patch(
+            "sky_executor.grid_factory.factory.Component.RouteSolver."
+            "http_solver.http_route_solver.requests.post",
+            side_effect=post,
+        ):
+            _, control = solver._post_solver_request(
+                "init",
+                {"config": {"time_limit_ms": 200}},
+                200,
+            )
+        after = time.time_ns()
+
+        _, payload, timeout = calls[0]
+        self.assertTrue(payload["request_id"].startswith("mapf-"))
+        self.assertTrue(
+            payload["session_id"].startswith("mapf-session-")
+        )
+        self.assertEqual(
+            payload["request_id"],
+            control["request_id"],
+        )
+        self.assertGreaterEqual(
+            payload["hard_deadline_unix_ns"],
+            before + 200_000_000,
+        )
+        self.assertLessEqual(
+            payload["hard_deadline_unix_ns"],
+            after + 200_000_000,
+        )
+        self.assertEqual(timeout, (0.2, 0.5))
+
+    def test_transport_timeout_sends_explicit_cancel(self):
+        solver = RollingMAPFHTTPRouteSolver(
+            timeout=6.0,
+            cancellation_grace_ms=50,
+            cancel_ack_timeout_ms=250,
+        )
+        calls = []
+
+        def post(url, json, timeout):
+            calls.append((url, copy.deepcopy(json), timeout))
+            if "/cancel/" in url:
+                return _Response({"status": "cancelled"})
+            raise requests.Timeout("read timeout")
+
+        with patch(
+            "sky_executor.grid_factory.factory.Component.RouteSolver."
+            "http_solver.http_route_solver.requests.post",
+            side_effect=post,
+        ):
+            with self.assertRaises(requests.Timeout) as caught:
+                solver._post_solver_request(
+                    "init",
+                    {"config": {"time_limit_ms": 100}},
+                    100,
+                )
+
+        request_id = calls[0][1]["request_id"]
+        self.assertEqual(
+            calls[1][0],
+            f"{solver.service_url}/cancel/{request_id}",
+        )
+        self.assertEqual(calls[1][1], {"reason": "client_timeout"})
+        self.assertEqual(
+            caught.exception.mapf_request_control["cancel"]["status"],
+            "cancelled",
+        )
+
+    def test_hard_deadline_falls_back_to_wait_and_replan(self):
+        solver = RollingMAPFHTTPRouteSolver(
+            seed=42,
+            max_init_retries=0,
+        )
+        response = _FailingResponse(
+            {
+                "status": "solver_failure",
+                "failure_type": "hard_deadline",
+                "error": "eecbs reached hard deadline",
+                "deadline_audit": {
+                    "status": "hard_deadline_exceeded",
+                    "stopped_by": "hard_deadline",
+                },
+            }
+        )
+        calls = []
+
+        def post(url, json, timeout):
+            calls.append(url.rsplit("/", 1)[-1])
+            return response
+
+        obs = [
+            {
+                "global_obstacles": np.zeros((3, 3), dtype=np.int8),
+                "global_xy": (0, 0),
+                "global_target_xy": (2, 2),
+            }
+        ]
+        with patch(
+            "sky_executor.grid_factory.factory.Component.RouteSolver."
+            "http_solver.http_route_solver.requests.post",
+            side_effect=post,
+        ):
+            actions = solver.plan(obs)
+
+        self.assertEqual(actions, [0])
+        self.assertEqual(calls, ["init"])
+        self.assertIsNone(solver._goal_signature)
+        self.assertTrue(solver.query_events[-1]["fallback_used"])
+        self.assertEqual(
+            solver.query_events[-1]["fallback_policy"],
+            "wait_and_replan",
+        )
+        self.assertEqual(
+            solver.query_events[-1]["failure_attempts"][0][
+                "deadline_audit"
+            ]["status"],
+            "hard_deadline_exceeded",
+        )
+
+    def test_retries_share_one_replan_deadline(self):
+        solver = RollingMAPFHTTPRouteSolver(
+            seed=42,
+            time_limit_ms=1000,
+            max_init_retries=1,
+        )
+        response = _FailingResponse(
+            {
+                "status": "solver_failure",
+                "failure_type": "no_solution",
+                "error": "no path",
+            }
+        )
+        payloads = []
+
+        def post(url, json, timeout):
+            payloads.append(copy.deepcopy(json))
+            return response
+
+        with patch(
+            "sky_executor.grid_factory.factory.Component.RouteSolver."
+            "http_solver.http_route_solver.requests.post",
+            side_effect=post,
+        ):
+            with self.assertRaises(MAPFPlanningError):
+                solver._initialize_plan(
+                    np.zeros((3, 3), dtype=np.int8),
+                    starts=[(0, 0)],
+                    desired_goals=[(2, 2)],
+                    active_mask=[True],
+                )
+
+        self.assertEqual(len(payloads), 2)
+        self.assertEqual(
+            payloads[0]["hard_deadline_unix_ns"],
+            payloads[1]["hard_deadline_unix_ns"],
+        )
+        self.assertEqual(
+            [item["config"]["time_limit_ms"] for item in payloads],
+            [1000, 2000],
+        )
+
     def test_task_goal_switches_from_pickup_to_delivery(self):
         task = RoutingTask(
             task_id=0,
@@ -188,6 +363,53 @@ class RollingMAPFHTTPRouteSolverTest(unittest.TestCase):
         self.assertEqual(solver.query_events[-1]["refinement_benefit_steps"], -2)
         self.assertEqual(solver.refinement_improved_count, 0)
 
+    def test_refinement_timeout_is_audited_and_keeps_base_plan(self):
+        solver = RollingMAPFHTTPRouteSolver(
+            seed=42,
+            max_init_retries=0,
+            refine_plan_threshold=5,
+            refine_time_limit_ms=100,
+        )
+
+        def post(url, json, timeout):
+            if url.endswith("/init") and json["config"]["flg_star"]:
+                raise requests.Timeout("refinement timeout")
+            if "/cancel/" in url:
+                return _Response({"status": "cancelled"})
+            return _Response(
+                {
+                    "total_timesteps": 10,
+                    "candidate_total_timesteps": 10,
+                    "refinement_accepted": True,
+                    "deadline_audit": {"status": "completed"},
+                }
+            )
+
+        with patch(
+            "sky_executor.grid_factory.factory.Component.RouteSolver."
+            "http_solver.http_route_solver.requests.post",
+            side_effect=post,
+        ):
+            solver._initialize_plan(
+                np.zeros((3, 3), dtype=np.int8),
+                starts=[(0, 0)],
+                desired_goals=[(2, 2)],
+                active_mask=[True],
+            )
+
+        event = solver.query_events[-1]
+        self.assertTrue(event["query_succeeded"])
+        self.assertFalse(event["refinement_succeeded"])
+        self.assertEqual(
+            event["refinement_failure"]["failure_type"],
+            "transport_timeout",
+        )
+        self.assertEqual(
+            event["refinement_request_control"]["cancel"]["status"],
+            "cancelled",
+        )
+        self.assertEqual(solver.last_plan_length, 10)
+
     def test_execution_window_forces_rolling_replan(self):
         solver = RollingMAPFHTTPRouteSolver(
             seed=42,
@@ -236,10 +458,12 @@ class RollingMAPFHTTPRouteSolverTest(unittest.TestCase):
         )
         remote_step = {"value": 0}
         calls = []
+        session_ids = []
 
         def post(url, json, timeout):
             endpoint = url.rsplit("/", 1)[-1]
             calls.append(endpoint)
+            session_ids.append(json["session_id"])
             if endpoint == "init":
                 remote_step["value"] = 0
                 return _Response({"total_timesteps": 3})
@@ -258,7 +482,11 @@ class RollingMAPFHTTPRouteSolverTest(unittest.TestCase):
             "sky_executor.grid_factory.factory.Component.RouteSolver."
             "http_solver.http_route_solver.requests.post",
             side_effect=post,
-        ):
+        ), patch(
+            "sky_executor.grid_factory.factory.Component.RouteSolver."
+            "http_solver.http_route_solver.requests.delete",
+            return_value=_Response({"status": "deleted"}),
+        ) as delete:
             first_action = solver.plan(obs)
             state = solver.get_state()
             second_action = solver.plan(obs)
@@ -271,6 +499,10 @@ class RollingMAPFHTTPRouteSolverTest(unittest.TestCase):
             calls,
             ["init", "plan", "plan", "init", "plan", "plan"],
         )
+        self.assertEqual(len(set(session_ids[:3])), 1)
+        self.assertEqual(len(set(session_ids[3:])), 1)
+        self.assertNotEqual(session_ids[0], session_ids[3])
+        self.assertEqual(delete.call_count, 1)
 
     def test_failed_initialization_records_replayable_diagnostics(self):
         solver = RollingMAPFHTTPRouteSolver(

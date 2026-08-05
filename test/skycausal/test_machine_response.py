@@ -578,6 +578,46 @@ class MachineResponseTest(unittest.TestCase):
         self.assertEqual(len(session.calls), 2)
         self.assertEqual(audit["activation"]["status"], "activated")
 
+    def test_partial_rescheduling_timeout_falls_back_to_wait(self):
+        env, solver, _session, pending, _old_task = self._fixture()
+        del _session, _old_task
+        active_before = (
+            solver.plan_revision_ledger.latest_activated().revision_id
+        )
+        revision_count_before = len(
+            solver.plan_revision_ledger.revisions
+        )
+        timeout_session = (
+            test_online_fjsp._TimeoutThenCancelSession()
+        )
+        solver.gateway._session = timeout_session
+
+        audit = machine_response_controller(
+            AFFECTED_JOB_PARTIAL_RESCHEDULING
+        ).apply(
+            env,
+            self._coordinator(solver),
+            self._event(),
+        )
+
+        self.assertEqual(audit["status"], "fallback_used")
+        self.assertEqual(audit["fallback_policy"], WAIT_FOR_REPAIR)
+        self.assertEqual(
+            audit["fallback_reason"],
+            "transport_timeout",
+        )
+        self.assertEqual(
+            audit["retained_plan_revision_id"],
+            active_before,
+        )
+        self.assertEqual(
+            len(solver.plan_revision_ledger.revisions),
+            revision_count_before,
+        )
+        self.assertIsNone(pending.assigned_machine)
+        self.assertEqual(audit["actions"][0]["type"], WAIT_FOR_REPAIR)
+        self.assertIn("/cancel/", timeout_session.calls[1]["url"])
+
     def test_source_hold_replays_from_the_same_snapshot(self):
         env, solver, _session, _pending, _old_task = self._fixture()
         del _session, _pending, _old_task

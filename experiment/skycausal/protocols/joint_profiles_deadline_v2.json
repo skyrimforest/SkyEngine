@@ -1,0 +1,237 @@
+{
+  "baseline_profile": "CP-SAT+LG-LaCAM",
+  "profiles": {
+    "CP-SAT+EECBS": {
+      "decision_budget_ms": 1500,
+      "fjsp": {
+        "algorithm": "cp_sat",
+        "budget_ms": 1000,
+        "config": {
+          "num_workers": 1,
+          "time_limit": 1.0
+        },
+        "image_digest": "sha256:6c48ca1271d391831fae0b8fe8c62f997608bc689d34c01ca37796ee35574550",
+        "service_url": "http://sky-v2-fjsp-cp:8002",
+        "timeout_seconds": 2.0
+      },
+      "mapf": {
+        "algorithm": "eecbs",
+        "budget_ms": 500,
+        "config": {
+          "eecbs_sipp": false,
+          "execution_window": 0,
+          "flg_star": false,
+          "forbid_follow": false,
+          "max_init_retries": 2,
+          "planning_horizon": 0,
+          "probe_refinement_rate": 0.0,
+          "probe_time_limit_ms": 500,
+          "refine_plan_threshold": 0,
+          "refine_time_limit_ms": 500,
+          "suboptimality": 1.2,
+          "time_limit_ms": 500
+        },
+        "image_digest": "sha256:35a1600badd25ec60dd592819afc692ece3b6259c22dc1de417c308c51ae5c24",
+        "service_url": "http://sky-v2-mapf-eecbs:8001",
+        "timeout_seconds": 2.0
+      }
+    },
+    "CP-SAT+LG-LaCAM": {
+      "decision_budget_ms": 1500,
+      "fjsp": {
+        "algorithm": "cp_sat",
+        "budget_ms": 1000,
+        "config": {
+          "num_workers": 1,
+          "time_limit": 1.0
+        },
+        "image_digest": "sha256:6c48ca1271d391831fae0b8fe8c62f997608bc689d34c01ca37796ee35574550",
+        "service_url": "http://sky-v2-fjsp-cp:8002",
+        "timeout_seconds": 2.0
+      },
+      "mapf": {
+        "algorithm": "lg_lacam",
+        "budget_ms": 500,
+        "config": {
+          "execution_window": 0,
+          "flg_star": false,
+          "forbid_follow": false,
+          "lg_window": 20,
+          "max_init_retries": 2,
+          "planning_horizon": 0,
+          "probe_refinement_rate": 0.0,
+          "probe_time_limit_ms": 500,
+          "refine_plan_threshold": 0,
+          "refine_time_limit_ms": 500,
+          "suboptimality": 1.2,
+          "time_limit_ms": 500
+        },
+        "image_digest": "sha256:35a1600badd25ec60dd592819afc692ece3b6259c22dc1de417c308c51ae5c24",
+        "service_url": "http://sky-v2-mapf-lg:8001",
+        "timeout_seconds": 2.0
+      }
+    },
+    "DE+EECBS": {
+      "decision_budget_ms": 1500,
+      "fjsp": {
+        "algorithm": "de",
+        "budget_ms": 1000,
+        "config": {
+          "Cr": 0.1,
+          "F": 0.1,
+          "init_strategy": "extreme",
+          "maxgen": 100,
+          "popsize": 30
+        },
+        "image_digest": "sha256:c47348edbdd173a0c84c7a4d4bbec9309fdc293be3d3402e23b3a5b8c4c33624",
+        "service_url": "http://sky-v2-fjsp-de:8002",
+        "timeout_seconds": 2.0
+      },
+      "mapf": {
+        "algorithm": "eecbs",
+        "budget_ms": 500,
+        "config": {
+          "eecbs_sipp": false,
+          "execution_window": 0,
+          "flg_star": false,
+          "forbid_follow": false,
+          "max_init_retries": 2,
+          "planning_horizon": 0,
+          "probe_refinement_rate": 0.0,
+          "probe_time_limit_ms": 500,
+          "refine_plan_threshold": 0,
+          "refine_time_limit_ms": 500,
+          "suboptimality": 1.2,
+          "time_limit_ms": 500
+        },
+        "image_digest": "sha256:35a1600badd25ec60dd592819afc692ece3b6259c22dc1de417c308c51ae5c24",
+        "service_url": "http://sky-v2-mapf-eecbs:8001",
+        "timeout_seconds": 2.0
+      }
+    },
+    "DE+LG-LaCAM": {
+      "decision_budget_ms": 1500,
+      "fjsp": {
+        "algorithm": "de",
+        "budget_ms": 1000,
+        "config": {
+          "Cr": 0.1,
+          "F": 0.1,
+          "init_strategy": "extreme",
+          "maxgen": 100,
+          "popsize": 30
+        },
+        "image_digest": "sha256:c47348edbdd173a0c84c7a4d4bbec9309fdc293be3d3402e23b3a5b8c4c33624",
+        "service_url": "http://sky-v2-fjsp-de:8002",
+        "timeout_seconds": 2.0
+      },
+      "mapf": {
+        "algorithm": "lg_lacam",
+        "budget_ms": 500,
+        "config": {
+          "execution_window": 0,
+          "flg_star": false,
+          "forbid_follow": false,
+          "lg_window": 20,
+          "max_init_retries": 2,
+          "planning_horizon": 0,
+          "probe_refinement_rate": 0.0,
+          "probe_time_limit_ms": 500,
+          "refine_plan_threshold": 0,
+          "refine_time_limit_ms": 500,
+          "suboptimality": 1.2,
+          "time_limit_ms": 500
+        },
+        "image_digest": "sha256:35a1600badd25ec60dd592819afc692ece3b6259c22dc1de417c308c51ae5c24",
+        "service_url": "http://sky-v2-mapf-lg:8001",
+        "timeout_seconds": 2.0
+      }
+    },
+    "PSO+LG-LaCAM": {
+      "decision_budget_ms": 1500,
+      "fjsp": {
+        "algorithm": "pso",
+        "budget_ms": 1000,
+        "config": {
+          "init_strategy": "extreme",
+          "lr": [
+            2,
+            2
+          ],
+          "maxgen": 100,
+          "popsize": 30,
+          "w": 0.9
+        },
+        "image_digest": "sha256:86d5a92ccf76f28fbe51e7f2c45acf2a3f75ebdca15be6c2c23ef8980763daf5",
+        "service_url": "http://sky-v2-fjsp-pso:8002",
+        "timeout_seconds": 2.0
+      },
+      "mapf": {
+        "algorithm": "lg_lacam",
+        "budget_ms": 500,
+        "config": {
+          "execution_window": 0,
+          "flg_star": false,
+          "forbid_follow": false,
+          "lg_window": 20,
+          "max_init_retries": 2,
+          "planning_horizon": 0,
+          "probe_refinement_rate": 0.0,
+          "probe_time_limit_ms": 500,
+          "refine_plan_threshold": 0,
+          "refine_time_limit_ms": 500,
+          "suboptimality": 1.2,
+          "time_limit_ms": 500
+        },
+        "image_digest": "sha256:35a1600badd25ec60dd592819afc692ece3b6259c22dc1de417c308c51ae5c24",
+        "service_url": "http://sky-v2-mapf-lg:8001",
+        "timeout_seconds": 2.0
+      }
+    },
+    "PSO+MAPF-LNS2": {
+      "decision_budget_ms": 1500,
+      "fjsp": {
+        "algorithm": "pso",
+        "budget_ms": 1000,
+        "config": {
+          "init_strategy": "extreme",
+          "lr": [
+            2,
+            2
+          ],
+          "maxgen": 100,
+          "popsize": 30,
+          "w": 0.9
+        },
+        "image_digest": "sha256:86d5a92ccf76f28fbe51e7f2c45acf2a3f75ebdca15be6c2c23ef8980763daf5",
+        "service_url": "http://sky-v2-fjsp-pso:8002",
+        "timeout_seconds": 2.0
+      },
+      "mapf": {
+        "algorithm": "mapf_lns2",
+        "budget_ms": 500,
+        "config": {
+          "execution_window": 0,
+          "flg_star": false,
+          "forbid_follow": false,
+          "lns_init_algo": "EECBS",
+          "lns_neighbor_size": 8,
+          "lns_replan_algo": "PP",
+          "lns_sipp": false,
+          "max_init_retries": 2,
+          "planning_horizon": 0,
+          "probe_refinement_rate": 0.0,
+          "probe_time_limit_ms": 500,
+          "refine_plan_threshold": 0,
+          "refine_time_limit_ms": 500,
+          "suboptimality": 1.2,
+          "time_limit_ms": 500
+        },
+        "image_digest": "sha256:35a1600badd25ec60dd592819afc692ece3b6259c22dc1de417c308c51ae5c24",
+        "service_url": "http://sky-v2-mapf-lns2:8001",
+        "timeout_seconds": 2.0
+      }
+    }
+  },
+  "schema_version": "skycausal.joint-profile-config.v1"
+}

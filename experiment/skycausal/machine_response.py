@@ -9,11 +9,20 @@ from __future__ import annotations
 from collections import deque
 from copy import deepcopy
 
+from experiment.skycausal.decision_backend import (
+    DecisionBackend,
+    DecisionBudget,
+    SolverPortfolio,
+)
 from experiment.skycausal.event_response import (
     ActionEligibility,
     EventResponseController,
     EventResponseRegistry,
     ResponseActionSpec,
+)
+from experiment.skycausal.event_decision import EventDecisionController
+from sky_executor.grid_factory.factory.Component.JobSolver.http_solver.online_fjsp_gateway import (
+    OnlineFJSPGatewayError,
 )
 from sky_executor.grid_factory.factory.Component.JobSolver.plan_activation import (
     PlanRevisionActivator,
@@ -2724,18 +2733,53 @@ def _partial_rescheduling_handler(
     job_solver = coordinator.job_solver
     observation = _observation(env)
     job_solver.set_context(observation["task_observation"])
-    revision = job_solver.request_partial_schedule_repair(
-        observation["job_observation"],
-        execution_env=penv,
-        route_solver=getattr(coordinator, "route_solver", None),
-        failed_machine_id=int(event["machine_id"]),
-        trigger={
-            "type": MACHINE_BREAKDOWN,
-            "timeline": int(penv.env_timeline),
-            "machine_id": int(event["machine_id"]),
-            "response_action": AFFECTED_JOB_PARTIAL_RESCHEDULING,
-        },
-    )
+    try:
+        revision = job_solver.request_partial_schedule_repair(
+            observation["job_observation"],
+            execution_env=penv,
+            route_solver=getattr(coordinator, "route_solver", None),
+            failed_machine_id=int(event["machine_id"]),
+            trigger={
+                "type": MACHINE_BREAKDOWN,
+                "timeline": int(penv.env_timeline),
+                "machine_id": int(event["machine_id"]),
+                "response_action": AFFECTED_JOB_PARTIAL_RESCHEDULING,
+            },
+        )
+    except OnlineFJSPGatewayError as exc:
+        if exc.failure_type not in {
+            "hard_deadline",
+            "solver_cancelled",
+            "transport_timeout",
+            "request_error",
+            "worker_error",
+            "no_solution",
+        }:
+            raise
+        active_revision = (
+            job_solver.plan_revision_ledger.latest_activated()
+            if hasattr(job_solver, "plan_revision_ledger")
+            else None
+        )
+        return {
+            "status": "fallback_used",
+            "fallback_policy": WAIT_FOR_REPAIR,
+            "fallback_reason": exc.failure_type,
+            "requested_action": AFFECTED_JOB_PARTIAL_RESCHEDULING,
+            "retained_plan_revision_id": (
+                active_revision.revision_id
+                if active_revision is not None
+                else None
+            ),
+            "actions": [
+                {
+                    "type": WAIT_FOR_REPAIR,
+                    "machine_id": int(event["machine_id"]),
+                    "fallback_for": AFFECTED_JOB_PARTIAL_RESCHEDULING,
+                    "failure_type": exc.failure_type,
+                }
+            ],
+        }
     if revision is None:
         raise RuntimeError("partial repair scope disappeared during activation")
     return {
@@ -2818,4 +2862,24 @@ def machine_response_controller(response_action: str) -> EventResponseController
         MACHINE_RESPONSE_REGISTRY,
         MACHINE_BREAKDOWN,
         response_action,
+    )
+
+
+def machine_decision_controller(
+    backend: DecisionBackend,
+    budget: DecisionBudget,
+    solver_portfolio: SolverPortfolio | None = None,
+    state_builder=None,
+    profile_activator=None,
+) -> EventDecisionController:
+    """Build a backend-driven controller over all legal machine responses."""
+
+    return EventDecisionController(
+        registry=MACHINE_RESPONSE_REGISTRY,
+        event_type=MACHINE_BREAKDOWN,
+        backend=backend,
+        budget=budget,
+        solver_portfolio=solver_portfolio,
+        state_builder=state_builder,
+        profile_activator=profile_activator,
     )

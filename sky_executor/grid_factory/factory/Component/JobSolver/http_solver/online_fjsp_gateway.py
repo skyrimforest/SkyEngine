@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import math
 from copy import deepcopy
+from time import time_ns
+from uuid import uuid4
 
 import requests
 
@@ -286,6 +288,9 @@ class OnlineFJSPGateway:
         service_url: str,
         config: dict | None = None,
         timeout: float = 600.0,
+        budget_ms: int | None = None,
+        cancellation_grace_ms: int = 50,
+        cancel_ack_timeout_ms: int = 250,
         session=None,
     ):
         self.service_url = service_url.rstrip("/")
@@ -296,25 +301,105 @@ class OnlineFJSPGateway:
             **(config or {}),
         }
         self.timeout = float(timeout)
+        inferred_budget_ms = (
+            self.config.get("time_limit_ms")
+            if self.config.get("time_limit_ms") is not None
+            else float(self.config.get("time_limit", self.timeout)) * 1000
+        )
+        self.budget_ms = int(
+            inferred_budget_ms if budget_ms is None else budget_ms
+        )
+        self.cancellation_grace_ms = int(cancellation_grace_ms)
+        self.cancel_ack_timeout_ms = int(cancel_ack_timeout_ms)
+        if self.budget_ms <= 0:
+            raise ValueError("FJSP budget_ms must be positive")
+        if self.cancellation_grace_ms < 0:
+            raise ValueError(
+                "FJSP cancellation_grace_ms must be non-negative"
+            )
+        if self.cancel_ack_timeout_ms <= 0:
+            raise ValueError(
+                "FJSP cancel_ack_timeout_ms must be positive"
+            )
         self._session = session or requests.Session()
         self._artifact_cache = {}
         self.request_count = 0
         self.cache_hit_count = 0
         self.failure_events = []
+        self.request_audits = []
 
-    def _post_solve(self, payload: dict) -> dict:
+    def _cancel_request(self, request_id: str) -> dict:
+        try:
+            response = self._session.post(
+                f"{self.service_url}/cancel/{request_id}",
+                json={"reason": "client_timeout"},
+                timeout=(
+                    min(max(self.timeout, 0.001), 1.0),
+                    self.cancel_ack_timeout_ms / 1000.0,
+                ),
+            )
+            if not response.ok:
+                return {
+                    "status": "cancel_failed",
+                    "http_status": response.status_code,
+                }
+            return response.json()
+        except Exception as exc:
+            return {
+                "status": "cancel_failed",
+                "exception": f"{type(exc).__name__}: {exc}",
+            }
+
+    def _post_solve(self, payload: dict) -> tuple[dict, dict]:
+        request_id = f"fjsp-{uuid4().hex}"
+        hard_deadline_unix_ns = (
+            time_ns() + self.budget_ms * 1_000_000
+        )
+        request_payload = deepcopy(payload)
+        request_payload.update(
+            {
+                "request_id": request_id,
+                "solver_budget_ms": self.budget_ms,
+                "hard_deadline_unix_ns": hard_deadline_unix_ns,
+            }
+        )
+        connect_timeout_seconds = max(
+            0.001,
+            min(self.timeout, 1.0, self.budget_ms / 1000.0),
+        )
+        read_timeout_seconds = (
+            self.budget_ms
+            + self.cancellation_grace_ms
+            + self.cancel_ack_timeout_ms
+        ) / 1000.0
+        control = {
+            "request_id": request_id,
+            "solver_budget_ms": self.budget_ms,
+            "hard_deadline_unix_ns": hard_deadline_unix_ns,
+            "connect_timeout_seconds": connect_timeout_seconds,
+            "read_timeout_seconds": read_timeout_seconds,
+        }
         try:
             response = self._session.post(
                 f"{self.service_url}/solve",
-                json=payload,
-                timeout=self.timeout,
+                json=request_payload,
+                timeout=(
+                    connect_timeout_seconds,
+                    read_timeout_seconds,
+                ),
             )
         except requests.Timeout as exc:
+            control["cancel"] = self._cancel_request(request_id)
+            self.request_audits.append(deepcopy(control))
             raise OnlineFJSPGatewayError(
-                "timeout",
-                f"FJSP /solve timed out after {self.timeout}s",
+                "transport_timeout",
+                f"FJSP /solve timed out for request {request_id}",
             ) from exc
         except requests.RequestException as exc:
+            control["request_error"] = (
+                f"{type(exc).__name__}: {exc}"
+            )
+            self.request_audits.append(deepcopy(control))
             raise OnlineFJSPGatewayError(
                 "request_error",
                 str(exc),
@@ -324,8 +409,17 @@ class OnlineFJSPGateway:
                 detail = response.json()
             except ValueError:
                 detail = response.text
+            if isinstance(detail, dict):
+                control["deadline_audit"] = detail.get(
+                    "deadline_audit"
+                )
+            self.request_audits.append(deepcopy(control))
             raise OnlineFJSPGatewayError(
-                "http_error",
+                (
+                    detail.get("failure_type", "http_error")
+                    if isinstance(detail, dict)
+                    else "http_error"
+                ),
                 f"FJSP /solve returned HTTP {response.status_code}: {detail}",
             )
         try:
@@ -340,7 +434,9 @@ class OnlineFJSPGateway:
                 "no_solution",
                 str(data.get("message") or data),
             )
-        return data
+        control["deadline_audit"] = data.get("deadline_audit")
+        self.request_audits.append(deepcopy(control))
+        return data, control
 
     def solve(self, problem: ResidualFJSPProblem) -> dict:
         payload, adapter = encode_cp_sat_request(problem, self.config)
@@ -350,6 +446,7 @@ class OnlineFJSPGateway:
                 "problem_hash": problem.input_hash,
                 "payload": payload,
                 "adapter": adapter,
+                "budget_ms": self.budget_ms,
             }
         )
         if cache_key in self._artifact_cache:
@@ -368,7 +465,7 @@ class OnlineFJSPGateway:
         else:
             self.request_count += 1
             try:
-                response = self._post_solve(payload)
+                response, request_control = self._post_solve(payload)
                 artifact = _remap_cp_sat_response(
                     problem,
                     response,
@@ -391,6 +488,12 @@ class OnlineFJSPGateway:
             "response_hash": response_hash,
             "service_url": self.service_url,
             "config": deepcopy(self.config),
+            "budget_ms": self.budget_ms,
+            "request_control": (
+                deepcopy(request_control)
+                if adapter["operation_mapping"]
+                else None
+            ),
         }
         self._artifact_cache[cache_key] = deepcopy(artifact)
         return artifact
@@ -401,10 +504,14 @@ class OnlineFJSPGateway:
             "service_url": self.service_url,
             "config": deepcopy(self.config),
             "timeout": self.timeout,
+            "budget_ms": self.budget_ms,
+            "cancellation_grace_ms": self.cancellation_grace_ms,
+            "cancel_ack_timeout_ms": self.cancel_ack_timeout_ms,
             "artifact_cache": deepcopy(self._artifact_cache),
             "request_count": self.request_count,
             "cache_hit_count": self.cache_hit_count,
             "failure_events": deepcopy(self.failure_events),
+            "request_audits": deepcopy(self.request_audits),
         }
 
     def set_state(self, state: dict) -> None:
@@ -416,10 +523,24 @@ class OnlineFJSPGateway:
         self.service_url = str(state["service_url"]).rstrip("/")
         self.config = deepcopy(state.get("config", {}))
         self.timeout = float(state.get("timeout", self.timeout))
+        self.budget_ms = int(state.get("budget_ms", self.budget_ms))
+        self.cancellation_grace_ms = int(
+            state.get(
+                "cancellation_grace_ms",
+                self.cancellation_grace_ms,
+            )
+        )
+        self.cancel_ack_timeout_ms = int(
+            state.get(
+                "cancel_ack_timeout_ms",
+                self.cancel_ack_timeout_ms,
+            )
+        )
         self._artifact_cache = deepcopy(state.get("artifact_cache", {}))
         self.request_count = int(state.get("request_count", 0))
         self.cache_hit_count = int(state.get("cache_hit_count", 0))
         self.failure_events = deepcopy(state.get("failure_events", []))
+        self.request_audits = deepcopy(state.get("request_audits", []))
 
     def diagnostics(self) -> dict:
         return {
@@ -427,4 +548,6 @@ class OnlineFJSPGateway:
             "cache_hit_count": self.cache_hit_count,
             "cached_artifact_count": len(self._artifact_cache),
             "failure_events": deepcopy(self.failure_events),
+            "budget_ms": self.budget_ms,
+            "request_audits": deepcopy(self.request_audits),
         }
