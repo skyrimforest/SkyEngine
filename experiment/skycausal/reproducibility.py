@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -15,6 +16,7 @@ from typing import Any, Iterable
 
 METRIC_SCHEMA_VERSION = "skycausal.metrics.r0.v1"
 STATE_SCHEMA_VERSION = "skycausal.counterfactual-state.v1"
+_COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 
 METRIC_SCHEMA = {
     "delivery": [
@@ -110,11 +112,24 @@ def _git_metadata(repo_root: Path) -> dict:
         )
         return completed.stdout.strip()
 
-    return {
-        "commit": run("rev-parse", "HEAD"),
-        "branch": run("branch", "--show-current"),
-        "dirty": bool(run("status", "--porcelain")),
-    }
+    try:
+        return {
+            "commit": run("rev-parse", "HEAD"),
+            "branch": run("branch", "--show-current"),
+            "dirty": bool(run("status", "--porcelain")),
+        }
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        commit = os.getenv("SKYENGINE_CODE_COMMIT", "").strip()
+        if not _COMMIT_RE.fullmatch(commit):
+            raise RuntimeError(
+                "Git metadata is unavailable and SKYENGINE_CODE_COMMIT "
+                "is not a full commit"
+            )
+        return {
+            "commit": commit,
+            "branch": "immutable-container-image",
+            "dirty": False,
+        }
 
 
 def build_run_manifest(

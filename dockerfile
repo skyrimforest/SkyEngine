@@ -6,6 +6,9 @@
 
 ARG BASE_IMAGE=python:3.11-slim-bookworm
 FROM ${BASE_IMAGE} AS base
+ARG SKYENGINE_CODE_COMMIT
+
+LABEL org.opencontainers.image.revision="${SKYENGINE_CODE_COMMIT}"
 
 # ---------- 系统依赖 ----------
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -22,7 +25,8 @@ WORKDIR /app
 # ---------- 环境变量 ----------
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    UV_PROJECT_ENVIRONMENT=/app/.venv
+    UV_PROJECT_ENVIRONMENT=/app/.venv \
+    SKYENGINE_CODE_COMMIT="${SKYENGINE_CODE_COMMIT}"
 ENV PATH="/app/.venv/bin:${PATH}"
 
 # ---------- 1) 先复制依赖声明文件，利用 Docker 缓存层 ----------
@@ -36,5 +40,14 @@ RUN uv sync --frozen --no-dev --no-install-project
 # ---------- 3) 环境配置 ----------
 COPY .env.example      .env
 
-# ---------- 4) 默认命令：交互式 Python ----------
+# ---------- 4) 不可变运行源码 ----------
+COPY config/ ./config/
+COPY experiment/ ./experiment/
+COPY sky_executor/ ./sky_executor/
+COPY sky_logs/__init__.py sky_logs/logger.py ./sky_logs/
+COPY test/ ./test/
+COPY trainer/ ./trainer/
+COPY run.py ./
+
+# ---------- 5) 默认命令：交互式 Python ----------
 CMD ["python"]

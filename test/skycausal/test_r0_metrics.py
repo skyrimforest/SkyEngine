@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 
@@ -184,6 +185,30 @@ class RunManifestTest(unittest.TestCase):
         self.assertEqual(len(manifest["inputs"][0]["sha256"]), 64)
         self.assertIn("commit", manifest["git"])
         self.assertIn("schedule_nervousness", manifest["metric_schema"])
+
+    def test_manifest_uses_immutable_image_commit_without_git(self):
+        commit = "a" * 40
+        with patch(
+            "experiment.skycausal.reproducibility.subprocess.run",
+            side_effect=FileNotFoundError,
+        ), patch.dict(
+            "os.environ",
+            {"SKYENGINE_CODE_COMMIT": commit},
+            clear=True,
+        ):
+            manifest = build_run_manifest(
+                Path("/app"),
+                {"seed": 42},
+                [],
+                [],
+            )
+
+        self.assertEqual(manifest["git"]["commit"], commit)
+        self.assertEqual(
+            manifest["git"]["branch"],
+            "immutable-container-image",
+        )
+        self.assertFalse(manifest["git"]["dirty"])
 
 
 if __name__ == "__main__":
