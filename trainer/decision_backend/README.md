@@ -187,6 +187,59 @@ teacher_group.json
 transitions.jsonl
 ```
 
+## Teacher v2 完整组 Retry
+
+v2 不修改一次 Root MC decision 的预算。离线 collection 层最多执行两个完整六分支
+attempt；只有原子 hard-deadline 或 post-run quiescence failure 可以触发第二次。
+
+生成 attempt bundle：
+
+```bash
+python -m experiment.skycausal.flat_root_teacher_retry \
+  --protocol-sha256 <V2_PROTOCOL_SHA256> \
+  --output-dir /training/raw/maze-seed130-planning-attempts \
+  -- \
+  <完整且冻结的 run_root_monte_carlo 参数，不含 --output>
+```
+
+orchestrator 强制：
+
+```text
+max attempts = 2
+same snapshot bytes
+same state/solver/rollout seed
+same six-action order
+same 12000/10000 ms budget
+pre/post stable quiescence barrier
+no partial backup
+```
+
+只有 bundle validator 选择的 accepted attempt 能转换为 Teacher group：
+
+```bash
+python -m experiment.skycausal.convert_flat_root_teacher_v2 create \
+  /training/datasets/maze-seed130-planning \
+  --attempt-bundle \
+    /training/raw/maze-seed130-planning-attempts/attempt_bundle.json \
+  --protocol-sha256 <V2_PROTOCOL_SHA256> \
+  --feature-schema \
+    /app/trainer/decision_backend/schemas/flat_root_feature_schema_v1.json \
+  --action-schema \
+    /app/trainer/decision_backend/schemas/flat_root_action_schema_v1.json \
+  --reserved-execution-seed 3010130 \
+  --mapf-commit <FULL_MAPF_COMMIT> \
+  --fjsp-commit <FULL_FJSP_COMMIT> \
+  --num-jobs 10 \
+  --num-machines 6 \
+  --num-agv 4 \
+  --total-operation-count 50 \
+  --episode-cap 1000 \
+  --seed-role teacher_planning
+```
+
+v2 目录额外包含 `attempt_bundle_ref.json`，绑定 bundle、accepted index、run、
+manifest 和 Teacher group hash。失败 attempt 不得删除或与 accepted attempt 混合。
+
 ## ModelArtifact
 
 artifact 目录必须先包含：
