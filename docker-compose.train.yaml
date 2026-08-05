@@ -1,0 +1,79 @@
+name: skyengine-decision-training
+
+x-contract-base: &contract-base
+  build:
+    context: .
+    dockerfile: dockerfile
+  image: ${SKYENGINE_IMAGE:-skyengine:latest}
+  working_dir: /app
+  read_only: true
+  network_mode: "none"
+  tmpfs:
+    - /tmp
+  volumes:
+    - type: bind
+      source: ./trainer
+      target: /app/trainer
+      read_only: true
+    - type: bind
+      source: ./test
+      target: /app/test
+      read_only: true
+  environment:
+    PYTHONDONTWRITEBYTECODE: "1"
+    PYTHONUNBUFFERED: "1"
+
+services:
+  decision-contracts:
+    <<: *contract-base
+    command:
+      - python
+      - -m
+      - unittest
+      - test.skycausal.test_decision_training
+      - test.skycausal.test_flat_root_teacher
+      - -v
+
+  decision-dataset-builder:
+    <<: *contract-base
+    profiles: [dataset]
+    volumes:
+      - type: bind
+        source: ./trainer
+        target: /app/trainer
+        read_only: true
+      - type: bind
+        source: ${DECISION_RAW_DATA_DIR:-./decision_training/raw}
+        target: /training/raw
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${DECISION_DATASET_DIR:-./decision_training/datasets}
+        target: /training/datasets
+        bind:
+          create_host_path: false
+    entrypoint:
+      - python
+      - -m
+      - trainer.decision_backend.cli
+    command: [--help]
+
+  decision-artifact-validator:
+    <<: *contract-base
+    profiles: [artifact]
+    volumes:
+      - type: bind
+        source: ./trainer
+        target: /app/trainer
+        read_only: true
+      - type: bind
+        source: ${DECISION_ARTIFACT_DIR:-./decision_training/artifacts}
+        target: /training/artifacts
+        bind:
+          create_host_path: false
+    entrypoint:
+      - python
+      - -m
+      - trainer.decision_backend.cli
+    command: [--help]

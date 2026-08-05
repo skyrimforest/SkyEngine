@@ -1,0 +1,42 @@
+{
+  "excluded_identifiers": [
+    "state_seed",
+    "rollout_seed",
+    "reserved_execution_seed",
+    "snapshot_hash",
+    "snapshot_artifact_sha256",
+    "current_operation",
+    "machine_id"
+  ],
+  "feature_order": [
+    "event_type",
+    "topology",
+    "current_operation_on_critical_path",
+    "num_jobs",
+    "num_machines",
+    "num_agv",
+    "total_operation_count",
+    "branch_step",
+    "branch_progress",
+    "decision_wait_steps",
+    "decision_wait_ratio",
+    "affected_operation_count",
+    "affected_operation_ratio",
+    "alternative_operation_count",
+    "alternative_operation_ratio",
+    "frozen_operation_count",
+    "frozen_operation_ratio",
+    "planned_failed_machine_count",
+    "planned_failed_machine_ratio",
+    "repair_scope_count",
+    "repair_scope_ratio",
+    "safe_switch_loaded_transport_count",
+    "safe_switch_loaded_transport_ratio"
+  ],
+  "ratio_denominators": {
+    "operation_scope": "total_operation_count",
+    "progress": "episode_cap",
+    "transport": "num_agv"
+  },
+  "schema_version": "skycausal.flat-root-features.v1"
+}

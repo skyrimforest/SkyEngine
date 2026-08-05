@@ -1,0 +1,14 @@
+{
+  "action_vocabulary": [
+    "CP-SAT+EECBS",
+    "CP-SAT+LG-LaCAM",
+    "DE+EECBS",
+    "DE+LG-LaCAM",
+    "PSO+LG-LaCAM",
+    "PSO+MAPF-LNS2"
+  ],
+  "best_fixed_action_id": "CP-SAT+EECBS",
+  "fallback_action_id": "CP-SAT+LG-LaCAM",
+  "legal_mask_semantics": "true_means_eligible",
+  "schema_version": "skycausal.flat-root-actions.v1"
+}

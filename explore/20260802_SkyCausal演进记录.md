@@ -1596,3 +1596,83 @@ selection disagreement 覆盖 11 clusters、3 instances、2 topologies，但
 Estimator Gate 未通过。因此不运行 global action terminal rollout，不继续在
 相同 120 outcomes 上修改图传播或拟合权重。当前已验证固定计划图不足以近似
 AGV 到达驱动的动态在线执行。
+
+## 2026-08-04 DecisionBackend 策略后端
+
+完成统一 typed decision contract：
+
+```text
+DecisionState
+DecisionAction
+SolverProfile
+DecisionBudget
+Decision
+```
+
+首批后端：
+
+```text
+FixedDecisionBackend
+PriorityDecisionBackend
+PortfolioDecisionBackend
+```
+
+事件控制器先执行 eligibility，再把 legal actions 交给后端；decision audit
+保存完整配置、候选 score、预算和 selected action。strict config factory 对未知
+字段直接报错，防止策略配置被静默丢弃。带 solver profile 的动作在缺少真实
+`profile_activator` 时禁止执行，避免只有标签差异而没有物理 solver 差异。
+
+机器故障透明策略：
+
+```text
+wait_only
+v1_positive_advantage
+v3_physical_positive_advantage
+global_projection_positive_advantage
+```
+
+DecisionBackend 聚焦回归 9/9、SkyCausal 全量 Docker 回归 106/106 通过。
+受控测试证明不同配置可产生四种不同 selected action；真实动态修复夹具进一步
+证明 `wait_only` 保持原计划，而 `v1_positive_advantage` 实际触发单工序改派、
+改变 assigned machine 并新增计划修订。该结果只通过接口级基础设施测试，不推翻
+已有 v1/v3/global estimator 的负面 Value Gate。下一步先执行端到端 Strategy
+Integrity Gate，再接真实 solver profile activator 和 Portfolio Headroom Gate。
+
+## 2026-08-05 DecisionBackend 训练底座
+
+批准并开始执行神经后端训练设计，但不把 `train()` 加入在线
+`DecisionBackend`。新增：
+
+```text
+DecisionTransition
+DatasetSplitManifest
+DecisionDatasetManifest
+TrainingRecipe
+ModelArtifactManifest
+```
+
+event decision audit 通过严格 adapter 转成 transition。audit 已有 state、legal
+actions、selected action 和 backend config；snapshot hash、behavior propensity、
+planning/execution seed、duration、cost 与 terminal outcome 必须由物理 fork
+rollout 显式提供，禁止猜测。
+
+数据集按 cluster 切分，同 snapshot 和 counterfactual group 不跨 split；固化后
+拒绝覆盖。artifact 将模型权重、feature/action schema、recipe、dataset/split
+manifest、calibration、evaluation、model card、代码 commit 和镜像 digest 绑定
+到 SHA256，并按 estimator、calibration、shadow、terminal value 顺序验证发布
+证据。
+
+`docker-compose.train.yaml` 提供无网络、只读根文件系统的独立契约入口。现有
+Assigner trainer 算法未修改，包入口改为惰性加载，使纯契约工具不依赖未锁定的
+PyTorch。
+
+验证：
+
+```text
+训练契约聚焦 Docker 回归 10/10
+SkyCausal 全量 Docker 回归 116/116
+```
+
+真实 solver profile activator 与 Portfolio Headroom Gate 未完成，因此尚未采集
+正式训练集，也未实现或训练 action-value、BNN、MCTS prior/value、offline RL
+模型。
