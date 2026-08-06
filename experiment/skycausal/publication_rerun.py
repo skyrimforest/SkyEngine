@@ -40,6 +40,16 @@ RUNTIME_FALLBACK = "CP-SAT+LG-LaCAM"
 SHA256_LENGTH = 64
 
 
+def _canonical_json(value: object) -> str:
+    return json.dumps(
+        value,
+        allow_nan=False,
+        ensure_ascii=False,
+        separators=(",", ":"),
+        sort_keys=True,
+    )
+
+
 def _sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as source:
@@ -68,6 +78,31 @@ def _require_mapping(
     if not isinstance(value, Mapping):
         raise ValueError(f"{field} must be an object")
     return value
+
+
+def _validated_file_record(
+    record: object,
+    root: Path,
+    field: str,
+) -> Path:
+    mapping = _require_mapping(record, field)
+    source = (root / str(mapping.get("path"))).resolve()
+    try:
+        source.relative_to(root.resolve())
+    except ValueError as exc:
+        raise ValueError(
+            f"{field} escapes artifact directory"
+        ) from exc
+    expected_sha256 = _require_sha256(
+        mapping.get("sha256"),
+        f"{field}.sha256",
+    )
+    if (
+        not source.is_file()
+        or _sha256_file(source) != expected_sha256
+    ):
+        raise ValueError(f"{field} SHA256 mismatch")
+    return source
 
 
 def _require_exact(
@@ -287,6 +322,11 @@ def validate_publication_config(
         [2, 5, 10, 12],
         "budget_curve_seconds",
     )
+    _require_exact(
+        payload.get("budget_curve_admission_margin_ms"),
+        100,
+        "budget_curve_admission_margin_ms",
+    )
     stress = _require_mapping(
         payload.get("deadline_stress"),
         "deadline_stress",
@@ -310,6 +350,21 @@ def validate_publication_config(
         },
         "deadline_stress.per_solver",
     )
+    expected_stress_runtime = {
+        "hard_deadline_ms": 20,
+        "cancel_budget_ms": 5000,
+        "active_wait_ms": 1000,
+        "settle_timeout_ms": 500,
+        "normal_grace_ms": 350,
+        "hard_grace_ms": 150,
+        "cancel_ack_limit_ms": 250,
+    }
+    for field, expected in expected_stress_runtime.items():
+        _require_exact(
+            stress.get(field),
+            expected,
+            f"deadline_stress.{field}",
+        )
     return dict(payload)
 
 
@@ -888,6 +943,201 @@ def _validate_pair_identity(
     return topology, state_seed, snapshot_sha256
 
 
+def analyze_publication_budget_curve(
+    analysis: Mapping[str, object],
+    config: Mapping[str, object],
+    *,
+    bootstrap_samples: int | None = None,
+    bootstrap_seed: int | None = None,
+) -> dict:
+    validated_config = validate_publication_config(config)
+    if analysis.get("schema_version") != ANALYSIS_SCHEMA_VERSION:
+        raise ValueError(
+            "unsupported publication analysis schema for budget curve"
+        )
+    clusters = analysis.get("clusters")
+    if not isinstance(clusters, list) or not clusters:
+        raise ValueError("budget curve requires publication clusters")
+    fallback = str(validated_config["runtime_fallback"])
+    best_fixed = str(
+        analysis["global_best_fixed"]["profile"]
+    )
+    root_budget = validated_config["root_budget"]
+    reserves = {
+        "commit_reserve_ms": int(
+            root_budget["commit_reserve_ms"]
+        ),
+        "cancellation_grace_ms": int(
+            root_budget["cancellation_grace_ms"]
+        ),
+        "admission_margin_ms": int(
+            validated_config[
+                "budget_curve_admission_margin_ms"
+            ]
+        ),
+    }
+    topologies = [str(row["topology"]) for row in clusters]
+    samples = (
+        int(validated_config["statistics"]["bootstrap_samples"])
+        if bootstrap_samples is None
+        else int(bootstrap_samples)
+    )
+    seed = (
+        int(validated_config["seeds"]["bootstrap"])
+        if bootstrap_seed is None
+        else int(bootstrap_seed)
+    )
+    rows = []
+    for budget_seconds in validated_config["budget_curve_seconds"]:
+        available_ms = float(budget_seconds) * 1000.0 - sum(
+            reserves.values()
+        )
+        admitted_costs = []
+        best_fixed_costs = []
+        oracle_costs = []
+        selected_profiles = []
+        cluster_records = []
+        for cluster in clusters:
+            admitted = (
+                cluster["root_complete"] is True
+                and float(
+                    cluster["planning_wall_time_seconds"]
+                )
+                * 1000.0
+                <= available_ms
+            )
+            selected_profile = (
+                str(cluster["selected_profile"])
+                if admitted
+                else fallback
+            )
+            heldout_costs = cluster["heldout_costs"]
+            selected_cost = float(
+                heldout_costs[selected_profile]
+            )
+            fixed_cost = float(heldout_costs[best_fixed])
+            oracle_cost = float(min(heldout_costs.values()))
+            admitted_costs.append(selected_cost)
+            best_fixed_costs.append(fixed_cost)
+            oracle_costs.append(oracle_cost)
+            selected_profiles.append(selected_profile)
+            cluster_records.append(
+                {
+                    "topology": cluster["topology"],
+                    "state_seed": cluster["state_seed"],
+                    "planning_wall_time_seconds": cluster[
+                        "planning_wall_time_seconds"
+                    ],
+                    "root_admitted": admitted,
+                    "selected_profile": selected_profile,
+                    "heldout_selected_cost": selected_cost,
+                }
+            )
+        improvements = [
+            fixed - selected
+            for fixed, selected in zip(
+                best_fixed_costs,
+                admitted_costs,
+            )
+        ]
+        ci = _stratified_bootstrap_mean_ci(
+            improvements,
+            topologies,
+            samples=samples,
+            seed=seed,
+        )
+        fixed_oracle_gap = float(
+            np.mean(best_fixed_costs) - np.mean(oracle_costs)
+        )
+        mean_improvement = float(np.mean(improvements))
+        rows.append(
+            {
+                "budget_seconds": float(budget_seconds),
+                "available_simulation_ms": available_ms,
+                "root_coverage_count": sum(
+                    row["root_admitted"]
+                    for row in cluster_records
+                ),
+                "root_coverage_rate": float(
+                    np.mean(
+                        [
+                            row["root_admitted"]
+                            for row in cluster_records
+                        ]
+                    )
+                ),
+                "fallback_count": sum(
+                    not row["root_admitted"]
+                    for row in cluster_records
+                ),
+                "mean_heldout_cost": float(
+                    np.mean(admitted_costs)
+                ),
+                "mean_improvement_vs_best_fixed": (
+                    mean_improvement
+                ),
+                "improvement_ci_95": {
+                    "low": ci[0],
+                    "high": ci[1],
+                },
+                "oracle_regret_closed": (
+                    mean_improvement / fixed_oracle_gap
+                    if fixed_oracle_gap > 0
+                    else None
+                ),
+                "selection_counts": dict(
+                    Counter(selected_profiles)
+                ),
+                "clusters": cluster_records,
+            }
+        )
+    highest = rows[-1]
+    main_workpoints = [
+        row for row in rows if row["budget_seconds"] in (10.0, 12.0)
+    ]
+    checks = {
+        "all_budgets_reported": len(rows) == 4,
+        "all_budgets_include_every_cluster": all(
+            len(row["clusters"]) == len(clusters) for row in rows
+        ),
+        "highest_budget_matches_primary_search": (
+            highest["mean_improvement_vs_best_fixed"]
+            == analysis["root"][
+                "mean_improvement_vs_best_fixed"
+            ]
+        ),
+        "main_workpoint_mean_improvement_positive": all(
+            row["mean_improvement_vs_best_fixed"] > 0
+            for row in main_workpoints
+        )
+        and len(main_workpoints) == 2,
+        "main_workpoint_ci_lower_positive": all(
+            row["improvement_ci_95"]["low"] > 0
+            for row in main_workpoints
+        )
+        and len(main_workpoints) == 2,
+    }
+    return {
+        "schema_version": "skycausal.publication-budget-curve.v1",
+        "cluster_count": len(clusters),
+        "runtime_fallback": fallback,
+        "best_fixed_profile": best_fixed,
+        "budget_reserves": reserves,
+        "bootstrap": {
+            "method": "topology-stratified cluster bootstrap",
+            "samples": samples,
+            "seed": seed,
+        },
+        "method": (
+            "conservative admission replay from formal planning wall "
+            "time; incomplete admission uses runtime fallback"
+        ),
+        "rows": rows,
+        "gate_checks": checks,
+        "gate_passed": all(checks.values()),
+    }
+
+
 def analyze_publication_pairs(
     pairs: Sequence[Mapping[str, object]],
     config: Mapping[str, object],
@@ -1153,7 +1403,7 @@ def analyze_publication_pairs(
         np.mean(best_fixed_costs) - np.mean(oracle_costs)
     )
     mean_improvement = float(np.mean(improvements))
-    return {
+    analysis = {
         "schema_version": ANALYSIS_SCHEMA_VERSION,
         "cluster_count": len(rows),
         "profiles": list(ACTION_ORDER),
@@ -1241,6 +1491,18 @@ def analyze_publication_pairs(
         ),
         "clusters": rows,
     }
+    budget_curve = analyze_publication_budget_curve(
+        analysis,
+        validated_config,
+        bootstrap_samples=samples,
+        bootstrap_seed=bootstrap_seed,
+    )
+    analysis["budget_curve"] = budget_curve
+    analysis["overall_gate_passed"] = bool(
+        analysis["overall_gate_passed"]
+        and budget_curve["gate_passed"]
+    )
+    return analysis
 
 
 def _load_pair_manifest(
@@ -1249,6 +1511,16 @@ def _load_pair_manifest(
     expected_protocol_sha256: str,
 ) -> tuple[dict, list[dict]]:
     manifest = json.loads(path.read_text(encoding="utf-8"))
+    stored_manifest_hash = manifest.pop("manifest_hash", None)
+    observed_manifest_hash = hashlib.sha256(
+        _canonical_json(manifest).encode("utf-8")
+    ).hexdigest()
+    _require_exact(
+        stored_manifest_hash,
+        observed_manifest_hash,
+        "pair manifest hash",
+    )
+    manifest["manifest_hash"] = stored_manifest_hash
     _require_exact(
         manifest.get("schema_version"),
         PAIR_MANIFEST_SCHEMA_VERSION,
@@ -1259,6 +1531,69 @@ def _load_pair_manifest(
         expected_protocol_sha256,
         "pair manifest protocol SHA256",
     )
+    stress_path = _validated_file_record(
+        manifest.get("deadline_stress_manifest"),
+        path.parent,
+        "deadline_stress_manifest",
+    )
+    stress = json.loads(stress_path.read_text(encoding="utf-8"))
+    stored_stress_hash = stress.pop("manifest_hash", None)
+    observed_stress_hash = hashlib.sha256(
+        _canonical_json(stress).encode("utf-8")
+    ).hexdigest()
+    _require_exact(
+        stored_stress_hash,
+        observed_stress_hash,
+        "deadline-stress manifest hash",
+    )
+    _require_exact(
+        stress.get("schema_version"),
+        "skycausal.publication-stress-manifest.v1",
+        "deadline-stress manifest schema",
+    )
+    _require_exact(
+        stress.get("protocol_sha256"),
+        expected_protocol_sha256,
+        "deadline-stress protocol SHA256",
+    )
+    _require_exact(
+        stress.get("config_sha256"),
+        manifest.get("config", {}).get("sha256"),
+        "deadline-stress config SHA256",
+    )
+    _require_exact(
+        stress.get("runtime_provenance_lock"),
+        manifest.get("runtime_provenance_lock"),
+        "deadline-stress runtime provenance lock",
+    )
+    _require_exact(
+        stress.get("runtime_provenance_lock", {}).get(
+            "profile_images_locked"
+        ),
+        True,
+        "deadline-stress profile image lock",
+    )
+    _require_exact(
+        stress.get("request_count"),
+        600,
+        "deadline-stress request count",
+    )
+    _require_exact(
+        stress.get("gate_passed"),
+        True,
+        "deadline-stress gate",
+    )
+    _require_exact(
+        stress.get("provenance", {}).get("valid"),
+        True,
+        "deadline-stress provenance gate",
+    )
+    for field in ("stress_output", "run_manifest", "log"):
+        _validated_file_record(
+            stress.get(field),
+            path.parent,
+            f"deadline_stress.{field}",
+        )
     pairs = []
     for item in manifest.get("pairs") or []:
         pair = {
@@ -1267,17 +1602,11 @@ def _load_pair_manifest(
             "provenance_valid": item.get("provenance_valid") is True,
         }
         for role in ("planning", "heldout"):
-            record = _require_mapping(item.get(role), role)
-            source = (path.parent / str(record["path"])).resolve()
-            expected_sha256 = _require_sha256(
-                record.get("sha256"),
-                f"{role}.sha256",
+            source = _validated_file_record(
+                item.get(role),
+                path.parent,
+                role,
             )
-            observed_sha256 = _sha256_file(source)
-            if observed_sha256 != expected_sha256:
-                raise ValueError(
-                    f"{role} file SHA256 mismatch: {source}"
-                )
             pair[role] = json.loads(
                 source.read_text(encoding="utf-8")
             )
@@ -1313,11 +1642,22 @@ def main() -> None:
         args.pair_manifest,
         expected_protocol_sha256=protocol_sha256,
     )
+    config_sha256 = _sha256_file(args.config)
+    _require_exact(
+        manifest.get("config", {}).get("sha256"),
+        config_sha256,
+        "pair manifest config SHA256",
+    )
     analysis = analyze_publication_pairs(pairs, config)
     analysis["protocol_sha256"] = protocol_sha256
     analysis["config"] = {
         "path": str(args.config.resolve()),
-        "sha256": _sha256_file(args.config),
+        "sha256": config_sha256,
+    }
+    analysis["deadline_stress"] = {
+        "gate_passed": True,
+        "request_count": 600,
+        "manifest": manifest["deadline_stress_manifest"],
     }
     analysis["pair_manifest"] = {
         "path": str(args.pair_manifest.resolve()),
@@ -1347,6 +1687,8 @@ def main() -> None:
             sort_keys=True,
         )
     )
+    if analysis["overall_gate_passed"] is not True:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

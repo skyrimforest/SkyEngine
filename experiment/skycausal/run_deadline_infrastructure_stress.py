@@ -216,6 +216,33 @@ def _health(service_url: str) -> dict:
     return payload
 
 
+def _service_identity(
+    component: dict,
+    health: dict,
+) -> dict:
+    field = (
+        "solver"
+        if component["component"] == "fjsp"
+        else "algorithm"
+    )
+    observed = str(health.get(field, ""))
+    expected = str(component["algorithm"])
+
+    def normalize(value: str) -> str:
+        return "".join(
+            character
+            for character in value.lower()
+            if character.isalnum()
+        )
+
+    return {
+        "field": field,
+        "expected": expected,
+        "observed": observed,
+        "matched": normalize(observed) == normalize(expected),
+    }
+
+
 def _wait_quiescent(
     service_url: str,
     *,
@@ -746,6 +773,16 @@ def run_stress(
     summaries = []
     for component in components:
         initial_health = _health(component["service_url"])
+        identity = _service_identity(component, initial_health)
+        if identity["matched"] is not True:
+            raise RuntimeError(
+                "service algorithm identity mismatch: "
+                f"{component['service_url']} {identity}"
+            )
+        component = {
+            **component,
+            "service_identity": identity,
+        }
         if int(initial_health.get("active_request_count", -1)) != 0:
             raise RuntimeError(
                 f"service is not quiescent before stress: {initial_health}"

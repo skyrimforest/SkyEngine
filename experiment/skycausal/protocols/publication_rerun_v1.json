@@ -124,7 +124,15 @@
     10,
     12
   ],
+  "budget_curve_admission_margin_ms": 100,
   "deadline_stress": {
+    "hard_deadline_ms": 20,
+    "cancel_budget_ms": 5000,
+    "active_wait_ms": 1000,
+    "settle_timeout_ms": 500,
+    "normal_grace_ms": 350,
+    "hard_grace_ms": 150,
+    "cancel_ack_limit_ms": 250,
     "per_solver": {
       "normal_completion": 50,
       "hard_deadline": 25,

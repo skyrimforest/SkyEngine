@@ -7,7 +7,9 @@ from unittest.mock import patch
 
 from experiment.skycausal.publication_rerun import (
     ACTION_ORDER,
+    PAIR_MANIFEST_SCHEMA_VERSION,
     RUNTIME_FALLBACK,
+    _load_pair_manifest,
     analyze_publication_pairs,
     heldout_profile_costs,
     load_publication_config,
@@ -16,10 +18,16 @@ from experiment.skycausal.publication_rerun import (
     publication_seed,
 )
 from experiment.skycausal.run_publication_rerun import (
+    STRESS_MANIFEST_SCHEMA_VERSION,
+    _canonical_json,
     _capture_repeatability,
+    _file_record,
+    _load_stress_manifest,
     _root_arguments,
     _root_manifest_provenance,
     _runtime_provenance,
+    _sha256_file,
+    _sha256_text,
 )
 
 
@@ -371,6 +379,16 @@ class PublicationRerunTest(unittest.TestCase):
             ),
             1,
         )
+        self.assertEqual(
+            [
+                row["root_coverage_count"]
+                for row in analysis["budget_curve"]["rows"]
+            ],
+            [0, 3, 3, 3],
+        )
+        self.assertTrue(
+            analysis["budget_curve"]["gate_passed"]
+        )
 
     def test_snapshot_or_seed_tamper_is_rejected(self):
         planning_costs = _costs("DE+LG-LaCAM", 10, 30)
@@ -503,6 +521,9 @@ class PublicationRerunTest(unittest.TestCase):
             "images": {
                 "skyengine": "sha256:" + "d" * 64,
                 "fjsp": "sha256:" + "e" * 64,
+                "fjsp_cp_sat": "sha256:" + "e" * 64,
+                "fjsp_de": "sha256:" + "1" * 64,
+                "fjsp_pso": "sha256:" + "2" * 64,
                 "mapf": "sha256:" + "f" * 64,
             },
             "inputs": [
@@ -551,6 +572,9 @@ class PublicationRerunTest(unittest.TestCase):
             "MAPF_CODE_COMMIT": "c" * 40,
             "SKYENGINE_IMAGE_DIGEST": "sha256:" + "d" * 64,
             "FJSP_IMAGE_DIGEST": "sha256:" + "e" * 64,
+            "FJSP_CP_SAT_IMAGE_DIGEST": "sha256:" + "e" * 64,
+            "FJSP_DE_IMAGE_DIGEST": "sha256:" + "1" * 64,
+            "FJSP_PSO_IMAGE_DIGEST": "sha256:" + "2" * 64,
             "MAPF_IMAGE_DIGEST": "sha256:" + "f" * 64,
         }
         with patch.dict("os.environ", environment, clear=True):
@@ -567,6 +591,147 @@ class PublicationRerunTest(unittest.TestCase):
                 "FJSP_IMAGE_DIGEST",
             ):
                 _runtime_provenance()
+        environment.update(
+            {
+                "FJSP_IMAGE_DIGEST": (
+                    "sha256:"
+                    "0cec9b5f10da492b799143205ae01e05"
+                    "ad14815fb0bb1359b4b72fd5fd11a660"
+                ),
+                "FJSP_CP_SAT_IMAGE_DIGEST": (
+                    "sha256:"
+                    "0cec9b5f10da492b799143205ae01e05"
+                    "ad14815fb0bb1359b4b72fd5fd11a660"
+                ),
+                "FJSP_DE_IMAGE_DIGEST": (
+                    "sha256:"
+                    "1a9504077db33b6b5536c94e34b9a15"
+                    "acccf0aa5f2c9b880c8ef363096ddc6e8"
+                ),
+                "FJSP_PSO_IMAGE_DIGEST": (
+                    "sha256:"
+                    "08f48c437010490c598b5e9646500078"
+                    "3589dceb4857b78ad41c453d51a54bfb"
+                ),
+                "MAPF_IMAGE_DIGEST": (
+                    "sha256:"
+                    "35a1600badd25ec60dd592819afc692ec"
+                    "e3b6259c22dc1de417c308c51ae5c24"
+                ),
+            }
+        )
+        with patch.dict("os.environ", environment, clear=True):
+            provenance = _runtime_provenance(self.config)
+        self.assertTrue(provenance["profile_images_locked"])
+
+        environment["FJSP_DE_IMAGE_DIGEST"] = (
+            environment["FJSP_CP_SAT_IMAGE_DIGEST"]
+        )
+        with patch.dict("os.environ", environment, clear=True):
+            with self.assertRaisesRegex(
+                ValueError,
+                "do not match profile",
+            ):
+                _runtime_provenance(self.config)
+
+    def test_stress_manifest_binds_600_requests_and_artifacts(self):
+        protocol_sha256 = "a" * 64
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            stress_dir = root / "stress"
+            log_dir = root / "logs" / "stress"
+            stress_dir.mkdir(parents=True)
+            log_dir.mkdir(parents=True)
+            output = stress_dir / "deadline_stress.json"
+            run_manifest = (
+                stress_dir / "deadline_stress_manifest.json"
+            )
+            log = log_dir / "deadline_stress.log"
+            output.write_text("{}\n", encoding="utf-8")
+            run_manifest.write_text("{}\n", encoding="utf-8")
+            log.write_text("passed\n", encoding="utf-8")
+            payload = {
+                "schema_version": STRESS_MANIFEST_SCHEMA_VERSION,
+                "phase": "deadline-stress",
+                "protocol_sha256": protocol_sha256,
+                "config_sha256": _sha256_file(CONFIG_PATH),
+                "request_count": 600,
+                "checks": {"exact_request_count": True},
+                "gate_passed": True,
+                "runtime_provenance_lock": {
+                    "profile_images_locked": True,
+                },
+                "provenance": {"valid": True},
+                "pre_barrier": {"passed": True},
+                "post_barrier": {"passed": True},
+                "stress_output": _file_record(output, root),
+                "run_manifest": _file_record(run_manifest, root),
+                "log": _file_record(log, root),
+                "elapsed_ms": 1.0,
+                "command": ["fixture"],
+            }
+            payload["manifest_hash"] = _sha256_text(
+                _canonical_json(payload)
+            )
+            manifest_path = root / "stress_manifest.json"
+            manifest_path.write_text(
+                _canonical_json(payload) + "\n",
+                encoding="utf-8",
+            )
+
+            loaded = _load_stress_manifest(
+                root,
+                config_path=CONFIG_PATH,
+                protocol_sha256=protocol_sha256,
+            )
+            self.assertTrue(loaded["gate_passed"])
+            pair_payload = {
+                "schema_version": PAIR_MANIFEST_SCHEMA_VERSION,
+                "protocol_sha256": protocol_sha256,
+                "config": {
+                    "sha256": _sha256_file(CONFIG_PATH),
+                },
+                "runtime_provenance_lock": {
+                    "profile_images_locked": True,
+                },
+                "deadline_stress_manifest": _file_record(
+                    manifest_path,
+                    root,
+                ),
+                "pairs": [],
+            }
+            pair_payload["manifest_hash"] = _sha256_text(
+                _canonical_json(pair_payload)
+            )
+            pair_path = root / "pair_manifest.json"
+            pair_path.write_text(
+                _canonical_json(pair_payload) + "\n",
+                encoding="utf-8",
+            )
+            _, pairs = _load_pair_manifest(
+                pair_path,
+                expected_protocol_sha256=protocol_sha256,
+            )
+            self.assertEqual(pairs, [])
+
+            output.write_text('{"tampered":true}\n', encoding="utf-8")
+            with self.assertRaisesRegex(
+                ValueError,
+                "SHA256 mismatch",
+            ):
+                _load_stress_manifest(
+                    root,
+                    config_path=CONFIG_PATH,
+                    protocol_sha256=protocol_sha256,
+                )
+            with self.assertRaisesRegex(
+                ValueError,
+                "stress_output SHA256 mismatch",
+            ):
+                _load_pair_manifest(
+                    pair_path,
+                    expected_protocol_sha256=protocol_sha256,
+                )
 
 
 if __name__ == "__main__":

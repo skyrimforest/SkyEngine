@@ -153,6 +153,11 @@ def build_run_manifest(
         "images": {
             "skyengine": os.getenv("SKYENGINE_IMAGE_DIGEST"),
             "fjsp": os.getenv("FJSP_IMAGE_DIGEST"),
+            "fjsp_cp_sat": os.getenv(
+                "FJSP_CP_SAT_IMAGE_DIGEST"
+            ),
+            "fjsp_de": os.getenv("FJSP_DE_IMAGE_DIGEST"),
+            "fjsp_pso": os.getenv("FJSP_PSO_IMAGE_DIGEST"),
             "mapf": os.getenv("MAPF_IMAGE_DIGEST"),
         },
         "source_commits": {

@@ -3,6 +3,7 @@ import unittest
 from experiment.skycausal.run_deadline_infrastructure_stress import (
     _fjsp_problem,
     _request_modes,
+    _service_identity,
     _summarize_component,
     _unique_components,
     _validate_fjsp,
@@ -10,6 +11,26 @@ from experiment.skycausal.run_deadline_infrastructure_stress import (
 
 
 class DeadlineInfrastructureStressTest(unittest.TestCase):
+    def test_service_identity_matches_declared_algorithm(self):
+        self.assertTrue(
+            _service_identity(
+                {
+                    "component": "fjsp",
+                    "algorithm": "cp_sat",
+                },
+                {"solver": "CP-SAT"},
+            )["matched"]
+        )
+        self.assertFalse(
+            _service_identity(
+                {
+                    "component": "mapf",
+                    "algorithm": "eecbs",
+                },
+                {"algorithm": "lg_lacam"},
+            )["matched"]
+        )
+
     def test_request_modes_are_deterministic_and_balanced(self):
         modes = _request_modes(100)
 

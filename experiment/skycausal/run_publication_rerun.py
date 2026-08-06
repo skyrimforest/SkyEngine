@@ -32,6 +32,9 @@ COHORT_MANIFEST_SCHEMA_VERSION = (
 PHASE_MANIFEST_SCHEMA_VERSION = (
     "skycausal.publication-phase-manifest.v1"
 )
+STRESS_MANIFEST_SCHEMA_VERSION = (
+    "skycausal.publication-stress-manifest.v1"
+)
 ROOT_RUN_SCHEMA_VERSION = "skycausal.root-monte-carlo-run.v1"
 ELIGIBILITY_SCHEMA_VERSION = (
     "skycausal.root-snapshot-eligibility.v1"
@@ -86,7 +89,9 @@ def _require_commit(value: object, field: str) -> str:
     return text
 
 
-def _runtime_provenance() -> dict:
+def _runtime_provenance(
+    config: Mapping[str, object] | None = None,
+) -> dict:
     commits = {
         "skyengine": _require_commit(
             os.getenv("SKYENGINE_CODE_COMMIT"),
@@ -105,6 +110,9 @@ def _runtime_provenance() -> dict:
     for component, variable in (
         ("skyengine", "SKYENGINE_IMAGE_DIGEST"),
         ("fjsp", "FJSP_IMAGE_DIGEST"),
+        ("fjsp_cp_sat", "FJSP_CP_SAT_IMAGE_DIGEST"),
+        ("fjsp_de", "FJSP_DE_IMAGE_DIGEST"),
+        ("fjsp_pso", "FJSP_PSO_IMAGE_DIGEST"),
         ("mapf", "MAPF_IMAGE_DIGEST"),
     ):
         value = str(os.getenv(variable))
@@ -112,9 +120,48 @@ def _runtime_provenance() -> dict:
             raise ValueError(f"{variable} must be an image digest")
         _require_sha256(value.removeprefix("sha256:"), variable)
         images[component] = value
+    profile_images_locked = None
+    if config is not None:
+        profile_path = Path(
+            str(config["profile_config"]["path"])
+        )
+        if (
+            _sha256_file(profile_path)
+            != config["profile_config"]["sha256"]
+        ):
+            raise ValueError("profile config SHA256 mismatch")
+        profile_payload = json.loads(
+            profile_path.read_text(encoding="utf-8")
+        )
+        profiles = profile_payload["profiles"]
+        expected_fjsp = {}
+        expected_mapf = set()
+        for profile in profiles.values():
+            fjsp = profile["fjsp"]
+            mapf = profile["mapf"]
+            expected_fjsp.setdefault(
+                str(fjsp["algorithm"]),
+                set(),
+            ).add(str(fjsp["image_digest"]))
+            expected_mapf.add(str(mapf["image_digest"]))
+        expected = {
+            "fjsp_cp_sat": expected_fjsp.get("cp_sat"),
+            "fjsp_de": expected_fjsp.get("de"),
+            "fjsp_pso": expected_fjsp.get("pso"),
+            "mapf": expected_mapf,
+        }
+        profile_images_locked = all(
+            values == {images[name]}
+            for name, values in expected.items()
+        ) and images["fjsp"] == images["fjsp_cp_sat"]
+        if not profile_images_locked:
+            raise ValueError(
+                "runtime image digests do not match profile config"
+            )
     return {
         "commits": commits,
         "images": images,
+        "profile_images_locked": profile_images_locked,
     }
 
 
@@ -290,6 +337,242 @@ def _barrier(
         "item_key": item_key,
         **wait_for_quiescence(profiles),
     }
+
+
+def _stress_phase(
+    config: Mapping[str, object],
+    *,
+    config_path: Path,
+    protocol_sha256: str,
+    output_dir: Path,
+) -> dict:
+    output_dir.mkdir(parents=True, exist_ok=False)
+    stress_dir = output_dir / "stress"
+    log_dir = output_dir / "logs" / "stress"
+    stress_dir.mkdir(parents=True, exist_ok=False)
+    log_dir.mkdir(parents=True, exist_ok=False)
+    profiles = _profile_config(config)
+    expected_provenance = _runtime_provenance(config)
+    stress = config["deadline_stress"]
+    output_path = stress_dir / "deadline_stress.json"
+    log_path = log_dir / "deadline_stress.log"
+    command = [
+        sys.executable,
+        "-m",
+        "experiment.skycausal.run_deadline_infrastructure_stress",
+        "--profile-config",
+        str(config["profile_config"]["path"]),
+        "--iterations",
+        str(sum(stress["per_solver"].values())),
+        "--hard-deadline-ms",
+        str(stress["hard_deadline_ms"]),
+        "--cancel-budget-ms",
+        str(stress["cancel_budget_ms"]),
+        "--active-wait-ms",
+        str(stress["active_wait_ms"]),
+        "--settle-timeout-ms",
+        str(stress["settle_timeout_ms"]),
+        "--normal-grace-ms",
+        str(stress["normal_grace_ms"]),
+        "--hard-grace-ms",
+        str(stress["hard_grace_ms"]),
+        "--cancel-ack-limit-ms",
+        str(stress["cancel_ack_limit_ms"]),
+        "--output",
+        str(output_path),
+    ]
+    pre_barrier = _barrier(
+        profiles,
+        phase="before_deadline_stress",
+        item_key="deadline_stress",
+    )
+    if pre_barrier["passed"] is not True:
+        raise RuntimeError("pre-stress quiescence failed")
+    started = time.monotonic()
+    completed = subprocess.run(
+        command,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    elapsed_ms = (time.monotonic() - started) * 1000.0
+    log_path.write_text(
+        completed.stdout
+        + (
+            "\n--- STDERR ---\n" + completed.stderr
+            if completed.stderr
+            else ""
+        ),
+        encoding="utf-8",
+    )
+    post_barrier = _barrier(
+        profiles,
+        phase="after_deadline_stress",
+        item_key="deadline_stress",
+    )
+    if post_barrier["passed"] is not True:
+        raise RuntimeError("post-stress quiescence failed")
+    run_manifest_path = stress_dir / "deadline_stress_manifest.json"
+    if (
+        not output_path.is_file()
+        or not run_manifest_path.is_file()
+    ):
+        raise RuntimeError(
+            "deadline stress did not produce auditable outputs"
+        )
+    result = json.loads(output_path.read_text(encoding="utf-8"))
+    expected_modes = {
+        "normal": int(stress["per_solver"]["normal_completion"]),
+        "hard_deadline": int(
+            stress["per_solver"]["hard_deadline"]
+        ),
+        "explicit_cancel": int(
+            stress["per_solver"]["explicit_cancel"]
+        ),
+    }
+    expected_components = {
+        ("fjsp", "cp_sat"),
+        ("fjsp", "de"),
+        ("fjsp", "pso"),
+        ("mapf", "eecbs"),
+        ("mapf", "lg_lacam"),
+        ("mapf", "mapf_lns2"),
+    }
+    observed_components = {
+        (item.get("component"), item.get("algorithm"))
+        for item in result.get("component_summaries") or []
+    }
+    row_count = len(result.get("rows") or [])
+    checks = {
+        "runner_returncode_zero": completed.returncode == 0,
+        "runner_gate_passed": result.get("gate_passed") is True,
+        "runner_schema": (
+            result.get("schema_version")
+            == "skycausal.deadline-infrastructure-stress.v1"
+        ),
+        "six_expected_components": (
+            observed_components == expected_components
+        ),
+        "mode_schedule_locked": (
+            result.get("config", {}).get("mode_schedule")
+            == expected_modes
+        ),
+        "per_component_mode_counts_locked": all(
+            {
+                mode: item.get("mode_summaries", {})
+                .get(mode, {})
+                .get("count")
+                for mode in expected_modes
+            }
+            == expected_modes
+            for item in result.get("component_summaries") or []
+        ),
+        "exact_request_count": row_count == 600,
+        "all_requests_accounted": all(
+            row.get("ok") is True for row in result.get("rows") or []
+        ),
+        "all_component_gates_passed": all(
+            item.get("gate_passed") is True
+            for item in result.get("component_summaries") or []
+        ),
+        "pre_barrier_passed": pre_barrier["passed"] is True,
+        "post_barrier_passed": post_barrier["passed"] is True,
+        "profile_images_locked": (
+            expected_provenance["profile_images_locked"] is True
+        ),
+    }
+    provenance = _root_manifest_provenance(
+        run_manifest_path,
+        run_sha256=_sha256_file(output_path),
+        snapshot_sha256=None,
+        profile_sha256=str(config["profile_config"]["sha256"]),
+        expected_provenance=expected_provenance,
+    )
+    checks["provenance_valid"] = provenance["valid"]
+    payload = {
+        "schema_version": STRESS_MANIFEST_SCHEMA_VERSION,
+        "phase": "deadline-stress",
+        "protocol_sha256": protocol_sha256,
+        "config_sha256": _sha256_file(config_path),
+        "request_count": row_count,
+        "checks": checks,
+        "gate_passed": all(checks.values()),
+        "runtime_provenance_lock": expected_provenance,
+        "provenance": provenance,
+        "pre_barrier": pre_barrier,
+        "post_barrier": post_barrier,
+        "stress_output": _file_record(output_path, output_dir),
+        "run_manifest": _file_record(
+            run_manifest_path,
+            output_dir,
+        ),
+        "log": _file_record(log_path, output_dir),
+        "elapsed_ms": elapsed_ms,
+        "command": command,
+    }
+    payload["manifest_hash"] = _sha256_text(
+        _canonical_json(payload)
+    )
+    _atomic_write_json(
+        output_dir / "stress_manifest.json",
+        payload,
+    )
+    if payload["gate_passed"] is not True:
+        raise SystemExit(1)
+    return payload
+
+
+def _load_stress_manifest(
+    output_dir: Path,
+    *,
+    config_path: Path,
+    protocol_sha256: str,
+) -> dict:
+    path = output_dir / "stress_manifest.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if (
+        payload.get("schema_version")
+        != STRESS_MANIFEST_SCHEMA_VERSION
+        or payload.get("phase") != "deadline-stress"
+    ):
+        raise ValueError("invalid deadline-stress manifest")
+    stored_hash = payload.pop("manifest_hash", None)
+    if stored_hash != _sha256_text(_canonical_json(payload)):
+        raise ValueError("deadline-stress manifest hash mismatch")
+    payload["manifest_hash"] = stored_hash
+    if payload.get("protocol_sha256") != protocol_sha256:
+        raise ValueError("deadline-stress protocol SHA256 mismatch")
+    if payload.get("config_sha256") != _sha256_file(config_path):
+        raise ValueError("deadline-stress config SHA256 mismatch")
+    if payload.get("request_count") != 600:
+        raise ValueError(
+            "deadline-stress manifest must bind 600 requests"
+        )
+    if payload.get("gate_passed") is not True:
+        raise ValueError("deadline-stress gate did not pass")
+    if payload.get("provenance", {}).get("valid") is not True:
+        raise ValueError("deadline-stress provenance did not pass")
+    if (
+        payload.get("runtime_provenance_lock", {}).get(
+            "profile_images_locked"
+        )
+        is not True
+    ):
+        raise ValueError(
+            "deadline-stress profile image lock did not pass"
+        )
+    for field in ("stress_output", "run_manifest", "log"):
+        _validate_file_record(
+            payload[field],
+            output_dir,
+            f"deadline-stress.{field}",
+        )
+    for field in ("pre_barrier", "post_barrier"):
+        if payload.get(field, {}).get("passed") is not True:
+            raise ValueError(
+                f"deadline-stress {field} did not pass"
+            )
+    return payload
 
 
 def _capture_attempt(
@@ -468,16 +751,27 @@ def _capture_phase(
     config_path: Path,
     protocol_sha256: str,
     output_dir: Path,
+    require_stress: bool = True,
 ) -> dict:
-    output_dir.mkdir(parents=True, exist_ok=False)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    if require_stress:
+        _load_stress_manifest(
+            output_dir,
+            config_path=config_path,
+            protocol_sha256=protocol_sha256,
+        )
+    if (output_dir / "cohort_manifest.json").exists():
+        raise FileExistsError(
+            "refusing to overwrite cohort manifest"
+        )
     for name in (
         "capture",
         "snapshots",
         "logs/capture",
     ):
-        (output_dir / name).mkdir(parents=True, exist_ok=True)
+        (output_dir / name).mkdir(parents=True, exist_ok=False)
     profiles = _profile_config(config)
-    expected_provenance = _runtime_provenance()
+    expected_provenance = _runtime_provenance(config)
     target = int(
         config["cohort"]["target_eligible_per_topology"]
     )
@@ -936,12 +1230,12 @@ def _root_manifest_provenance(
             str(manifest.get("images", {}).get(name)).startswith(
                 "sha256:"
             )
-            for name in ("skyengine", "fjsp", "mapf")
+            for name in expected_images
         ),
         "image_digests_locked": all(
             manifest.get("images", {}).get(name)
             == expected_images[name]
-            for name in ("skyengine", "fjsp", "mapf")
+            for name in expected_images
         ),
         "run_output_bound": any(
             record.get("sha256") == run_sha256
@@ -977,7 +1271,16 @@ def _pair_manifest_phase(
     output_dir: Path,
 ) -> dict:
     config_sha256 = _sha256_file(config_path)
-    expected_provenance = _runtime_provenance()
+    expected_provenance = _runtime_provenance(config)
+    stress = _load_stress_manifest(
+        output_dir,
+        config_path=config_path,
+        protocol_sha256=protocol_sha256,
+    )
+    if stress.get("runtime_provenance_lock") != expected_provenance:
+        raise ValueError(
+            "deadline-stress runtime provenance lock mismatch"
+        )
     cohort = _load_cohort_manifest(
         output_dir,
         config_path=config_path,
@@ -1059,6 +1362,10 @@ def _pair_manifest_phase(
             "path": str(config_path.resolve()),
             "sha256": config_sha256,
         },
+        "deadline_stress_manifest": _file_record(
+            output_dir / "stress_manifest.json",
+            output_dir,
+        ),
         "cohort_manifest": _file_record(
             output_dir / "cohort_manifest.json",
             output_dir,
@@ -1095,7 +1402,13 @@ def _arguments() -> argparse.Namespace:
     parser.add_argument(
         "--phase",
         required=True,
-        choices=("capture", "planning", "heldout", "pair-manifest"),
+        choices=(
+            "deadline-stress",
+            "capture",
+            "planning",
+            "heldout",
+            "pair-manifest",
+        ),
     )
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--protocol-sha256", required=True)
@@ -1116,12 +1429,21 @@ def main() -> None:
         args.config,
         require_frozen=not args.allow_implementation_gate,
     )
-    if args.phase == "capture":
+    if args.phase == "deadline-stress":
+        result = _stress_phase(
+            config,
+            config_path=args.config,
+            protocol_sha256=args.protocol_sha256,
+            output_dir=args.output_dir,
+        )
+        count = result["request_count"]
+    elif args.phase == "capture":
         result = _capture_phase(
             config,
             config_path=args.config,
             protocol_sha256=args.protocol_sha256,
             output_dir=args.output_dir,
+            require_stress=not args.allow_implementation_gate,
         )
         count = result["selected_count"]
     elif args.phase in {"planning", "heldout"}:
