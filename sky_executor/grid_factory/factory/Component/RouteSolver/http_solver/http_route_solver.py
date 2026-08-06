@@ -191,6 +191,14 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         self._remote_session_prefix = normalized
         return self.start_new_remote_session()
 
+    def _new_request_id(self) -> str:
+        prefix = (
+            f"{self._remote_session_prefix}-"
+            if self._remote_session_prefix != "mapf-session"
+            else ""
+        )
+        return f"{prefix}mapf-{uuid4().hex}"
+
     def close_remote_session(self) -> dict:
         if not getattr(
             self,
@@ -244,7 +252,7 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
         hard_deadline_unix_ns=None,
     ):
         time_limit_ms = max(1, int(time_limit_ms))
-        request_id = f"mapf-{uuid4().hex}"
+        request_id = self._new_request_id()
         now_unix_ns = time_ns()
         request_budget_deadline_unix_ns = (
             now_unix_ns + time_limit_ms * 1_000_000

@@ -460,6 +460,9 @@ def _set_route_session_prefix(
 ) -> None:
     route_solver = _rolling_route_solver(coordinator.route_solver)
     route_solver.set_remote_session_prefix(session_prefix)
+    coordinator.job_solver.gateway.set_request_id_prefix(
+        session_prefix
+    )
 
 
 def _delete_remote_session_prefix(
@@ -490,6 +493,129 @@ def _delete_remote_session_prefix(
             }
         )
     return audits
+
+
+def _cancel_remote_request_prefix(
+    service_urls,
+    request_prefix: str,
+    *,
+    settle_timeout_ms: int = 500,
+) -> list[dict]:
+    audits = []
+    for service_url in sorted(
+        {str(value).rstrip("/") for value in service_urls}
+    ):
+        active_before = []
+        cancellations = []
+        latest_health = {}
+        error = None
+        try:
+            health_response = requests.get(
+                f"{service_url}/health",
+                timeout=0.5,
+            )
+            health_response.raise_for_status()
+            latest_health = health_response.json()
+            if latest_health.get("status") != "ok":
+                raise RuntimeError(
+                    f"service is unhealthy: {latest_health}"
+                )
+            active_before = sorted(
+                str(request_id)
+                for request_id in latest_health.get(
+                    "active_request_ids",
+                    [],
+                )
+                if str(request_id).startswith(request_prefix)
+            )
+            for request_id in active_before:
+                response = requests.post(
+                    f"{service_url}/cancel/{request_id}",
+                    json={"reason": "client_timeout"},
+                    timeout=0.5,
+                )
+                cancellations.append(
+                    {
+                        "request_id": request_id,
+                        "http_status": response.status_code,
+                        "response": (
+                            response.json()
+                            if response.content
+                            else {}
+                        ),
+                    }
+                )
+            settle_deadline = (
+                time.monotonic() + settle_timeout_ms / 1000.0
+            )
+            while True:
+                health_response = requests.get(
+                    f"{service_url}/health",
+                    timeout=0.5,
+                )
+                health_response.raise_for_status()
+                latest_health = health_response.json()
+                if latest_health.get("status") != "ok":
+                    raise RuntimeError(
+                        f"service is unhealthy: {latest_health}"
+                    )
+                active_after = sorted(
+                    str(request_id)
+                    for request_id in latest_health.get(
+                        "active_request_ids",
+                        [],
+                    )
+                    if str(request_id).startswith(request_prefix)
+                )
+                if not active_after or time.monotonic() >= settle_deadline:
+                    break
+                time.sleep(0.005)
+        except Exception as exc:
+            active_after = active_before
+            error = f"{type(exc).__name__}: {exc}"
+        audits.append(
+            {
+                "service_url": service_url,
+                "request_prefix": request_prefix,
+                "active_request_ids_before": active_before,
+                "cancellations": cancellations,
+                "active_request_ids_after": active_after,
+                "status": (
+                    "quiescent"
+                    if not active_after and error is None
+                    else "cleanup_failed"
+                ),
+                "error": error,
+            }
+        )
+    return audits
+
+
+def _remote_request_cleanup_complete(audits: list[dict]) -> bool:
+    return bool(audits) and all(
+        audit.get("status") == "quiescent"
+        and len(audit.get("cancellations") or [])
+        == len(audit.get("active_request_ids_before") or [])
+        and all(
+            cancellation.get("http_status") == 200
+            and (
+                cancellation.get("response") or {}
+            ).get("status")
+            in {"cancelled", "not_active"}
+            for cancellation in (
+                audit.get("cancellations") or []
+            )
+        )
+        for audit in audits
+    )
+
+
+def _solver_fallback_failure_type(row: dict) -> str | None:
+    if row.get("fjsp_fallback_used") is True:
+        return "fjsp_solver_fallback"
+    if int(row.get("mapf_fallback_count") or 0) > 0:
+        return "mapf_solver_fallback"
+    return None
 
 
 def _worker(input_path: Path, output_path: Path) -> None:
@@ -710,6 +836,19 @@ class JointProfileProcessEvaluator:
                     ),
                 )
                 stdout, stderr = process.communicate()
+            remote_request_cleanup = (
+                _cancel_remote_request_prefix(
+                    {
+                        self.profiles[action.action_id]["fjsp"][
+                            "service_url"
+                        ],
+                        self.profiles[action.action_id]["mapf"][
+                            "service_url"
+                        ],
+                    },
+                    request["session_prefix"],
+                )
+            )
             session_cleanup = _delete_remote_session_prefix(
                 {
                     self.baseline_profile["mapf"]["service_url"],
@@ -745,6 +884,7 @@ class JointProfileProcessEvaluator:
                 "returncode": process.returncode,
                 "stopped_by": stopped_by,
                 "termination_signal": termination_signal,
+                "remote_request_cleanup": remote_request_cleanup,
                 "session_cleanup": session_cleanup,
                 "stdout_tail": stdout[-1000:],
                 "stderr_tail": stderr[-1000:],
@@ -789,6 +929,21 @@ class JointProfileProcessEvaluator:
                         "failure_type": (
                             "physical_rollout_horizon_incomplete"
                         ),
+                    },
+                )
+            fallback_failure = _solver_fallback_failure_type(row)
+            if fallback_failure is not None:
+                return RootSimulationResult(
+                    status="failed",
+                    metadata={
+                        "process_audit": audit,
+                        "failure_type": fallback_failure,
+                        "fjsp_fallback_used": row[
+                            "fjsp_fallback_used"
+                        ],
+                        "mapf_fallback_count": row[
+                            "mapf_fallback_count"
+                        ],
                     },
                 )
             return RootSimulationResult.completed(
@@ -996,6 +1151,10 @@ class WarmProfilePoolEvaluator:
                 "connection": parent_connection,
                 "process": process,
                 "service_urls": service_urls,
+                "request_service_urls": {
+                    profile_spec["fjsp"]["service_url"],
+                    profile_spec["mapf"]["service_url"],
+                },
                 "session_prefix": session_prefix,
             }
 
@@ -1041,6 +1200,12 @@ class WarmProfilePoolEvaluator:
         worker = self._workers[profile_name]
         process = worker["process"]
         if not process.is_alive():
+            worker["last_remote_request_cleanup"] = (
+                _cancel_remote_request_prefix(
+                    worker["request_service_urls"],
+                    worker["session_prefix"],
+                )
+            )
             worker["last_session_cleanup"] = (
                 _delete_remote_session_prefix(
                     worker["service_urls"],
@@ -1056,6 +1221,12 @@ class WarmProfilePoolEvaluator:
             signal_name = "SIGKILL"
         else:
             signal_name = "SIGTERM"
+        worker["last_remote_request_cleanup"] = (
+            _cancel_remote_request_prefix(
+                worker["request_service_urls"],
+                worker["session_prefix"],
+            )
+        )
         worker["last_session_cleanup"] = (
             _delete_remote_session_prefix(
                 worker["service_urls"],
@@ -1148,6 +1319,9 @@ class WarmProfilePoolEvaluator:
                 "worker_response" if ready else "hard_deadline"
             ),
             "termination_signal": termination_signal,
+            "remote_request_cleanup": worker.get(
+                "last_remote_request_cleanup"
+            ),
             "session_cleanup": worker.get(
                 "last_session_cleanup"
             ),
@@ -1179,6 +1353,21 @@ class WarmProfilePoolEvaluator:
                     "failure_type": (
                         "physical_rollout_horizon_incomplete"
                     ),
+                },
+            )
+        fallback_failure = _solver_fallback_failure_type(row)
+        if fallback_failure is not None:
+            return RootSimulationResult(
+                status="failed",
+                metadata={
+                    "process_audit": audit,
+                    "failure_type": fallback_failure,
+                    "fjsp_fallback_used": row[
+                        "fjsp_fallback_used"
+                    ],
+                    "mapf_fallback_count": row[
+                        "mapf_fallback_count"
+                    ],
                 },
             )
         return RootSimulationResult.completed(
@@ -1277,6 +1466,12 @@ class WarmProfilePoolEvaluator:
                 termination_signal = self._stop_worker(profile_name)
             else:
                 termination_signal = None
+                worker["last_remote_request_cleanup"] = (
+                    _cancel_remote_request_prefix(
+                        worker["request_service_urls"],
+                        worker["session_prefix"],
+                    )
+                )
                 worker["last_session_cleanup"] = (
                     _delete_remote_session_prefix(
                         worker["service_urls"],
@@ -1288,6 +1483,9 @@ class WarmProfilePoolEvaluator:
                     "profile": profile_name,
                     "pid": process.pid,
                     "termination_signal": termination_signal,
+                    "remote_request_cleanup": worker.get(
+                        "last_remote_request_cleanup"
+                    ),
                     "session_cleanup": worker.get(
                         "last_session_cleanup"
                     ),
@@ -1762,6 +1960,12 @@ def main() -> None:
         for audit in session_cleanup_audits
         for cleanup in (audit.get("session_cleanup") or [])
     )
+    remote_request_cleanup_complete = all(
+        _remote_request_cleanup_complete(
+            audit.get("remote_request_cleanup") or []
+        )
+        for audit in session_cleanup_audits
+    )
     checks = {
         "root_coverage_complete": root_coverage_complete,
         "partial_backup_count_zero": all(
@@ -1848,6 +2052,10 @@ def main() -> None:
         "worker_session_cleanup_complete": (
             len(session_cleanup_audits) > 0
             and session_cleanup_complete
+        ),
+        "worker_remote_request_cleanup_complete": (
+            len(session_cleanup_audits) > 0
+            and remote_request_cleanup_complete
         ),
         "all_services_quiescent": all(
             payload.get("active_request_count", 0) == 0

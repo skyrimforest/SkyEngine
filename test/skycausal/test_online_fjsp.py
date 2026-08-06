@@ -232,6 +232,37 @@ class OnlineFJSPTest(unittest.TestCase):
         )
         self.assertEqual(len(gateway.request_audits), 1)
 
+    def test_gateway_prefixes_request_id_and_preserves_prefix_state(self):
+        fake = _FakeSession(_cp_response())
+        gateway = OnlineFJSPGateway(
+            "http://fjsp",
+            budget_ms=200,
+            session=fake,
+            request_id_prefix="root-worker-1",
+        )
+        problem = build_residual_problem(
+            _simple_observation(),
+            _context(),
+        )
+
+        gateway.solve(problem)
+        restored = OnlineFJSPGateway(
+            "http://fjsp",
+            session=_FakeSession(None),
+        )
+        restored.set_request_id_prefix("root-worker-1")
+        restored.set_state(gateway.get_state())
+
+        self.assertTrue(
+            fake.calls[0]["json"]["request_id"].startswith(
+                "root-worker-1-fjsp-"
+            )
+        )
+        self.assertEqual(
+            restored._request_id_prefix,
+            "root-worker-1",
+        )
+
     def test_gateway_transport_timeout_requests_cancel(self):
         session = _TimeoutThenCancelSession()
         gateway = OnlineFJSPGateway(

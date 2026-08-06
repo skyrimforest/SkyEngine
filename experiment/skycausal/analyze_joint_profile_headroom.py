@@ -71,18 +71,28 @@ def _mapf_deadline_accounted(row: dict) -> bool:
         attempts = event.get("failure_attempts") or []
         if not attempts:
             return False
-        attempt = attempts[-1]
-        audit = attempt.get("deadline_audit") or {}
-        cancel = (
-            (attempt.get("request_control") or {}).get("cancel")
-            or {}
-        )
-        if (
-            audit.get("status")
-            not in {"hard_deadline_exceeded", "cancelled"}
-            and cancel.get("status") not in {"cancelled", "not_active"}
-        ):
-            return False
+        for attempt in attempts:
+            audit = attempt.get("deadline_audit") or {}
+            cancel = (
+                (attempt.get("request_control") or {}).get("cancel")
+                or {}
+            )
+            if audit.get("status") in {
+                "hard_deadline_exceeded",
+                "cancelled",
+            }:
+                continue
+            if cancel.get("status") in {"cancelled", "not_active"}:
+                continue
+            not_admitted = (
+                cancel.get("status") == "not_started"
+                and attempt.get("failure_type") == "transport_timeout"
+                and attempt.get("http_status") is None
+                and "has no remaining budget"
+                in str(attempt.get("exception") or "")
+            )
+            if not not_admitted:
+                return False
     return True
 
 

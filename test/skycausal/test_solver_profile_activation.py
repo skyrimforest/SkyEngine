@@ -80,6 +80,7 @@ class SolverProfileActivationTest(unittest.TestCase):
 
     def test_joint_profile_changes_physical_endpoints_and_config(self):
         job_solver = self._job_solver()
+        job_solver.gateway.set_request_id_prefix("root-worker-1")
         route_solver = self._route_solver()
         coordinator = SimpleNamespace(
             job_solver=job_solver,
@@ -108,6 +109,10 @@ class SolverProfileActivationTest(unittest.TestCase):
         self.assertEqual(job_solver.gateway.budget_ms, 200)
         self.assertEqual(job_solver.gateway.service_url, job_solver.service_url)
         self.assertEqual(job_solver.gateway._artifact_cache, {})
+        self.assertEqual(
+            job_solver.gateway._request_id_prefix,
+            "root-worker-1",
+        )
         self.assertEqual(
             route_solver.service_url,
             "http://new-mapf:8001",

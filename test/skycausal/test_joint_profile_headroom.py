@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from experiment.skycausal.analyze_joint_profile_headroom import (
+    _mapf_deadline_accounted,
     analyze_joint_rows,
 )
 from experiment.skycausal.run_joint_profile_headroom import (
@@ -115,6 +116,42 @@ class JointProfileHeadroomTest(unittest.TestCase):
         )
         self.assertTrue(all(invariants.values()))
         self.assertTrue(invariants["no_cancelled_task_executed"])
+
+    def test_mapf_deadline_accounts_for_non_admitted_retry(self):
+        row = {
+            "mapf_query_events": [
+                {
+                    "query_succeeded": False,
+                    "fallback_used": True,
+                    "failure_attempts": [
+                        {
+                            "failure_type": "hard_deadline",
+                            "http_status": 503,
+                            "deadline_audit": {
+                                "status": "hard_deadline_exceeded",
+                            },
+                        },
+                        {
+                            "failure_type": "transport_timeout",
+                            "http_status": None,
+                            "exception": (
+                                "Timeout: MAPF request has no "
+                                "remaining budget"
+                            ),
+                            "request_control": {
+                                "cancel": {"status": "not_started"},
+                            },
+                        },
+                    ],
+                }
+            ]
+        }
+
+        self.assertTrue(_mapf_deadline_accounted(row))
+        row["mapf_query_events"][0]["failure_attempts"][1][
+            "exception"
+        ] = "Timeout: unexplained transport timeout"
+        self.assertFalse(_mapf_deadline_accounted(row))
 
     @staticmethod
     def _headroom_rows():

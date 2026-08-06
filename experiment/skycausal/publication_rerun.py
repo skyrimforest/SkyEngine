@@ -855,6 +855,7 @@ def _run_infrastructure_valid(
     optional_required = (
         "all_mapf_sessions_released",
         "all_services_quiescent",
+        "worker_remote_request_cleanup_complete",
         "worker_session_cleanup_complete",
     )
     return all(

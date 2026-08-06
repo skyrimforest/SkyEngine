@@ -292,6 +292,7 @@ class OnlineFJSPGateway:
         cancellation_grace_ms: int = 50,
         cancel_ack_timeout_ms: int = 250,
         session=None,
+        request_id_prefix: str | None = None,
     ):
         self.service_url = service_url.rstrip("/")
         self.config = {
@@ -322,11 +323,28 @@ class OnlineFJSPGateway:
                 "FJSP cancel_ack_timeout_ms must be positive"
             )
         self._session = session or requests.Session()
+        self._request_id_prefix = None
+        if request_id_prefix is not None:
+            self.set_request_id_prefix(request_id_prefix)
         self._artifact_cache = {}
         self.request_count = 0
         self.cache_hit_count = 0
         self.failure_events = []
         self.request_audits = []
+
+    def set_request_id_prefix(self, prefix: str) -> None:
+        normalized = str(prefix).strip()
+        if not normalized:
+            raise ValueError("request ID prefix must not be empty")
+        self._request_id_prefix = normalized
+
+    def _new_request_id(self) -> str:
+        prefix = (
+            f"{self._request_id_prefix}-"
+            if self._request_id_prefix is not None
+            else ""
+        )
+        return f"{prefix}fjsp-{uuid4().hex}"
 
     def _cancel_request(self, request_id: str) -> dict:
         try:
@@ -351,7 +369,7 @@ class OnlineFJSPGateway:
             }
 
     def _post_solve(self, payload: dict) -> tuple[dict, dict]:
-        request_id = f"fjsp-{uuid4().hex}"
+        request_id = self._new_request_id()
         hard_deadline_unix_ns = (
             time_ns() + self.budget_ms * 1_000_000
         )
@@ -520,6 +538,7 @@ class OnlineFJSPGateway:
                 "unsupported online FJSP gateway state schema: "
                 f"{state.get('schema_version')!r}"
             )
+        request_id_prefix = self._request_id_prefix
         self.service_url = str(state["service_url"]).rstrip("/")
         self.config = deepcopy(state.get("config", {}))
         self.timeout = float(state.get("timeout", self.timeout))
@@ -536,6 +555,7 @@ class OnlineFJSPGateway:
                 self.cancel_ack_timeout_ms,
             )
         )
+        self._request_id_prefix = request_id_prefix
         self._artifact_cache = deepcopy(state.get("artifact_cache", {}))
         self.request_count = int(state.get("request_count", 0))
         self.cache_hit_count = int(state.get("cache_hit_count", 0))

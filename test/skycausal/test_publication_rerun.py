@@ -162,6 +162,7 @@ def _root_run(
             "worker_pool_warmup_complete": True,
             "all_mapf_sessions_released": True,
             "all_services_quiescent": True,
+            "worker_remote_request_cleanup_complete": True,
             "worker_session_cleanup_complete": True,
         },
         "simulation_rows": rows,

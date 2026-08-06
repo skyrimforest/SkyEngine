@@ -334,6 +334,11 @@ class SolverProfileActivator:
                 getattr(job_solver.gateway, "_artifact_cache", {})
             ),
             "budget_ms": int(job_solver.gateway.budget_ms),
+            "request_id_prefix": getattr(
+                job_solver.gateway,
+                "_request_id_prefix",
+                None,
+            ),
         }
         job_solver.service_url = runtime.service_url
         job_solver.algorithm = runtime.algorithm
@@ -344,6 +349,7 @@ class SolverProfileActivator:
             config=runtime.config,
             timeout=runtime.timeout_seconds,
             budget_ms=runtime.budget_ms,
+            request_id_prefix=previous["request_id_prefix"],
         )
         active = runtime.to_dict()
         return {

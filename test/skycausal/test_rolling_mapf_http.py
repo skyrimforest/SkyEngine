@@ -77,6 +77,36 @@ class RollingMAPFHTTPRouteSolverTest(unittest.TestCase):
         )
         self.assertEqual(timeout, (0.2, 0.5))
 
+    def test_remote_session_prefix_also_prefixes_request_id(self):
+        solver = RollingMAPFHTTPRouteSolver(timeout=6.0)
+        solver.set_remote_session_prefix("root-worker-1")
+        calls = []
+
+        def post(url, json, timeout):
+            calls.append((url, copy.deepcopy(json), timeout))
+            return _Response({"status": "initialized"})
+
+        with patch(
+            "sky_executor.grid_factory.factory.Component.RouteSolver."
+            "http_solver.http_route_solver.requests.post",
+            side_effect=post,
+        ):
+            solver._post_solver_request(
+                "init",
+                {"config": {"time_limit_ms": 200}},
+                200,
+            )
+
+        payload = calls[0][1]
+        self.assertTrue(
+            payload["request_id"].startswith(
+                "root-worker-1-mapf-"
+            )
+        )
+        self.assertTrue(
+            payload["session_id"].startswith("root-worker-1-")
+        )
+
     def test_transport_timeout_sends_explicit_cancel(self):
         solver = RollingMAPFHTTPRouteSolver(
             timeout=6.0,

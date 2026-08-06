@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from experiment.skycausal.decision_backend import (
     DecisionAction,
@@ -16,10 +16,13 @@ from experiment.skycausal.root_monte_carlo import (
     StratifiedRootMonteCarloBackend,
 )
 from experiment.skycausal.run_root_monte_carlo import (
+    _cancel_remote_request_prefix,
     _capture_baseline_profile,
     _capture_semantic_signature,
     _load_or_capture_snapshot,
+    _remote_request_cleanup_complete,
     _require_locked_provenance,
+    _solver_fallback_failure_type,
 )
 
 
@@ -108,6 +111,78 @@ class DeadlineTest(unittest.TestCase):
                 commit_reserve_ms=80,
                 cancellation_grace_ms=20,
             )
+
+
+class RootInfrastructureCleanupTest(unittest.TestCase):
+    def test_cancel_remote_request_prefix_is_targeted_and_audited(self):
+        active = Mock()
+        active.json.return_value = {
+            "status": "ok",
+            "active_request_ids": [
+                "root-worker-1-mapf-a",
+                "other-worker-mapf-b",
+            ]
+        }
+        quiescent = Mock()
+        quiescent.json.return_value = {
+            "status": "ok",
+            "active_request_ids": ["other-worker-mapf-b"]
+        }
+        cancelled = Mock(status_code=200, content=b"{}")
+        cancelled.json.return_value = {"status": "cancelled"}
+
+        with patch(
+            "experiment.skycausal.run_root_monte_carlo.requests.get",
+            side_effect=[active, quiescent],
+        ), patch(
+            "experiment.skycausal.run_root_monte_carlo.requests.post",
+            return_value=cancelled,
+        ) as post:
+            audits = _cancel_remote_request_prefix(
+                {"http://mapf"},
+                "root-worker-1",
+            )
+
+        post.assert_called_once_with(
+            "http://mapf/cancel/root-worker-1-mapf-a",
+            json={"reason": "client_timeout"},
+            timeout=0.5,
+        )
+        self.assertTrue(_remote_request_cleanup_complete(audits))
+        self.assertEqual(
+            audits[0]["active_request_ids_after"],
+            [],
+        )
+        audits[0]["cancellations"][0]["http_status"] = 400
+        self.assertFalse(_remote_request_cleanup_complete(audits))
+
+    def test_solver_fallback_is_a_branch_failure(self):
+        self.assertEqual(
+            _solver_fallback_failure_type(
+                {
+                    "fjsp_fallback_used": True,
+                    "mapf_fallback_count": 0,
+                }
+            ),
+            "fjsp_solver_fallback",
+        )
+        self.assertEqual(
+            _solver_fallback_failure_type(
+                {
+                    "fjsp_fallback_used": False,
+                    "mapf_fallback_count": 1,
+                }
+            ),
+            "mapf_solver_fallback",
+        )
+        self.assertIsNone(
+            _solver_fallback_failure_type(
+                {
+                    "fjsp_fallback_used": False,
+                    "mapf_fallback_count": 0,
+                }
+            )
+        )
 
 
 class RootSimulationResultTest(unittest.TestCase):
