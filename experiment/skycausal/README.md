@@ -47,6 +47,37 @@ Unfinished episodes stay in the denominator and receive the configured capped
 makespan. The paper prevalidation uses one J10P5M6 instance, 10 maze layouts,
 three seeds, four AGVs, and a 500-step cap.
 
+## Publication rerun
+
+The clean publication contract is implemented by:
+
+- `protocols/publication_rerun_v1.json`: frozen cohort, seed, capture, budget,
+  fallback, and statistical settings.
+- `run_publication_rerun.py`: ordered `capture`, `planning`, `heldout`, and
+  `pair-manifest` phases.
+- `publication_rerun.py`: strict validation and failure-as-cost analysis.
+
+Candidate selection performs two action-independent captures. Both must be
+eligible and have the same semantic signature. Snapshot file SHA256 values may
+differ because runtime audit identifiers remain in each raw artifact; the
+semantic signature binds the canonical physical state, schedule audit, target,
+and deterministic capture policy.
+
+Formal execution rejects an `implementation_gate` config and requires exact
+runtime commit/image provenance in:
+
+```text
+SKYENGINE_CODE_COMMIT
+FJSP_CODE_COMMIT
+MAPF_CODE_COMMIT
+SKYENGINE_IMAGE_DIGEST
+FJSP_IMAGE_DIGEST
+MAPF_IMAGE_DIGEST
+```
+
+No publication data may be generated until the config status is
+`frozen_for_execution` and the external protocol SHA256 is final.
+
 The first/second-batch Pareto gate uses two maze layouts, paired seeds 40-44,
 four AGVs, and a 500-step cap. Any exception or solver failure terminates that
 episode as incomplete and receives the full cap; an early failure timeline is

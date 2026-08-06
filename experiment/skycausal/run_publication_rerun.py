@@ -1,0 +1,1157 @@
+#!/usr/bin/env python3
+"""Orchestrate the pre-registered SkyCausal publication rerun."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any, Mapping
+
+from experiment.skycausal.flat_root_teacher_retry import (
+    wait_for_quiescence,
+)
+from experiment.skycausal.publication_rerun import (
+    PAIR_MANIFEST_SCHEMA_VERSION,
+    heldout_profile_costs,
+    load_publication_config,
+    planning_selection,
+    publication_candidates,
+    snapshot_eligibility,
+)
+
+
+COHORT_MANIFEST_SCHEMA_VERSION = (
+    "skycausal.publication-cohort-manifest.v1"
+)
+PHASE_MANIFEST_SCHEMA_VERSION = (
+    "skycausal.publication-phase-manifest.v1"
+)
+ROOT_RUN_SCHEMA_VERSION = "skycausal.root-monte-carlo-run.v1"
+ELIGIBILITY_SCHEMA_VERSION = (
+    "skycausal.root-snapshot-eligibility.v1"
+)
+
+
+def _canonical_json(value: Any) -> str:
+    return json.dumps(
+        value,
+        allow_nan=False,
+        ensure_ascii=False,
+        separators=(",", ":"),
+        sort_keys=True,
+    )
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _sha256_text(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def _require_sha256(value: object, field: str) -> str:
+    text = str(value)
+    if len(text) != 64:
+        raise ValueError(f"{field} must be a SHA256 digest")
+    try:
+        int(text, 16)
+    except ValueError as exc:
+        raise ValueError(
+            f"{field} must be a SHA256 digest"
+        ) from exc
+    return text
+
+
+def _require_commit(value: object, field: str) -> str:
+    text = str(value)
+    if len(text) != 40:
+        raise ValueError(f"{field} must be a full Git commit")
+    try:
+        int(text, 16)
+    except ValueError as exc:
+        raise ValueError(
+            f"{field} must be a full Git commit"
+        ) from exc
+    return text
+
+
+def _runtime_provenance() -> dict:
+    commits = {
+        "skyengine": _require_commit(
+            os.getenv("SKYENGINE_CODE_COMMIT"),
+            "SKYENGINE_CODE_COMMIT",
+        ),
+        "fjsp": _require_commit(
+            os.getenv("FJSP_CODE_COMMIT"),
+            "FJSP_CODE_COMMIT",
+        ),
+        "mapf": _require_commit(
+            os.getenv("MAPF_CODE_COMMIT"),
+            "MAPF_CODE_COMMIT",
+        ),
+    }
+    images = {}
+    for component, variable in (
+        ("skyengine", "SKYENGINE_IMAGE_DIGEST"),
+        ("fjsp", "FJSP_IMAGE_DIGEST"),
+        ("mapf", "MAPF_IMAGE_DIGEST"),
+    ):
+        value = str(os.getenv(variable))
+        if not value.startswith("sha256:"):
+            raise ValueError(f"{variable} must be an image digest")
+        _require_sha256(value.removeprefix("sha256:"), variable)
+        images[component] = value
+    return {
+        "commits": commits,
+        "images": images,
+    }
+
+
+def _atomic_write_json(path: Path, value: Mapping[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        raise FileExistsError(f"refusing to overwrite {path}")
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(
+        _canonical_json(dict(value)) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(temporary, path)
+
+
+def _file_record(path: Path, root: Path) -> dict:
+    path = path.resolve()
+    return {
+        "path": str(path.relative_to(root.resolve())),
+        "sha256": _sha256_file(path),
+        "size_bytes": path.stat().st_size,
+    }
+
+
+def _validate_file_record(
+    record: Mapping[str, object],
+    root: Path,
+    field: str,
+) -> Path:
+    path = (root / str(record.get("path"))).resolve()
+    try:
+        path.relative_to(root.resolve())
+    except ValueError as exc:
+        raise ValueError(
+            f"{field} escapes artifact directory"
+        ) from exc
+    if not path.is_file():
+        raise ValueError(f"{field} file is missing: {path}")
+    expected = _require_sha256(record.get("sha256"), f"{field}.sha256")
+    if _sha256_file(path) != expected:
+        raise ValueError(f"{field} SHA256 mismatch: {path}")
+    return path
+
+
+def _root_arguments(
+    config: Mapping[str, object],
+    candidate: Mapping[str, object],
+    *,
+    snapshot_path: Path,
+    rollout_seed: int,
+    capture_only: bool,
+) -> list[str]:
+    cohort = config["cohort"]
+    budget = config["root_budget"]
+    capture = config["snapshot_capture"]
+    arguments = [
+        "--family",
+        str(cohort["family"]),
+        "--fjsp-path",
+        str(cohort["fjsp_input"]["path"]),
+        "--topology",
+        str(candidate["topology"]),
+        "--map-spec",
+        str(candidate["map_spec"]),
+        "--profile-config",
+        str(config["profile_config"]["path"]),
+        "--snapshot-artifact",
+        str(snapshot_path),
+        "--seed",
+        str(candidate["state_seed"]),
+        "--planning-seed-base",
+        str(rollout_seed),
+        "--severity",
+        str(cohort["severity"]),
+        "--num-agv",
+        str(cohort["num_agv"]),
+        "--max-steps",
+        str(cohort["max_steps"]),
+        "--due-factor",
+        str(cohort["due_factor"]),
+        "--processing-time-preset",
+        str(cohort["processing_time_preset"]),
+        "--rollout-horizon",
+        str(budget["rollout_horizon"]),
+        "--execution-mode",
+        str(budget["execution_mode"]),
+        "--search-budget-ms",
+        str(budget["wall_time_ms"]),
+        "--per-simulation-cap-ms",
+        str(budget["per_simulation_cap_ms"]),
+        "--commit-reserve-ms",
+        str(budget["commit_reserve_ms"]),
+        "--cancellation-grace-ms",
+        str(budget["cancellation_grace_ms"]),
+        "--simulation-limit",
+        str(budget["simulation_limit"]),
+        "--termination-grace-ms",
+        str(budget["termination_grace_ms"]),
+        "--capture-fjsp-time-limit-seconds",
+        str(capture["fjsp_time_limit_seconds"]),
+        "--capture-fjsp-max-deterministic-time",
+        str(capture["fjsp_max_deterministic_time"]),
+    ]
+    if capture_only:
+        arguments.append("--capture-only")
+    return arguments
+
+
+def _run_root(
+    root_arguments: list[str],
+    *,
+    output_path: Path,
+    log_path: Path,
+) -> dict:
+    command = [
+        sys.executable,
+        "-m",
+        "experiment.skycausal.run_root_monte_carlo",
+        *root_arguments,
+        "--output",
+        str(output_path),
+    ]
+    started = time.monotonic()
+    completed = subprocess.run(
+        command,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    elapsed_ms = (time.monotonic() - started) * 1000.0
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path.write_text(
+        completed.stdout
+        + (
+            "\n--- STDERR ---\n" + completed.stderr
+            if completed.stderr
+            else ""
+        ),
+        encoding="utf-8",
+    )
+    manifest_path = output_path.with_name(
+        f"{output_path.stem}_manifest.json"
+    )
+    return {
+        "command": command,
+        "returncode": completed.returncode,
+        "elapsed_ms": elapsed_ms,
+        "output_path": output_path,
+        "manifest_path": manifest_path,
+        "log_path": log_path,
+    }
+
+
+def _profile_config(config: Mapping[str, object]) -> dict:
+    from experiment.skycausal.run_joint_profile_headroom import (
+        _load_profile_config,
+    )
+
+    _, profiles = _load_profile_config(
+        Path(str(config["profile_config"]["path"]))
+    )
+    return profiles
+
+
+def _barrier(
+    profiles: dict[str, dict],
+    *,
+    phase: str,
+    item_key: str,
+) -> dict:
+    return {
+        "phase": phase,
+        "item_key": item_key,
+        **wait_for_quiescence(profiles),
+    }
+
+
+def _capture_attempt(
+    config: Mapping[str, object],
+    candidate: Mapping[str, object],
+    profiles: dict[str, dict],
+    *,
+    output_dir: Path,
+    attempt_index: int,
+    expected_provenance: Mapping[str, object],
+) -> dict:
+    topology = str(candidate["topology"])
+    state_seed = int(candidate["state_seed"])
+    item_key = (
+        f"{topology}/seed-{state_seed}/capture-{attempt_index:02d}"
+    )
+    stem = (
+        f"{topology}_seed{state_seed}_attempt{attempt_index:02d}"
+    )
+    output_path = output_dir / "capture" / f"{stem}.json"
+    snapshot_path = output_dir / "snapshots" / f"{stem}.pkl"
+    log_path = output_dir / "logs" / "capture" / f"{stem}.log"
+    pre_barrier = _barrier(
+        profiles,
+        phase="before_capture",
+        item_key=item_key,
+    )
+    if pre_barrier["passed"] is not True:
+        raise RuntimeError(
+            f"pre-capture quiescence failed: {item_key}"
+        )
+    execution = _run_root(
+        _root_arguments(
+            config,
+            candidate,
+            snapshot_path=snapshot_path,
+            rollout_seed=int(candidate["planning_seed"]),
+            capture_only=True,
+        ),
+        output_path=output_path,
+        log_path=log_path,
+    )
+    post_barrier = _barrier(
+        profiles,
+        phase="after_capture",
+        item_key=item_key,
+    )
+    if post_barrier["passed"] is not True:
+        raise RuntimeError(
+            f"post-capture quiescence failed: {item_key}"
+        )
+    if (
+        execution["returncode"] != 0
+        or not output_path.is_file()
+        or not execution["manifest_path"].is_file()
+    ):
+        raise RuntimeError(
+            f"capture did not produce auditable output: {item_key}"
+        )
+    capture = json.loads(output_path.read_text(encoding="utf-8"))
+    if capture.get("schema_version") != ELIGIBILITY_SCHEMA_VERSION:
+        raise ValueError(f"invalid capture schema: {item_key}")
+    if capture.get("eligible") is True:
+        eligibility = snapshot_eligibility(
+            capture,
+            expected_topology=topology,
+            expected_state_seed=state_seed,
+        )
+        if eligibility["eligible"] is not True:
+            raise ValueError(
+                f"invalid eligible capture {item_key}: "
+                f"{eligibility['reasons']!r}"
+            )
+        if not snapshot_path.is_file():
+            raise ValueError(
+                f"eligible capture lacks snapshot: {item_key}"
+            )
+        snapshot_record = _file_record(
+            snapshot_path,
+            output_dir,
+        )
+        if (
+            snapshot_record["sha256"]
+            != eligibility["snapshot_sha256"]
+        ):
+            raise ValueError(
+                f"snapshot hash mismatch: {item_key}"
+            )
+    else:
+        eligibility = {
+            "eligible": False,
+            "reasons": list(capture.get("reasons") or []),
+            "semantic_signature": None,
+        }
+        snapshot_record = None
+        if snapshot_path.exists():
+            raise ValueError(
+                f"ineligible capture wrote snapshot: {item_key}"
+            )
+    provenance = _root_manifest_provenance(
+        execution["manifest_path"],
+        run_sha256=_sha256_file(output_path),
+        snapshot_sha256=(
+            snapshot_record["sha256"]
+            if snapshot_record is not None
+            else None
+        ),
+        profile_sha256=str(
+            config["profile_config"]["sha256"]
+        ),
+        expected_provenance=expected_provenance,
+    )
+    if provenance["valid"] is not True:
+        raise ValueError(
+            f"capture provenance is invalid: {item_key}"
+        )
+    return {
+        "attempt_index": attempt_index,
+        "item_key": item_key,
+        "eligible": eligibility["eligible"],
+        "reasons": eligibility["reasons"],
+        "semantic_signature": eligibility.get(
+            "semantic_signature"
+        ),
+        "capture": _file_record(output_path, output_dir),
+        "capture_manifest": _file_record(
+            execution["manifest_path"],
+            output_dir,
+        ),
+        "log": _file_record(log_path, output_dir),
+        "snapshot": snapshot_record,
+        "pre_barrier": pre_barrier,
+        "post_barrier": post_barrier,
+        "provenance": provenance,
+    }
+
+
+def _capture_repeatability(
+    attempts: list[Mapping[str, object]],
+) -> dict:
+    if len(attempts) < 2:
+        raise ValueError(
+            "capture repeatability requires at least two attempts"
+        )
+    all_eligible = all(
+        attempt.get("eligible") is True for attempt in attempts
+    )
+    signatures = {
+        attempt.get("semantic_signature")
+        for attempt in attempts
+        if attempt.get("eligible") is True
+    }
+    repeatable = all_eligible and len(signatures) == 1
+    reasons = []
+    if not all_eligible:
+        reasons.append("capture_repetition_ineligible")
+        reasons.extend(
+            f"attempt_{int(attempt['attempt_index']):02d}:{reason}"
+            for attempt in attempts
+            for reason in attempt.get("reasons", [])
+        )
+    elif len(signatures) != 1:
+        reasons.append("semantic_signature_mismatch")
+    return {
+        "eligible": repeatable,
+        "reasons": reasons,
+        "semantic_signature": (
+            next(iter(signatures)) if repeatable else None
+        ),
+    }
+
+
+def _capture_phase(
+    config: Mapping[str, object],
+    *,
+    config_path: Path,
+    protocol_sha256: str,
+    output_dir: Path,
+) -> dict:
+    output_dir.mkdir(parents=True, exist_ok=False)
+    for name in (
+        "capture",
+        "snapshots",
+        "logs/capture",
+    ):
+        (output_dir / name).mkdir(parents=True, exist_ok=True)
+    profiles = _profile_config(config)
+    expected_provenance = _runtime_provenance()
+    target = int(
+        config["cohort"]["target_eligible_per_topology"]
+    )
+    selected_by_topology = {
+        str(item["name"]): []
+        for item in config["cohort"]["topologies"]
+    }
+    candidate_records = []
+    candidates_by_topology = {}
+    for candidate in publication_candidates(config):
+        candidates_by_topology.setdefault(
+            candidate["topology"],
+            [],
+        ).append(candidate)
+
+    for topology in selected_by_topology:
+        for candidate in candidates_by_topology[topology]:
+            if len(selected_by_topology[topology]) >= target:
+                break
+            state_seed = int(candidate["state_seed"])
+            item_key = f"{topology}/seed-{state_seed}"
+            attempts = [
+                _capture_attempt(
+                    config,
+                    candidate,
+                    profiles,
+                    output_dir=output_dir,
+                    attempt_index=attempt_index,
+                    expected_provenance=expected_provenance,
+                )
+                for attempt_index in range(
+                    1,
+                    int(config["snapshot_capture"]["repetitions"])
+                    + 1,
+                )
+            ]
+            repeatability = _capture_repeatability(attempts)
+            repeatable = repeatability["eligible"]
+            primary = attempts[0] if repeatable else None
+            record = {
+                **candidate,
+                "item_key": item_key,
+                "eligible": repeatable,
+                "reasons": repeatability["reasons"],
+                "selected": repeatable,
+                "capture_repeatability_passed": repeatable,
+                "semantic_signature": repeatability[
+                    "semantic_signature"
+                ],
+                "capture": (
+                    primary["capture"] if primary else None
+                ),
+                "capture_manifest": (
+                    primary["capture_manifest"] if primary else None
+                ),
+                "snapshot": (
+                    primary["snapshot"] if primary else None
+                ),
+                "capture_repetitions": attempts,
+            }
+            candidate_records.append(record)
+            with (output_dir / "candidate_log.jsonl").open(
+                "a",
+                encoding="utf-8",
+            ) as log:
+                log.write(_canonical_json(record) + "\n")
+                log.flush()
+                os.fsync(log.fileno())
+            if repeatable:
+                selected_by_topology[topology].append(record)
+
+    checks = {
+        "target_count_per_topology": all(
+            len(records) == target
+            for records in selected_by_topology.values()
+        ),
+        "selection_is_ordered": all(
+            [
+                record["state_seed"]
+                for record in selected_by_topology[topology]
+            ]
+            == sorted(
+                record["state_seed"]
+                for record in selected_by_topology[topology]
+            )
+            for topology in selected_by_topology
+        ),
+        "all_selected_are_eligible": all(
+            record["eligible"] is True
+            for records in selected_by_topology.values()
+            for record in records
+        ),
+        "all_selected_are_capture_repeatable": all(
+            record["capture_repeatability_passed"] is True
+            for records in selected_by_topology.values()
+            for record in records
+        ),
+        "all_capture_provenance_valid": all(
+            attempt["provenance"]["valid"] is True
+            for records in selected_by_topology.values()
+            for record in records
+            for attempt in record["capture_repetitions"]
+        ),
+    }
+    selected = [
+        {
+            "family": record["family"],
+            "topology": record["topology"],
+            "topology_code": record["topology_code"],
+            "map_spec": record["map_spec"],
+            "state_seed": record["state_seed"],
+            "planning_seed": record["planning_seed"],
+            "heldout_seed": record["heldout_seed"],
+            "snapshot": record["snapshot"],
+            "capture": record["capture"],
+            "capture_manifest": record["capture_manifest"],
+            "semantic_signature": record["semantic_signature"],
+            "capture_repetitions": record[
+                "capture_repetitions"
+            ],
+        }
+        for topology in selected_by_topology
+        for record in selected_by_topology[topology]
+    ]
+    manifest = {
+        "schema_version": COHORT_MANIFEST_SCHEMA_VERSION,
+        "protocol_sha256": protocol_sha256,
+        "config": {
+            "path": str(config_path.resolve()),
+            "sha256": _sha256_file(config_path),
+        },
+        "candidate_count": len(candidate_records),
+        "selected_count": len(selected),
+        "target_per_topology": target,
+        "checks": checks,
+        "gate_passed": all(checks.values()),
+        "selected": selected,
+        "candidate_log": _file_record(
+            output_dir / "candidate_log.jsonl",
+            output_dir,
+        ),
+    }
+    manifest["manifest_hash"] = _sha256_text(
+        _canonical_json(manifest)
+    )
+    _atomic_write_json(
+        output_dir / "cohort_manifest.json",
+        manifest,
+    )
+    if not manifest["gate_passed"]:
+        raise SystemExit(1)
+    return manifest
+
+
+def _load_cohort_manifest(
+    output_dir: Path,
+    *,
+    config_path: Path,
+    protocol_sha256: str,
+) -> dict:
+    path = output_dir / "cohort_manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    if (
+        manifest.get("schema_version")
+        != COHORT_MANIFEST_SCHEMA_VERSION
+    ):
+        raise ValueError("unsupported cohort manifest schema")
+    stored_hash = manifest.pop("manifest_hash", None)
+    if stored_hash != _sha256_text(_canonical_json(manifest)):
+        raise ValueError("cohort manifest hash mismatch")
+    manifest["manifest_hash"] = stored_hash
+    if manifest.get("protocol_sha256") != protocol_sha256:
+        raise ValueError("cohort protocol SHA256 mismatch")
+    if (
+        manifest.get("config", {}).get("sha256")
+        != _sha256_file(config_path)
+    ):
+        raise ValueError("cohort config SHA256 mismatch")
+    _validate_file_record(
+        manifest["candidate_log"],
+        output_dir,
+        "candidate_log",
+    )
+    if manifest.get("gate_passed") is not True:
+        raise ValueError("cohort manifest did not pass its gate")
+    selected = manifest.get("selected")
+    if not isinstance(selected, list) or len(selected) != 40:
+        raise ValueError("cohort must contain exactly 40 clusters")
+    for index, record in enumerate(selected):
+        semantic_signature = _require_sha256(
+            record.get("semantic_signature"),
+            f"selected[{index}].semantic_signature",
+        )
+        _validate_file_record(
+            record["snapshot"],
+            output_dir,
+            f"selected[{index}].snapshot",
+        )
+        _validate_file_record(
+            record["capture"],
+            output_dir,
+            f"selected[{index}].capture",
+        )
+        _validate_file_record(
+            record["capture_manifest"],
+            output_dir,
+            f"selected[{index}].capture_manifest",
+        )
+        repetitions = record.get("capture_repetitions")
+        if not isinstance(repetitions, list) or len(repetitions) != 2:
+            raise ValueError(
+                f"selected[{index}] must contain two captures"
+            )
+        for attempt_index, attempt in enumerate(repetitions):
+            if (
+                attempt.get("eligible") is not True
+                or attempt.get("semantic_signature")
+                != semantic_signature
+            ):
+                raise ValueError(
+                    f"selected[{index}] capture repeatability mismatch"
+                )
+            for field in (
+                "snapshot",
+                "capture",
+                "capture_manifest",
+                "log",
+            ):
+                _validate_file_record(
+                    attempt[field],
+                    output_dir,
+                    f"selected[{index}]."
+                    f"capture_repetitions[{attempt_index}].{field}",
+                )
+            for field in ("pre_barrier", "post_barrier"):
+                if attempt.get(field, {}).get("passed") is not True:
+                    raise ValueError(
+                        f"selected[{index}] capture {field} failed"
+                    )
+            if attempt.get("provenance", {}).get("valid") is not True:
+                raise ValueError(
+                    f"selected[{index}] capture provenance failed"
+                )
+        if (
+            record["snapshot"] != repetitions[0]["snapshot"]
+            or record["capture"] != repetitions[0]["capture"]
+            or record["capture_manifest"]
+            != repetitions[0]["capture_manifest"]
+        ):
+            raise ValueError(
+                f"selected[{index}] primary capture mismatch"
+            )
+    return manifest
+
+
+def _run_phase(
+    role: str,
+    config: Mapping[str, object],
+    *,
+    config_path: Path,
+    protocol_sha256: str,
+    output_dir: Path,
+) -> dict:
+    if role not in {"planning", "heldout"}:
+        raise ValueError(f"unsupported run phase: {role!r}")
+    cohort_manifest = _load_cohort_manifest(
+        output_dir,
+        config_path=config_path,
+        protocol_sha256=protocol_sha256,
+    )
+    phase_dir = output_dir / role
+    log_dir = output_dir / "logs" / role
+    phase_dir.mkdir(parents=True, exist_ok=False)
+    log_dir.mkdir(parents=True, exist_ok=False)
+    profiles = _profile_config(config)
+    records = []
+    for selected in cohort_manifest["selected"]:
+        topology = str(selected["topology"])
+        state_seed = int(selected["state_seed"])
+        item_key = f"{topology}/seed-{state_seed}/{role}"
+        stem = f"{topology}_seed{state_seed}"
+        output_path = phase_dir / f"{stem}.json"
+        log_path = log_dir / f"{stem}.log"
+        snapshot_path = _validate_file_record(
+            selected["snapshot"],
+            output_dir,
+            f"{item_key}.snapshot",
+        )
+        rollout_seed = int(selected[f"{role}_seed"])
+        pre_barrier = _barrier(
+            profiles,
+            phase=f"before_{role}",
+            item_key=item_key,
+        )
+        if pre_barrier["passed"] is not True:
+            raise RuntimeError(
+                f"pre-{role} quiescence failed: {item_key}"
+            )
+        execution = _run_root(
+            _root_arguments(
+                config,
+                selected,
+                snapshot_path=snapshot_path,
+                rollout_seed=rollout_seed,
+                capture_only=False,
+            ),
+            output_path=output_path,
+            log_path=log_path,
+        )
+        post_barrier = _barrier(
+            profiles,
+            phase=f"after_{role}",
+            item_key=item_key,
+        )
+        if post_barrier["passed"] is not True:
+            raise RuntimeError(
+                f"post-{role} quiescence failed: {item_key}"
+            )
+        if (
+            not output_path.is_file()
+            or not execution["manifest_path"].is_file()
+        ):
+            raise RuntimeError(
+                f"{role} did not produce auditable output: {item_key}"
+            )
+        run = json.loads(output_path.read_text(encoding="utf-8"))
+        if run.get("schema_version") != ROOT_RUN_SCHEMA_VERSION:
+            raise ValueError(f"invalid {role} run schema: {item_key}")
+        if role == "planning":
+            scoring = planning_selection(
+                run,
+                episode_cap=float(
+                    config["cohort"]["episode_cap"]
+                ),
+            )
+        else:
+            scoring = heldout_profile_costs(
+                run,
+                episode_cap=float(
+                    config["cohort"]["episode_cap"]
+                ),
+            )
+        records.append(
+            {
+                "topology": topology,
+                "state_seed": state_seed,
+                "returncode": execution["returncode"],
+                "elapsed_ms": execution["elapsed_ms"],
+                "run": _file_record(output_path, output_dir),
+                "run_manifest": _file_record(
+                    execution["manifest_path"],
+                    output_dir,
+                ),
+                "log": _file_record(log_path, output_dir),
+                "pre_barrier": pre_barrier,
+                "post_barrier": post_barrier,
+                "scoring": scoring,
+            }
+        )
+
+    phase_manifest = {
+        "schema_version": PHASE_MANIFEST_SCHEMA_VERSION,
+        "phase": role,
+        "protocol_sha256": protocol_sha256,
+        "config_sha256": _sha256_file(config_path),
+        "cohort_manifest_sha256": _sha256_file(
+            output_dir / "cohort_manifest.json"
+        ),
+        "record_count": len(records),
+        "records": records,
+    }
+    phase_manifest["manifest_hash"] = _sha256_text(
+        _canonical_json(phase_manifest)
+    )
+    _atomic_write_json(
+        output_dir / f"{role}_manifest.json",
+        phase_manifest,
+    )
+    return phase_manifest
+
+
+def _load_phase_manifest(
+    role: str,
+    output_dir: Path,
+    *,
+    protocol_sha256: str,
+    config_sha256: str,
+) -> dict:
+    path = output_dir / f"{role}_manifest.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if (
+        payload.get("schema_version")
+        != PHASE_MANIFEST_SCHEMA_VERSION
+        or payload.get("phase") != role
+    ):
+        raise ValueError(f"invalid {role} phase manifest")
+    stored_hash = payload.pop("manifest_hash", None)
+    if stored_hash != _sha256_text(_canonical_json(payload)):
+        raise ValueError(f"{role} phase manifest hash mismatch")
+    payload["manifest_hash"] = stored_hash
+    if payload.get("protocol_sha256") != protocol_sha256:
+        raise ValueError(f"{role} protocol SHA256 mismatch")
+    if payload.get("config_sha256") != config_sha256:
+        raise ValueError(f"{role} config SHA256 mismatch")
+    if payload.get("record_count") != 40:
+        raise ValueError(f"{role} phase must contain 40 records")
+    for index, record in enumerate(payload["records"]):
+        for field in ("run", "run_manifest", "log"):
+            _validate_file_record(
+                record[field],
+                output_dir,
+                f"{role}[{index}].{field}",
+            )
+        for field in ("pre_barrier", "post_barrier"):
+            if record.get(field, {}).get("passed") is not True:
+                raise ValueError(
+                    f"{role}[{index}] {field} did not pass"
+                )
+    return payload
+
+
+def _root_manifest_provenance(
+    path: Path,
+    *,
+    run_sha256: str,
+    snapshot_sha256: str | None,
+    profile_sha256: str,
+    expected_provenance: Mapping[str, object],
+) -> dict:
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    expected_commits = expected_provenance["commits"]
+    expected_images = expected_provenance["images"]
+    checks = {
+        "schema": (
+            manifest.get("manifest_schema_version")
+            == "skycausal.run-manifest.v1"
+        ),
+        "git_clean": manifest.get("git", {}).get("dirty") is False,
+        "git_full_commit": (
+            len(str(manifest.get("git", {}).get("commit"))) == 40
+        ),
+        "git_commit_locked": (
+            manifest.get("git", {}).get("commit")
+            == expected_commits["skyengine"]
+        ),
+        "source_commits": all(
+            len(str(manifest.get("source_commits", {}).get(name))) == 40
+            for name in ("fjsp", "mapf")
+        ),
+        "source_commits_locked": all(
+            manifest.get("source_commits", {}).get(name)
+            == expected_commits[name]
+            for name in ("fjsp", "mapf")
+        ),
+        "image_digests": all(
+            str(manifest.get("images", {}).get(name)).startswith(
+                "sha256:"
+            )
+            for name in ("skyengine", "fjsp", "mapf")
+        ),
+        "image_digests_locked": all(
+            manifest.get("images", {}).get(name)
+            == expected_images[name]
+            for name in ("skyengine", "fjsp", "mapf")
+        ),
+        "run_output_bound": any(
+            record.get("sha256") == run_sha256
+            for record in manifest.get("outputs") or []
+        ),
+        "snapshot_input_bound": (
+            snapshot_sha256 is None
+            or any(
+                record.get("sha256") == snapshot_sha256
+                for record in manifest.get("inputs") or []
+            )
+        ),
+        "profile_input_bound": any(
+            record.get("sha256") == profile_sha256
+            for record in manifest.get("inputs") or []
+        ),
+    }
+    return {
+        "valid": all(checks.values()),
+        "checks": checks,
+        "git": manifest.get("git"),
+        "source_commits": manifest.get("source_commits"),
+        "images": manifest.get("images"),
+        "expected": dict(expected_provenance),
+    }
+
+
+def _pair_manifest_phase(
+    config: Mapping[str, object],
+    *,
+    config_path: Path,
+    protocol_sha256: str,
+    output_dir: Path,
+) -> dict:
+    config_sha256 = _sha256_file(config_path)
+    expected_provenance = _runtime_provenance()
+    cohort = _load_cohort_manifest(
+        output_dir,
+        config_path=config_path,
+        protocol_sha256=protocol_sha256,
+    )
+    planning = _load_phase_manifest(
+        "planning",
+        output_dir,
+        protocol_sha256=protocol_sha256,
+        config_sha256=config_sha256,
+    )
+    heldout = _load_phase_manifest(
+        "heldout",
+        output_dir,
+        protocol_sha256=protocol_sha256,
+        config_sha256=config_sha256,
+    )
+    planning_by_key = {
+        (record["topology"], record["state_seed"]): record
+        for record in planning["records"]
+    }
+    heldout_by_key = {
+        (record["topology"], record["state_seed"]): record
+        for record in heldout["records"]
+    }
+    pairs = []
+    for selected in cohort["selected"]:
+        key = (selected["topology"], selected["state_seed"])
+        planning_record = planning_by_key.pop(key)
+        heldout_record = heldout_by_key.pop(key)
+        snapshot_sha256 = selected["snapshot"]["sha256"]
+        provenance = {}
+        for role, record in (
+            ("planning", planning_record),
+            ("heldout", heldout_record),
+        ):
+            run_path = _validate_file_record(
+                record["run"],
+                output_dir,
+                f"{key}.{role}.run",
+            )
+            manifest_path = _validate_file_record(
+                record["run_manifest"],
+                output_dir,
+                f"{key}.{role}.manifest",
+            )
+            provenance[role] = _root_manifest_provenance(
+                manifest_path,
+                run_sha256=_sha256_file(run_path),
+                snapshot_sha256=snapshot_sha256,
+                profile_sha256=str(
+                    config["profile_config"]["sha256"]
+                ),
+                expected_provenance=expected_provenance,
+            )
+        pairs.append(
+            {
+                "topology": key[0],
+                "state_seed": key[1],
+                "snapshot": selected["snapshot"],
+                "planning": planning_record["run"],
+                "planning_manifest": planning_record["run_manifest"],
+                "planning_log": planning_record["log"],
+                "heldout": heldout_record["run"],
+                "heldout_manifest": heldout_record["run_manifest"],
+                "heldout_log": heldout_record["log"],
+                "provenance": provenance,
+                "provenance_valid": all(
+                    item["valid"] for item in provenance.values()
+                ),
+            }
+        )
+    if planning_by_key or heldout_by_key:
+        raise ValueError("phase manifests contain unmatched records")
+    payload = {
+        "schema_version": PAIR_MANIFEST_SCHEMA_VERSION,
+        "protocol_sha256": protocol_sha256,
+        "config": {
+            "path": str(config_path.resolve()),
+            "sha256": config_sha256,
+        },
+        "cohort_manifest": _file_record(
+            output_dir / "cohort_manifest.json",
+            output_dir,
+        ),
+        "planning_manifest": _file_record(
+            output_dir / "planning_manifest.json",
+            output_dir,
+        ),
+        "heldout_manifest": _file_record(
+            output_dir / "heldout_manifest.json",
+            output_dir,
+        ),
+        "pair_count": len(pairs),
+        "all_provenance_valid": all(
+            pair["provenance_valid"] for pair in pairs
+        ),
+        "runtime_provenance_lock": expected_provenance,
+        "pairs": pairs,
+    }
+    payload["manifest_hash"] = _sha256_text(
+        _canonical_json(payload)
+    )
+    _atomic_write_json(
+        output_dir / "pair_manifest.json",
+        payload,
+    )
+    if payload["all_provenance_valid"] is not True:
+        raise SystemExit(1)
+    return payload
+
+
+def _arguments() -> argparse.Namespace:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--phase",
+        required=True,
+        choices=("capture", "planning", "heldout", "pair-manifest"),
+    )
+    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--protocol-sha256", required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--allow-implementation-gate",
+        action="store_true",
+        help="Only for development preflight, never formal data.",
+    )
+    args = parser.parse_args()
+    _require_sha256(args.protocol_sha256, "protocol_sha256")
+    return args
+
+
+def main() -> None:
+    args = _arguments()
+    config = load_publication_config(
+        args.config,
+        require_frozen=not args.allow_implementation_gate,
+    )
+    if args.phase == "capture":
+        result = _capture_phase(
+            config,
+            config_path=args.config,
+            protocol_sha256=args.protocol_sha256,
+            output_dir=args.output_dir,
+        )
+        count = result["selected_count"]
+    elif args.phase in {"planning", "heldout"}:
+        result = _run_phase(
+            args.phase,
+            config,
+            config_path=args.config,
+            protocol_sha256=args.protocol_sha256,
+            output_dir=args.output_dir,
+        )
+        count = result["record_count"]
+    else:
+        result = _pair_manifest_phase(
+            config,
+            config_path=args.config,
+            protocol_sha256=args.protocol_sha256,
+            output_dir=args.output_dir,
+        )
+        count = result["pair_count"]
+    print(
+        json.dumps(
+            {
+                "phase": args.phase,
+                "record_count": count,
+                "output_dir": str(args.output_dir.resolve()),
+            },
+            sort_keys=True,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

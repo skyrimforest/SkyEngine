@@ -16,6 +16,8 @@ from experiment.skycausal.root_monte_carlo import (
     StratifiedRootMonteCarloBackend,
 )
 from experiment.skycausal.run_root_monte_carlo import (
+    _capture_baseline_profile,
+    _capture_semantic_signature,
     _load_or_capture_snapshot,
     _require_locked_provenance,
 )
@@ -121,6 +123,65 @@ class RootSimulationResultTest(unittest.TestCase):
 
 
 class RootSnapshotArtifactTest(unittest.TestCase):
+    def test_deterministic_capture_profile_does_not_change_actions(self):
+        baseline = {
+            "fjsp": {
+                "algorithm": "cp_sat",
+                "budget_ms": 1000,
+                "timeout_seconds": 2.0,
+                "config": {
+                    "time_limit": 1.0,
+                    "num_workers": 1,
+                },
+            }
+        }
+
+        capture = _capture_baseline_profile(
+            baseline,
+            time_limit_seconds=5.0,
+            max_deterministic_time=0.1,
+        )
+
+        self.assertEqual(
+            capture["fjsp"]["config"]["max_deterministic_time"],
+            0.1,
+        )
+        self.assertEqual(capture["fjsp"]["budget_ms"], 5000)
+        self.assertNotIn(
+            "max_deterministic_time",
+            baseline["fjsp"]["config"],
+        )
+
+    def test_capture_signature_ignores_runtime_identifiers(self):
+        def snapshot(revision_id):
+            return {
+                "env_timeline": 10,
+                "pogema_env": {"machines": [1, 2]},
+                "coordinator": {
+                    "schedule_revision_tracker": {
+                        "last_audit": {
+                            "plan_revision_id": revision_id,
+                            "machine_assignments": {"1:1": 2},
+                        }
+                    }
+                },
+            }
+
+        first = _capture_semantic_signature(
+            snapshot("runtime-a"),
+            {"machine_id": 2},
+            state_key={"seed": 7},
+            clean_physical_outcome_hash="1" * 64,
+        )
+        second = _capture_semantic_signature(
+            snapshot("runtime-b"),
+            {"machine_id": 2},
+            state_key={"seed": 7},
+            clean_physical_outcome_hash="1" * 64,
+        )
+
+        self.assertEqual(first, second)
+
     def test_snapshot_is_captured_once_then_reused(self):
         state_key = {"seed": 7, "input_hash": "fixture"}
         capture_result = (

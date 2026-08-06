@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import hashlib
 import json
 import multiprocessing as mp
 import os
@@ -17,6 +19,8 @@ import tempfile
 import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from enum import Enum
 from pathlib import Path
 from uuid import uuid4
 
@@ -139,13 +143,15 @@ def _snapshot_state_key(
     max_steps: int,
     due_factor: float,
     processing_time_preset: str,
+    capture_fjsp_time_limit_seconds: float | None = None,
+    capture_fjsp_max_deterministic_time: float | None = None,
 ) -> dict:
     map_name, map_path = (
         mapf_spec.split("@", 1)
         if "@" in mapf_spec
         else (topology, mapf_spec)
     )
-    return {
+    state_key = {
         "family": family,
         "fjsp_sha256": sha256_file(Path(fjsp_path)),
         "topology": topology,
@@ -159,6 +165,184 @@ def _snapshot_state_key(
         "due_factor": float(due_factor),
         "processing_time_preset": processing_time_preset,
     }
+    if (
+        capture_fjsp_time_limit_seconds is not None
+        or capture_fjsp_max_deterministic_time is not None
+    ):
+        state_key["capture_policy"] = {
+            "fjsp_time_limit_seconds": (
+                capture_fjsp_time_limit_seconds
+            ),
+            "fjsp_max_deterministic_time": (
+                capture_fjsp_max_deterministic_time
+            ),
+            "fjsp_num_workers": 1,
+        }
+    return state_key
+
+
+def _capture_baseline_profile(
+    baseline_profile: dict,
+    *,
+    time_limit_seconds: float | None,
+    max_deterministic_time: float | None,
+) -> dict:
+    if time_limit_seconds is None and max_deterministic_time is None:
+        return baseline_profile
+    if time_limit_seconds is None or max_deterministic_time is None:
+        raise ValueError(
+            "deterministic snapshot capture requires both FJSP limits"
+        )
+    if time_limit_seconds <= 0 or max_deterministic_time <= 0:
+        raise ValueError(
+            "deterministic snapshot capture limits must be positive"
+        )
+    if (
+        baseline_profile.get("fjsp", {}).get("algorithm")
+        != "cp_sat"
+    ):
+        raise ValueError(
+            "deterministic snapshot capture requires CP-SAT baseline"
+        )
+    profile = deepcopy(baseline_profile)
+    profile["fjsp"]["config"].update(
+        {
+            "time_limit": float(time_limit_seconds),
+            "max_deterministic_time": float(
+                max_deterministic_time
+            ),
+            "num_workers": 1,
+        }
+    )
+    profile["fjsp"]["budget_ms"] = int(
+        round(time_limit_seconds * 1000)
+    )
+    profile["fjsp"]["timeout_seconds"] = max(
+        float(profile["fjsp"]["timeout_seconds"]),
+        float(time_limit_seconds) + 1.0,
+    )
+    return profile
+
+
+def _capture_semantic_signature(
+    snapshot: dict,
+    target: dict,
+    *,
+    state_key: dict,
+    clean_physical_outcome_hash: str,
+) -> str:
+    environment_state = {
+        key: value
+        for key, value in snapshot.items()
+        if key != "coordinator"
+    }
+    exception_state = environment_state.get("exception_injector")
+    if (
+        isinstance(exception_state, dict)
+        and exception_state.get("enabled") is False
+    ):
+        exception_state = deepcopy(exception_state)
+        exception_state.pop("random_seed", None)
+        exception_state.pop("rng_state", None)
+        environment_state["exception_injector"] = exception_state
+    schedule_audit = deepcopy(
+        snapshot.get("coordinator", {})
+        .get("schedule_revision_tracker", {})
+        .get("last_audit", {})
+    )
+    schedule_audit.pop("plan_revision_id", None)
+    payload = {
+        "state_key": state_key,
+        "clean_physical_outcome_hash": clean_physical_outcome_hash,
+        "environment_state_hash": hashlib.sha256(
+            json.dumps(
+                _canonical_capture_value(environment_state),
+                allow_nan=False,
+                separators=(",", ":"),
+                sort_keys=True,
+            ).encode("utf-8")
+        ).hexdigest(),
+        "schedule_audit": schedule_audit,
+        "target": target,
+    }
+    canonical_payload = _canonical_capture_value(payload)
+    return hashlib.sha256(
+        json.dumps(
+            canonical_payload,
+            allow_nan=False,
+            separators=(",", ":"),
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()
+
+
+def _canonical_capture_value(value):
+    if value is None or isinstance(value, (bool, int, str)):
+        return value
+    if isinstance(value, float):
+        return value
+    if isinstance(value, np.generic):
+        return _canonical_capture_value(value.item())
+    if isinstance(value, np.ndarray):
+        return _canonical_capture_value(value.tolist())
+    if isinstance(value, Enum):
+        return _canonical_capture_value(value.value)
+    if dataclasses.is_dataclass(value):
+        return {
+            field.name: _canonical_capture_value(
+                getattr(value, field.name)
+            )
+            for field in dataclasses.fields(value)
+        }
+    if (
+        hasattr(value, "model_dump")
+        and type(value).__module__.startswith("sky_executor.")
+    ):
+        return _canonical_capture_value(
+            value.model_dump(mode="python")
+        )
+    if (
+        hasattr(value, "dict")
+        and type(value).__module__.startswith("sky_executor.")
+    ):
+        return _canonical_capture_value(value.dict())
+    if isinstance(value, dict):
+        return {
+            str(key): _canonical_capture_value(item)
+            for key, item in sorted(
+                value.items(),
+                key=lambda pair: str(pair[0]),
+            )
+        }
+    if isinstance(value, (list, tuple)):
+        return [
+            _canonical_capture_value(item) for item in value
+        ]
+    if isinstance(value, (set, frozenset)):
+        items = [
+            _canonical_capture_value(item) for item in value
+        ]
+        return sorted(
+            items,
+            key=lambda item: json.dumps(
+                item,
+                allow_nan=False,
+                separators=(",", ":"),
+                sort_keys=True,
+            ),
+        )
+    if hasattr(value, "__dict__"):
+        return {
+            "__class__": (
+                f"{type(value).__module__}."
+                f"{type(value).__qualname__}"
+            ),
+            "fields": _canonical_capture_value(vars(value)),
+        }
+    raise TypeError(
+        "unsupported snapshot state value for semantic signature: "
+        f"{type(value)!r}"
+    )
 
 
 def _load_or_capture_snapshot(
@@ -201,6 +385,18 @@ def _load_or_capture_snapshot(
             due_factor=due_factor,
             processing_time_preset=processing_time_preset,
         )
+        clean_hash = capture_metadata.get(
+            "clean_physical_outcome_hash"
+        )
+        if clean_hash is not None:
+            capture_metadata["semantic_signature"] = (
+                _capture_semantic_signature(
+                    snapshot,
+                    target,
+                    state_key=state_key,
+                    clean_physical_outcome_hash=str(clean_hash),
+                )
+            )
         payload = {
             "schema_version": SNAPSHOT_ARTIFACT_SCHEMA_VERSION,
             "state_key": state_key,
@@ -210,6 +406,24 @@ def _load_or_capture_snapshot(
         }
         _atomic_write_pickle(snapshot_artifact, payload)
         created = True
+    reported_signature = payload["capture_metadata"].get(
+        "semantic_signature"
+    )
+    if reported_signature is not None:
+        actual_signature = _capture_semantic_signature(
+            payload["snapshot"],
+            payload["target"],
+            state_key=state_key,
+            clean_physical_outcome_hash=str(
+                payload["capture_metadata"][
+                    "clean_physical_outcome_hash"
+                ]
+            ),
+        )
+        if actual_signature != reported_signature:
+            raise ValueError(
+                "root snapshot semantic signature mismatch"
+            )
     return (
         payload["snapshot"],
         payload["target"],
@@ -1227,6 +1441,15 @@ def _arguments():
     )
     parser.add_argument("--simulation-limit", type=int, default=6)
     parser.add_argument("--termination-grace-ms", type=int, default=50)
+    parser.add_argument(
+        "--capture-fjsp-time-limit-seconds",
+        type=float,
+    )
+    parser.add_argument(
+        "--capture-fjsp-max-deterministic-time",
+        type=float,
+    )
+    parser.add_argument("--capture-only", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     return parser.parse_args()
 
@@ -1239,6 +1462,15 @@ def main() -> None:
     _require_locked_provenance()
     baseline_name, profiles = _load_profile_config(
         args.profile_config
+    )
+    capture_profile = _capture_baseline_profile(
+        profiles[baseline_name],
+        time_limit_seconds=(
+            args.capture_fjsp_time_limit_seconds
+        ),
+        max_deterministic_time=(
+            args.capture_fjsp_max_deterministic_time
+        ),
     )
     health = _health_check(profiles)
     state_key = _snapshot_state_key(
@@ -1253,19 +1485,178 @@ def main() -> None:
         max_steps=args.max_steps,
         due_factor=args.due_factor,
         processing_time_preset=args.processing_time_preset,
+        capture_fjsp_time_limit_seconds=(
+            args.capture_fjsp_time_limit_seconds
+        ),
+        capture_fjsp_max_deterministic_time=(
+            args.capture_fjsp_max_deterministic_time
+        ),
     )
-    snapshot, target, state_build = _load_or_capture_snapshot(
-        args.snapshot_artifact,
-        state_key=state_key,
-        fjsp_path=args.fjsp_path,
-        mapf_spec=args.map_spec,
-        seed=args.seed,
-        baseline_profile=profiles[baseline_name],
-        num_agv=args.num_agv,
-        max_steps=args.max_steps,
-        due_factor=args.due_factor,
-        processing_time_preset=args.processing_time_preset,
+    try:
+        snapshot, target, state_build = _load_or_capture_snapshot(
+            args.snapshot_artifact,
+            state_key=state_key,
+            fjsp_path=args.fjsp_path,
+            mapf_spec=args.map_spec,
+            seed=args.seed,
+            baseline_profile=capture_profile,
+            num_agv=args.num_agv,
+            max_steps=args.max_steps,
+            due_factor=args.due_factor,
+            processing_time_preset=args.processing_time_preset,
+        )
+    except RuntimeError as exc:
+        if (
+            not args.capture_only
+            or str(exc)
+            != "no safe root Monte Carlo machine-breakdown snapshot"
+        ):
+            raise
+        capture_config = {
+            "family": args.family,
+            "fjsp_path": args.fjsp_path,
+            "topology": args.topology,
+            "map_spec": args.map_spec,
+            "profile_config": str(args.profile_config),
+            "snapshot_artifact": str(args.snapshot_artifact),
+            "baseline_profile": baseline_name,
+            "seed": args.seed,
+            "num_agv": args.num_agv,
+            "max_steps": args.max_steps,
+            "due_factor": args.due_factor,
+            "processing_time_preset": args.processing_time_preset,
+            "capture_fjsp_time_limit_seconds": (
+                args.capture_fjsp_time_limit_seconds
+            ),
+            "capture_fjsp_max_deterministic_time": (
+                args.capture_fjsp_max_deterministic_time
+            ),
+            "capture_only": True,
+        }
+        result = {
+            "schema_version": (
+                "skycausal.root-snapshot-eligibility.v1"
+            ),
+            "config": capture_config,
+            "health": health,
+            "eligible": False,
+            "reasons": ["no_safe_machine_breakdown_snapshot"],
+            "state_key": state_key,
+        }
+        _atomic_write_json(args.output, result)
+        map_path = Path(
+            args.map_spec.split("@", 1)[1]
+            if "@" in args.map_spec
+            else args.map_spec
+        )
+        manifest_path = args.output.with_name(
+            f"{args.output.stem}_manifest.json"
+        )
+        manifest = build_run_manifest(
+            REPO_ROOT,
+            capture_config,
+            [
+                Path(args.fjsp_path),
+                map_path,
+                args.profile_config,
+            ],
+            [args.output],
+        )
+        write_run_manifest(manifest_path, manifest)
+        print(
+            json.dumps(
+                {
+                    "eligible": False,
+                    "reasons": result["reasons"],
+                },
+                sort_keys=True,
+            )
+        )
+        print(f"WROTE {args.output}")
+        print(f"WROTE {manifest_path}")
+        return
+    decision_state = DecisionState(
+        event_type="machine_breakdown",
+        features=target,
+        context={
+            "family": args.family,
+            "topology": args.topology,
+            "seed": args.seed,
+            "state_seed": args.seed,
+            "snapshot_hash": _snapshot_hash(snapshot),
+            "snapshot_artifact_sha256": state_build[
+                "snapshot_artifact"
+            ]["sha256"],
+        },
     )
+    if args.capture_only:
+        capture_config = {
+            "family": args.family,
+            "fjsp_path": args.fjsp_path,
+            "topology": args.topology,
+            "map_spec": args.map_spec,
+            "profile_config": str(args.profile_config),
+            "snapshot_artifact": str(args.snapshot_artifact),
+            "baseline_profile": baseline_name,
+            "seed": args.seed,
+            "num_agv": args.num_agv,
+            "max_steps": args.max_steps,
+            "due_factor": args.due_factor,
+            "processing_time_preset": args.processing_time_preset,
+            "capture_fjsp_time_limit_seconds": (
+                args.capture_fjsp_time_limit_seconds
+            ),
+            "capture_fjsp_max_deterministic_time": (
+                args.capture_fjsp_max_deterministic_time
+            ),
+            "capture_only": True,
+        }
+        result = {
+            "schema_version": (
+                "skycausal.root-snapshot-eligibility.v1"
+            ),
+            "config": capture_config,
+            "health": health,
+            "eligible": True,
+            "reasons": [],
+            "state_build": state_build,
+            "decision_state": decision_state.to_dict(),
+        }
+        _atomic_write_json(args.output, result)
+        map_path = Path(
+            args.map_spec.split("@", 1)[1]
+            if "@" in args.map_spec
+            else args.map_spec
+        )
+        manifest_path = args.output.with_name(
+            f"{args.output.stem}_manifest.json"
+        )
+        manifest = build_run_manifest(
+            REPO_ROOT,
+            capture_config,
+            [
+                Path(args.fjsp_path),
+                map_path,
+                args.profile_config,
+                args.snapshot_artifact,
+            ],
+            [args.output],
+        )
+        write_run_manifest(manifest_path, manifest)
+        print(
+            json.dumps(
+                {
+                    "eligible": True,
+                    "snapshot_sha256": state_build[
+                        "snapshot_artifact"
+                    ]["sha256"],
+                },
+                sort_keys=True,
+            )
+        )
+        print(f"WROTE {args.output}")
+        print(f"WROTE {manifest_path}")
+        return
     rollout_horizon = (
         None
         if args.rollout_horizon == "terminal"
@@ -1329,20 +1720,6 @@ def main() -> None:
             args.per_simulation_cap_ms
         ),
         clock_ns=time.monotonic_ns,
-    )
-    decision_state = DecisionState(
-        event_type="machine_breakdown",
-        features=target,
-        context={
-            "family": args.family,
-            "topology": args.topology,
-            "seed": args.seed,
-            "state_seed": args.seed,
-            "snapshot_hash": _snapshot_hash(snapshot),
-            "snapshot_artifact_sha256": state_build[
-                "snapshot_artifact"
-            ]["sha256"],
-        },
     )
     search_started = time.monotonic()
     try:

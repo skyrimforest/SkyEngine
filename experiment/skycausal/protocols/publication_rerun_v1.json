@@ -1,0 +1,136 @@
+{
+  "schema_version": "skycausal.publication-rerun-config.v1",
+  "status": "implementation_gate",
+  "claim_matrix": "research/20260806_SkyCausal_PublicationClaimMatrix.md",
+  "protocol": "research/20260806_SkyCausal_PublicationRerun协议.md",
+  "profile_config": {
+    "path": "experiment/skycausal/protocols/joint_profiles_publication_v1.json",
+    "sha256": "39270a4d5aa31f873f3646f42bcaaeb6649bf94e553a1accc326ec8de27e8f04"
+  },
+  "cohort": {
+    "candidate_seed_start": 200,
+    "candidate_seed_stop": 239,
+    "family": "j10",
+    "fjsp_input": {
+      "path": "/dataset/fjsp/J10P5M6.json",
+      "sha256": "acbd31520da16c1518b8318e91ebb0f626c678c0693282b08a172beb1e69c6f4"
+    },
+    "target_eligible_per_topology": 20,
+    "topologies": [
+      {
+        "code": 1,
+        "map_spec": "medium-mazes-seed-0000@/dataset/mapf/medium_maps.yaml",
+        "name": "maze"
+      },
+      {
+        "code": 2,
+        "map_spec": "medium-mazes-seed-0001@/dataset/mapf/medium_maps.yaml",
+        "name": "maze-b"
+      }
+    ],
+    "map_input_sha256": "09573226333933b6ca6ef51c6b7855d6c7c7ffb167cc9ce18de20653949f4e59",
+    "event_type": "machine_breakdown",
+    "severity": "high",
+    "response_action": "affected_job_partial_rescheduling",
+    "num_agv": 4,
+    "processing_time_preset": "moderate_variance",
+    "due_factor": 1.1,
+    "episode_cap": 1000,
+    "max_steps": 1000
+  },
+  "seeds": {
+    "planning_base": 4000000,
+    "heldout_base": 5000000,
+    "topology_stride": 10000,
+    "bootstrap": 20260806
+  },
+  "actions": [
+    {
+      "fjsp_algorithm": "cp_sat",
+      "mapf_algorithm": "eecbs",
+      "profile": "CP-SAT+EECBS"
+    },
+    {
+      "fjsp_algorithm": "cp_sat",
+      "mapf_algorithm": "lg_lacam",
+      "profile": "CP-SAT+LG-LaCAM"
+    },
+    {
+      "fjsp_algorithm": "de",
+      "mapf_algorithm": "eecbs",
+      "profile": "DE+EECBS"
+    },
+    {
+      "fjsp_algorithm": "de",
+      "mapf_algorithm": "lg_lacam",
+      "profile": "DE+LG-LaCAM"
+    },
+    {
+      "fjsp_algorithm": "pso",
+      "mapf_algorithm": "lg_lacam",
+      "profile": "PSO+LG-LaCAM"
+    },
+    {
+      "fjsp_algorithm": "pso",
+      "mapf_algorithm": "mapf_lns2",
+      "profile": "PSO+MAPF-LNS2"
+    }
+  ],
+  "runtime_fallback": "CP-SAT+LG-LaCAM",
+  "snapshot_capture": {
+    "repetitions": 2,
+    "eligibility_rule": "all_repetitions_eligible_and_semantic_signature_equal",
+    "fjsp_time_limit_seconds": 5.0,
+    "fjsp_max_deterministic_time": 0.1,
+    "fjsp_num_workers": 1
+  },
+  "root_budget": {
+    "wall_time_ms": 12000,
+    "per_simulation_cap_ms": 10000,
+    "commit_reserve_ms": 100,
+    "cancellation_grace_ms": 100,
+    "termination_grace_ms": 50,
+    "simulation_limit": 6,
+    "execution_mode": "warm_profile_pool",
+    "rollout_horizon": "terminal",
+    "planning_strata": 1
+  },
+  "static_selector": {
+    "type": "leave_one_cluster_out_topology_backoff",
+    "minimum_group_size": 5,
+    "topology_prior_strength": 10.0,
+    "feature_names": [
+      "topology"
+    ],
+    "forbidden_features": [
+      "state_seed",
+      "planning_seed",
+      "heldout_seed",
+      "snapshot_hash",
+      "heldout_profile_cost",
+      "terminal_outcome"
+    ]
+  },
+  "statistics": {
+    "bootstrap_samples": 10000,
+    "bootstrap_method": "topology_stratified_cluster_percentile",
+    "confidence_level": 0.95,
+    "primary_endpoint": "heldout_capped_makespan_improvement_vs_global_best_fixed",
+    "minimum_cluster_count": 40
+  },
+  "budget_curve_seconds": [
+    2,
+    5,
+    10,
+    12
+  ],
+  "deadline_stress": {
+    "per_solver": {
+      "normal_completion": 50,
+      "hard_deadline": 25,
+      "explicit_cancel": 25
+    },
+    "solver_count": 6,
+    "total_request_count": 600
+  }
+}
