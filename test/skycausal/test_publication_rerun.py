@@ -218,22 +218,34 @@ class PublicationRerunTest(unittest.TestCase):
         )
 
     def test_formal_load_rejects_implementation_gate(self):
-        frozen = load_publication_config(
-            CONFIG_PATH,
-            require_frozen=True,
-        )
-        self.assertEqual(frozen["status"], "frozen_for_execution")
-        implementation = copy.deepcopy(frozen)
+        frozen = copy.deepcopy(self.config)
+        frozen["status"] = "frozen_for_execution"
+        implementation = copy.deepcopy(self.config)
         implementation["status"] = "implementation_gate"
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "implementation.json"
-            path.write_text(
+            frozen_path = Path(directory) / "frozen.json"
+            frozen_path.write_text(
+                json.dumps(frozen),
+                encoding="utf-8",
+            )
+            loaded = load_publication_config(
+                frozen_path,
+                require_frozen=True,
+            )
+            self.assertEqual(
+                loaded["status"],
+                "frozen_for_execution",
+            )
+            implementation_path = (
+                Path(directory) / "implementation.json"
+            )
+            implementation_path.write_text(
                 json.dumps(implementation),
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "not frozen"):
                 load_publication_config(
-                    path,
+                    implementation_path,
                     require_frozen=True,
                 )
 

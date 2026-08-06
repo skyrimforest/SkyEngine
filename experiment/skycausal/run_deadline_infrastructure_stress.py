@@ -243,6 +243,54 @@ def _service_identity(
     }
 
 
+def _cleanup_session(
+    component: dict,
+    *,
+    session_id: str,
+) -> dict:
+    if component["component"] != "mapf":
+        return {
+            "required": False,
+            "session_id": None,
+            "ok": True,
+        }
+    started = time.monotonic()
+    try:
+        response = requests.delete(
+            f"{component['service_url']}/session/{session_id}",
+            timeout=2,
+        )
+        elapsed_ms = (time.monotonic() - started) * 1000.0
+        body = response.json()
+        ok = (
+            response.status_code == 200
+            and body.get("status") in {"deleted", "not_found"}
+            and int(body.get("session_count", -1)) == 0
+        )
+        return {
+            "required": True,
+            "session_id": session_id,
+            "http_status": response.status_code,
+            "response": body,
+            "elapsed_ms": elapsed_ms,
+            "error": None,
+            "ok": ok,
+        }
+    except Exception as exc:
+        return {
+            "required": True,
+            "session_id": session_id,
+            "http_status": None,
+            "response": {},
+            "elapsed_ms": (
+                time.monotonic() - started
+            )
+            * 1000.0,
+            "error": f"{type(exc).__name__}: {exc}",
+            "ok": False,
+        }
+
+
 def _wait_quiescent(
     service_url: str,
     *,
@@ -333,6 +381,7 @@ def _validate_fjsp(
 def _consume_mapf_plan(
     service_url: str,
     *,
+    session_id: str,
     total_timesteps: int,
     num_agents: int,
 ) -> tuple[bool, str | None, str | None]:
@@ -340,7 +389,7 @@ def _consume_mapf_plan(
     for _ in range(total_timesteps):
         status, body, _elapsed, error = _post_json(
             f"{service_url}/plan",
-            {},
+            {"session_id": session_id},
             2.0,
         )
         if error is not None or status != 200:
@@ -351,7 +400,7 @@ def _consume_mapf_plan(
         actions.append(frame)
     status, body, _elapsed, error = _post_json(
         f"{service_url}/plan",
-        {},
+        {"session_id": session_id},
         2.0,
     )
     if (
@@ -388,6 +437,7 @@ def _normal_payload(
     problem = _mapf_problem(scale)
     payload = {
         "request_id": request_id,
+        "session_id": request_id,
         "hard_deadline_unix_ns": (
             time.time_ns() + budget_ms * 1_000_000
         ),
@@ -430,6 +480,7 @@ def _stress_payload(
         f"{component['service_url']}/init",
         {
             "request_id": request_id,
+            "session_id": request_id,
             "hard_deadline_unix_ns": (
                 time.time_ns() + budget_ms * 1_000_000
             ),
@@ -470,6 +521,7 @@ def _run_normal(
         else:
             valid, validation_error, artifact_hash = _consume_mapf_plan(
                 component["service_url"],
+                session_id=request_id,
                 total_timesteps=int(body.get("total_timesteps", 0)),
                 num_agents=len(problem["starts"]),
             )
@@ -714,6 +766,19 @@ def _summarize_component(
         "no_late_active_request": all(
             row.get("quiescent") is True for row in rows
         ),
+        "no_orphan_session": all(
+            int(row.get("health_after", {}).get("session_count", 0))
+            == 0
+            for row in rows
+        ),
+        "all_session_cleanup_succeeded": all(
+            not row.get("session_cleanup", {}).get(
+                "required",
+                False,
+            )
+            or row.get("session_cleanup", {}).get("ok") is True
+            for row in rows
+        ),
     }
     mode_summaries = {}
     for mode, mode_rows in by_mode.items():
@@ -783,7 +848,14 @@ def run_stress(
             **component,
             "service_identity": identity,
         }
-        if int(initial_health.get("active_request_count", -1)) != 0:
+        initially_quiescent = (
+            int(initial_health.get("active_request_count", -1)) == 0
+            and (
+                component["component"] != "mapf"
+                or int(initial_health.get("session_count", -1)) == 0
+            )
+        )
+        if not initially_quiescent:
             raise RuntimeError(
                 f"service is not quiescent before stress: {initial_health}"
             )
@@ -812,10 +884,19 @@ def run_stress(
                     cancel_budget_ms=cancel_budget_ms,
                     active_wait_ms=active_wait_ms,
                 )
+            session_cleanup = _cleanup_session(
+                component,
+                session_id=request_id,
+            )
             quiescent, health = _wait_quiescent(
                 component["service_url"],
                 timeout_ms=settle_timeout_ms,
             )
+            if (
+                component["component"] == "mapf"
+                and int(health.get("session_count", -1)) != 0
+            ):
+                quiescent = False
             row.update(
                 {
                     "component": component["component"],
@@ -824,9 +905,14 @@ def run_stress(
                     "iteration": index,
                     "quiescent": quiescent,
                     "health_after": health,
+                    "session_cleanup": session_cleanup,
                 }
             )
-            row["ok"] = bool(row["ok"] and quiescent)
+            row["ok"] = bool(
+                row["ok"]
+                and session_cleanup["ok"]
+                and quiescent
+            )
             component_rows.append(row)
             rows.append(row)
         summaries.append(

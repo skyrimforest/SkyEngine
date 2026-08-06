@@ -2,6 +2,7 @@ import unittest
 
 from experiment.skycausal.run_deadline_infrastructure_stress import (
     _fjsp_problem,
+    _normal_payload,
     _request_modes,
     _service_identity,
     _summarize_component,
@@ -29,6 +30,26 @@ class DeadlineInfrastructureStressTest(unittest.TestCase):
                 },
                 {"algorithm": "lg_lacam"},
             )["matched"]
+        )
+
+    def test_mapf_requests_use_explicit_session_id(self):
+        component = {
+            "component": "mapf",
+            "algorithm": "eecbs",
+            "service_url": "http://mapf",
+            "config": {"time_limit_ms": 500},
+            "budget_ms": 500,
+        }
+
+        _, payload, _ = _normal_payload(
+            component,
+            scale=0,
+            request_id="stress-mapf-eecbs-0",
+        )
+
+        self.assertEqual(
+            payload["session_id"],
+            payload["request_id"],
         )
 
     def test_request_modes_are_deterministic_and_balanced(self):
