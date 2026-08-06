@@ -1,6 +1,6 @@
 {
   "schema_version": "skycausal.publication-rerun-config.v1",
-  "status": "implementation_gate",
+  "status": "frozen_for_execution",
   "claim_matrix": "research/20260806_SkyCausal_PublicationClaimMatrix.md",
   "protocol": "research/20260806_SkyCausal_PublicationRerun协议.md",
   "profile_config": {

@@ -218,11 +218,24 @@ class PublicationRerunTest(unittest.TestCase):
         )
 
     def test_formal_load_rejects_implementation_gate(self):
-        with self.assertRaisesRegex(ValueError, "not frozen"):
-            load_publication_config(
-                CONFIG_PATH,
-                require_frozen=True,
+        frozen = load_publication_config(
+            CONFIG_PATH,
+            require_frozen=True,
+        )
+        self.assertEqual(frozen["status"], "frozen_for_execution")
+        implementation = copy.deepcopy(frozen)
+        implementation["status"] = "implementation_gate"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "implementation.json"
+            path.write_text(
+                json.dumps(implementation),
+                encoding="utf-8",
             )
+            with self.assertRaisesRegex(ValueError, "not frozen"):
+                load_publication_config(
+                    path,
+                    require_frozen=True,
+                )
 
     def test_complete_planning_selects_lowest_cost(self):
         costs = _costs("DE+LG-LaCAM", 10, 30)
