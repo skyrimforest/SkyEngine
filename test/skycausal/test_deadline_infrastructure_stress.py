@@ -133,6 +133,18 @@ class DeadlineInfrastructureStressTest(unittest.TestCase):
         self.assertIsNone(error)
         self.assertEqual(len(artifact_hash), 64)
 
+    def test_normal_fjsp_fixtures_are_bounded_lifecycle_cases(self):
+        problem = _fjsp_problem(2)
+
+        self.assertEqual(len(problem["jobs"]), 8)
+        self.assertEqual(len(problem["machines"]), 5)
+        self.assertTrue(
+            all(
+                len(operations) == 4
+                for operations in problem["jobs"].values()
+            )
+        )
+
     def test_summary_requires_quiescence_and_artifact_hash(self):
         rows = []
         for index, mode in enumerate(_request_modes(4)):
@@ -193,6 +205,18 @@ class DeadlineInfrastructureStressTest(unittest.TestCase):
                 "same_input_output_hash_consistent"
             ]
         )
+        normal_rows[-1]["artifact_hash"] = None
+        summary = _summarize_component(
+            component,
+            rows,
+            iterations=4,
+            hard_deadline_ms=20,
+            normal_grace_ms=350,
+            hard_grace_ms=150,
+            cancel_ack_limit_ms=250,
+        )
+        self.assertFalse(summary["gate_passed"])
+        self.assertIn(None, summary["artifact_hashes"]["0"])
         rows[-1]["quiescent"] = False
         summary = _summarize_component(
             component,

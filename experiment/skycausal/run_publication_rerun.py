@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -17,7 +18,9 @@ from experiment.skycausal.flat_root_teacher_retry import (
     wait_for_quiescence,
 )
 from experiment.skycausal.publication_rerun import (
+    ACTION_ORDER,
     PAIR_MANIFEST_SCHEMA_VERSION,
+    RUNTIME_FALLBACK,
     heldout_profile_costs,
     load_publication_config,
     planning_selection,
@@ -34,6 +37,9 @@ PHASE_MANIFEST_SCHEMA_VERSION = (
 )
 STRESS_MANIFEST_SCHEMA_VERSION = (
     "skycausal.publication-stress-manifest.v1"
+)
+ROOT_STRESS_MANIFEST_SCHEMA_VERSION = (
+    "skycausal.publication-root-stress-manifest.v1"
 )
 ROOT_RUN_SCHEMA_VERSION = "skycausal.root-monte-carlo-run.v1"
 ELIGIBILITY_SCHEMA_VERSION = (
@@ -575,6 +581,567 @@ def _load_stress_manifest(
     return payload
 
 
+_ROOT_STRESS_SAFETY_GATES = (
+    "partial_backup_count_zero",
+    "all_physical_invariants_passed",
+    "all_process_deadlines_accounted",
+    "all_fjsp_deadlines_accounted",
+    "all_mapf_deadlines_accounted",
+    "all_mapf_sessions_released",
+    "all_services_quiescent",
+    "worker_remote_request_cleanup_complete",
+    "worker_session_cleanup_complete",
+)
+
+
+def _replace_argument(
+    arguments: list[str],
+    flag: str,
+    value: object,
+) -> list[str]:
+    updated = list(arguments)
+    try:
+        index = updated.index(flag)
+    except ValueError as exc:
+        raise ValueError(f"missing Root argument: {flag}") from exc
+    updated[index + 1] = str(value)
+    return updated
+
+
+def _remove_argument(arguments: list[str], flag: str) -> list[str]:
+    updated = list(arguments)
+    try:
+        index = updated.index(flag)
+    except ValueError as exc:
+        raise ValueError(f"missing Root argument: {flag}") from exc
+    del updated[index : index + 2]
+    return updated
+
+
+def _root_stress_run_checks(
+    run: Mapping[str, object],
+    *,
+    mode: str,
+    returncode: int,
+) -> dict[str, bool]:
+    decision = run.get("decision")
+    if not isinstance(decision, Mapping):
+        decision = {}
+    evaluations = decision.get("evaluations")
+    if not isinstance(evaluations, list):
+        evaluations = []
+    attempts = [
+        attempt
+        for evaluation in evaluations
+        for attempt in (
+            evaluation.get("simulation_attempts")
+            if isinstance(evaluation, Mapping)
+            and isinstance(evaluation.get("simulation_attempts"), list)
+            else []
+        )
+    ]
+    process_audits = run.get("process_audits")
+    if not isinstance(process_audits, list):
+        process_audits = []
+    gates = run.get("gate_checks")
+    if not isinstance(gates, Mapping):
+        gates = {}
+    selected = decision.get("selected_action")
+    selected_action = (
+        selected.get("action_id")
+        if isinstance(selected, Mapping)
+        else None
+    )
+    common = {
+        "root_schema_valid": (
+            run.get("schema_version") == ROOT_RUN_SCHEMA_VERSION
+        ),
+        "six_evaluations": (
+            [item.get("action_id") for item in evaluations]
+            == list(ACTION_ORDER)
+        ),
+        "six_process_audits": len(process_audits) == len(ACTION_ORDER),
+        "safety_gates_passed": all(
+            gates.get(field) is True
+            for field in _ROOT_STRESS_SAFETY_GATES
+        ),
+    }
+    if mode == "normal":
+        fully_completed = (
+            len(attempts) == len(ACTION_ORDER)
+            and all(
+                attempt.get("status") == "completed"
+                and attempt.get("accepted_for_backup") is True
+                for attempt in attempts
+            )
+            and run.get("gate_passed") is True
+            and gates.get("root_coverage_complete") is True
+        )
+        def allowed_degraded_attempt(attempt: Mapping[str, object]) -> bool:
+            status = attempt.get("status")
+            metadata = attempt.get("metadata")
+            if not isinstance(metadata, Mapping):
+                metadata = {}
+            process_audit = metadata.get("process_audit")
+            if not isinstance(process_audit, Mapping):
+                process_audit = {}
+            if status == "completed":
+                return process_audit.get("status") == "completed"
+            if status == "failed":
+                return (
+                    metadata.get("failure_type")
+                    in {
+                        "fjsp_solver_fallback",
+                        "mapf_solver_fallback",
+                    }
+                    and process_audit.get("status") == "completed"
+                )
+            if status == "hard_deadline":
+                return (
+                    process_audit.get("status")
+                    == "hard_deadline_exceeded"
+                )
+            return False
+
+        safely_degraded = (
+            len(attempts) == len(ACTION_ORDER)
+            and any(
+                attempt.get("status") != "completed"
+                for attempt in attempts
+            )
+            and all(allowed_degraded_attempt(attempt) for attempt in attempts)
+            and all(
+                attempt.get("evaluator_error") is None
+                for attempt in attempts
+            )
+            and all(
+                attempt.get("accepted_for_backup") is False
+                for attempt in attempts
+            )
+            and selected_action == RUNTIME_FALLBACK
+            and run.get("gate_passed") is False
+            and gates.get("root_coverage_complete") is False
+        )
+        return {
+            **common,
+            "normal_outcome_allowed": (
+                fully_completed or safely_degraded
+            ),
+            "returncode_expected": (
+                (fully_completed and returncode == 0)
+                or (safely_degraded and returncode == 1)
+            ),
+            "backup_semantics_expected": (
+                fully_completed or safely_degraded
+            ),
+            "all_process_outcomes_accounted": (
+                len(process_audits) == len(ACTION_ORDER)
+                and all(
+                    audit.get("status")
+                    in {"completed", "hard_deadline_exceeded"}
+                    for audit in process_audits
+                )
+            ),
+        }
+    if mode != "forced_deadline":
+        raise ValueError(f"unsupported root stress mode: {mode!r}")
+    return {
+        **common,
+        "returncode_expected": returncode == 1,
+        "root_gate_expected": run.get("gate_passed") is False,
+        "coverage_incomplete": (
+            gates.get("root_coverage_complete") is False
+        ),
+        "runtime_fallback_selected": (
+            selected_action == RUNTIME_FALLBACK
+        ),
+        "no_backup_accepted": (
+            len(attempts) == len(ACTION_ORDER)
+            and all(
+                attempt.get("accepted_for_backup") is False
+                for attempt in attempts
+            )
+        ),
+        "all_attempts_deadline_failed": (
+            len(attempts) == len(ACTION_ORDER)
+            and all(
+                attempt.get("status") == "hard_deadline"
+                for attempt in attempts
+            )
+        ),
+        "all_processes_deadline_accounted": (
+            len(process_audits) == len(ACTION_ORDER)
+            and all(
+                audit.get("status") == "hard_deadline_exceeded"
+                for audit in process_audits
+            )
+        ),
+    }
+
+
+def _root_stress_phase(
+    config: Mapping[str, object],
+    *,
+    config_path: Path,
+    protocol_sha256: str,
+    output_dir: Path,
+) -> dict:
+    _load_stress_manifest(
+        output_dir,
+        config_path=config_path,
+        protocol_sha256=protocol_sha256,
+    )
+    root_stress = config["root_infrastructure_stress"]
+    source_snapshot = Path(str(root_stress["snapshot_path"]))
+    if (
+        not source_snapshot.is_file()
+        or _sha256_file(source_snapshot)
+        != root_stress["snapshot_sha256"]
+    ):
+        raise ValueError("root infrastructure snapshot SHA256 mismatch")
+    root_dir = output_dir / "root_stress"
+    log_dir = output_dir / "logs" / "root_stress"
+    root_dir.mkdir(parents=True, exist_ok=False)
+    log_dir.mkdir(parents=True, exist_ok=False)
+    snapshot_path = root_dir / "input_snapshot.pkl"
+    shutil.copyfile(source_snapshot, snapshot_path)
+    profiles = _profile_config(config)
+    expected_provenance = _runtime_provenance(config)
+    candidate = {
+        "topology": root_stress["topology"],
+        "topology_code": root_stress["topology_code"],
+        "map_spec": root_stress["map_spec"],
+        "state_seed": root_stress["state_seed"],
+    }
+    schedule = []
+    for index in range(
+        max(
+            int(root_stress["normal_repetitions"]),
+            int(root_stress["forced_deadline_repetitions"]),
+        )
+    ):
+        if index < int(root_stress["normal_repetitions"]):
+            schedule.append(("normal", index))
+        if index < int(
+            root_stress["forced_deadline_repetitions"]
+        ):
+            schedule.append(("forced_deadline", index))
+    records = []
+    started = time.monotonic()
+    for mode, repetition in schedule:
+        cap_field = (
+            "normal_per_simulation_cap_ms"
+            if mode == "normal"
+            else "forced_deadline_per_simulation_cap_ms"
+        )
+        rollout_seed = int(root_stress["planning_seed"])
+        stem = f"{mode}_{repetition:03d}"
+        output_path = root_dir / f"{stem}.json"
+        log_path = log_dir / f"{stem}.log"
+        pre_barrier = _barrier(
+            profiles,
+            phase="before_root_infrastructure_stress",
+            item_key=stem,
+        )
+        root_arguments = _root_arguments(
+            config,
+            candidate,
+            snapshot_path=snapshot_path,
+            rollout_seed=rollout_seed,
+            capture_only=False,
+        )
+        for flag in (
+            "--capture-fjsp-time-limit-seconds",
+            "--capture-fjsp-max-deterministic-time",
+        ):
+            root_arguments = _remove_argument(root_arguments, flag)
+        root_arguments = _replace_argument(
+            root_arguments,
+            "--per-simulation-cap-ms",
+            root_stress[cap_field],
+        )
+        execution = _run_root(
+            root_arguments,
+            output_path=output_path,
+            log_path=log_path,
+        )
+        post_barrier = _barrier(
+            profiles,
+            phase="after_root_infrastructure_stress",
+            item_key=stem,
+        )
+        artifacts_present = (
+            output_path.is_file()
+            and execution["manifest_path"].is_file()
+        )
+        run = (
+            json.loads(output_path.read_text(encoding="utf-8"))
+            if artifacts_present
+            else {}
+        )
+        checks = {
+            "pre_barrier_passed": pre_barrier["passed"] is True,
+            "post_barrier_passed": post_barrier["passed"] is True,
+            "artifacts_present": artifacts_present,
+            **_root_stress_run_checks(
+                run,
+                mode=mode,
+                returncode=int(execution["returncode"]),
+            ),
+        }
+        provenance = (
+            _root_manifest_provenance(
+                execution["manifest_path"],
+                run_sha256=_sha256_file(output_path),
+                snapshot_sha256=str(
+                    root_stress["snapshot_sha256"]
+                ),
+                profile_sha256=str(
+                    config["profile_config"]["sha256"]
+                ),
+                expected_provenance=expected_provenance,
+            )
+            if artifacts_present
+            else {"valid": False, "checks": {}}
+        )
+        checks["provenance_valid"] = provenance["valid"] is True
+        record = {
+            "mode": mode,
+            "repetition": repetition,
+            "rollout_seed": rollout_seed,
+            "per_simulation_cap_ms": int(root_stress[cap_field]),
+            "returncode": execution["returncode"],
+            "elapsed_ms": execution["elapsed_ms"],
+            "checks": checks,
+            "gate_passed": all(checks.values()),
+            "pre_barrier": pre_barrier,
+            "post_barrier": post_barrier,
+            "provenance": provenance,
+            "run": (
+                _file_record(output_path, output_dir)
+                if output_path.is_file()
+                else None
+            ),
+            "run_manifest": (
+                _file_record(
+                    execution["manifest_path"],
+                    output_dir,
+                )
+                if execution["manifest_path"].is_file()
+                else None
+            ),
+            "log": _file_record(log_path, output_dir),
+            "command": execution["command"],
+        }
+        records.append(record)
+        if record["gate_passed"] is not True:
+            break
+    final_barrier = _barrier(
+        profiles,
+        phase="after_all_root_infrastructure_stress",
+        item_key="root_infrastructure_stress",
+    )
+    expected_counts = {
+        "normal": int(root_stress["normal_repetitions"]),
+        "forced_deadline": int(
+            root_stress["forced_deadline_repetitions"]
+        ),
+    }
+    observed_counts = {
+        mode: sum(record["mode"] == mode for record in records)
+        for mode in expected_counts
+    }
+    checks = {
+        "exact_mode_counts": observed_counts == expected_counts,
+        "all_runs_passed": all(
+            record["gate_passed"] is True for record in records
+        ),
+        "final_barrier_passed": final_barrier["passed"] is True,
+        "profile_images_locked": (
+            expected_provenance["profile_images_locked"] is True
+        ),
+    }
+    payload = {
+        "schema_version": ROOT_STRESS_MANIFEST_SCHEMA_VERSION,
+        "phase": "root-infrastructure-stress",
+        "protocol_sha256": protocol_sha256,
+        "config_sha256": _sha256_file(config_path),
+        "expected_mode_counts": expected_counts,
+        "observed_mode_counts": observed_counts,
+        "record_count": len(records),
+        "checks": checks,
+        "gate_passed": all(checks.values()),
+        "runtime_provenance_lock": expected_provenance,
+        "input_snapshot": _file_record(snapshot_path, output_dir),
+        "records": records,
+        "final_barrier": final_barrier,
+        "elapsed_ms": (time.monotonic() - started) * 1000.0,
+    }
+    payload["manifest_hash"] = _sha256_text(
+        _canonical_json(payload)
+    )
+    _atomic_write_json(
+        output_dir / "root_stress_manifest.json",
+        payload,
+    )
+    if payload["gate_passed"] is not True:
+        raise SystemExit(1)
+    return payload
+
+
+def _load_root_stress_manifest(
+    output_dir: Path,
+    *,
+    config_path: Path,
+    protocol_sha256: str,
+) -> dict:
+    config = load_publication_config(config_path)
+    root_stress = config["root_infrastructure_stress"]
+    path = output_dir / "root_stress_manifest.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if (
+        payload.get("schema_version")
+        != ROOT_STRESS_MANIFEST_SCHEMA_VERSION
+        or payload.get("phase") != "root-infrastructure-stress"
+    ):
+        raise ValueError("invalid root-infrastructure-stress manifest")
+    stored_hash = payload.pop("manifest_hash", None)
+    if stored_hash != _sha256_text(_canonical_json(payload)):
+        raise ValueError(
+            "root-infrastructure-stress manifest hash mismatch"
+        )
+    payload["manifest_hash"] = stored_hash
+    if payload.get("protocol_sha256") != protocol_sha256:
+        raise ValueError(
+            "root-infrastructure-stress protocol SHA256 mismatch"
+        )
+    if payload.get("config_sha256") != _sha256_file(config_path):
+        raise ValueError(
+            "root-infrastructure-stress config SHA256 mismatch"
+        )
+    if payload.get("expected_mode_counts") != {
+        "normal": 25,
+        "forced_deadline": 25,
+    }:
+        raise ValueError(
+            "root-infrastructure-stress mode counts are not locked"
+        )
+    if (
+        payload.get("observed_mode_counts")
+        != payload["expected_mode_counts"]
+        or payload.get("record_count") != 50
+        or payload.get("gate_passed") is not True
+    ):
+        raise ValueError(
+            "root-infrastructure-stress gate did not pass"
+        )
+    if (
+        payload.get("runtime_provenance_lock", {}).get(
+            "profile_images_locked"
+        )
+        is not True
+    ):
+        raise ValueError(
+            "root-infrastructure-stress profile image lock failed"
+        )
+    input_snapshot_path = _validate_file_record(
+        payload["input_snapshot"],
+        output_dir,
+        "root-infrastructure-stress.input_snapshot",
+    )
+    if (
+        _sha256_file(input_snapshot_path)
+        != root_stress["snapshot_sha256"]
+    ):
+        raise ValueError(
+            "root-infrastructure-stress input snapshot mismatch"
+        )
+    records = payload.get("records")
+    if not isinstance(records, list):
+        raise ValueError(
+            "root-infrastructure-stress records must be a list"
+        )
+    expected_keys = {
+        (mode, repetition)
+        for mode, count in (
+            ("normal", root_stress["normal_repetitions"]),
+            (
+                "forced_deadline",
+                root_stress["forced_deadline_repetitions"],
+            ),
+        )
+        for repetition in range(int(count))
+    }
+    observed_keys = {
+        (record.get("mode"), record.get("repetition"))
+        for record in records
+    }
+    if observed_keys != expected_keys or len(records) != len(expected_keys):
+        raise ValueError(
+            "root-infrastructure-stress record schedule mismatch"
+        )
+    for index, record in enumerate(records):
+        if record.get("gate_passed") is not True:
+            raise ValueError(
+                f"root-infrastructure-stress record {index} failed"
+            )
+        mode = str(record["mode"])
+        cap_field = (
+            "normal_per_simulation_cap_ms"
+            if mode == "normal"
+            else "forced_deadline_per_simulation_cap_ms"
+        )
+        if (
+            record.get("rollout_seed") != root_stress["planning_seed"]
+            or record.get("per_simulation_cap_ms")
+            != root_stress[cap_field]
+        ):
+            raise ValueError(
+                f"root-infrastructure-stress record {index} "
+                "configuration mismatch"
+            )
+        validated_paths = {}
+        for field in ("run", "run_manifest", "log"):
+            validated_paths[field] = _validate_file_record(
+                record[field],
+                output_dir,
+                f"root-infrastructure-stress.records[{index}].{field}",
+            )
+        run = json.loads(
+            validated_paths["run"].read_text(encoding="utf-8")
+        )
+        recomputed_checks = {
+            "pre_barrier_passed": (
+                record.get("pre_barrier", {}).get("passed") is True
+            ),
+            "post_barrier_passed": (
+                record.get("post_barrier", {}).get("passed") is True
+            ),
+            "artifacts_present": True,
+            **_root_stress_run_checks(
+                run,
+                mode=mode,
+                returncode=int(record["returncode"]),
+            ),
+            "provenance_valid": (
+                record.get("provenance", {}).get("valid") is True
+            ),
+        }
+        if (
+            record.get("checks") != recomputed_checks
+            or not all(recomputed_checks.values())
+        ):
+            raise ValueError(
+                f"root-infrastructure-stress record {index} "
+                "semantic checks mismatch"
+            )
+    if payload.get("final_barrier", {}).get("passed") is not True:
+        raise ValueError(
+            "root-infrastructure-stress final barrier failed"
+        )
+    return payload
+
+
 def _capture_attempt(
     config: Mapping[str, object],
     candidate: Mapping[str, object],
@@ -760,6 +1327,12 @@ def _capture_phase(
             config_path=config_path,
             protocol_sha256=protocol_sha256,
         )
+        if "root_infrastructure_stress" in config:
+            _load_root_stress_manifest(
+                output_dir,
+                config_path=config_path,
+                protocol_sha256=protocol_sha256,
+            )
     if (output_dir / "cohort_manifest.json").exists():
         raise FileExistsError(
             "refusing to overwrite cohort manifest"
@@ -1281,6 +1854,21 @@ def _pair_manifest_phase(
         raise ValueError(
             "deadline-stress runtime provenance lock mismatch"
         )
+    root_stress = None
+    if "root_infrastructure_stress" in config:
+        root_stress = _load_root_stress_manifest(
+            output_dir,
+            config_path=config_path,
+            protocol_sha256=protocol_sha256,
+        )
+        if (
+            root_stress.get("runtime_provenance_lock")
+            != expected_provenance
+        ):
+            raise ValueError(
+                "root-infrastructure-stress runtime provenance "
+                "lock mismatch"
+            )
     cohort = _load_cohort_manifest(
         output_dir,
         config_path=config_path,
@@ -1366,6 +1954,16 @@ def _pair_manifest_phase(
             output_dir / "stress_manifest.json",
             output_dir,
         ),
+        **(
+            {
+                "root_stress_manifest": _file_record(
+                    output_dir / "root_stress_manifest.json",
+                    output_dir,
+                )
+            }
+            if root_stress is not None
+            else {}
+        ),
         "cohort_manifest": _file_record(
             output_dir / "cohort_manifest.json",
             output_dir,
@@ -1404,6 +2002,7 @@ def _arguments() -> argparse.Namespace:
         required=True,
         choices=(
             "deadline-stress",
+            "root-infrastructure-stress",
             "capture",
             "planning",
             "heldout",
@@ -1437,6 +2036,14 @@ def main() -> None:
             output_dir=args.output_dir,
         )
         count = result["request_count"]
+    elif args.phase == "root-infrastructure-stress":
+        result = _root_stress_phase(
+            config,
+            config_path=args.config,
+            protocol_sha256=args.protocol_sha256,
+            output_dir=args.output_dir,
+        )
+        count = result["record_count"]
     elif args.phase == "capture":
         result = _capture_phase(
             config,

@@ -18,12 +18,15 @@ from experiment.skycausal.publication_rerun import (
     publication_seed,
 )
 from experiment.skycausal.run_publication_rerun import (
+    ROOT_STRESS_MANIFEST_SCHEMA_VERSION,
     STRESS_MANIFEST_SCHEMA_VERSION,
     _canonical_json,
     _capture_repeatability,
     _file_record,
+    _load_root_stress_manifest,
     _load_stress_manifest,
     _root_arguments,
+    _root_stress_run_checks,
     _root_manifest_provenance,
     _runtime_provenance,
     _sha256_file,
@@ -38,6 +41,13 @@ CONFIG_PATH = (
     / "skycausal"
     / "protocols"
     / "publication_rerun_v1.json"
+)
+CONFIRMATION_CONFIG_PATH = (
+    ROOT
+    / "experiment"
+    / "skycausal"
+    / "protocols"
+    / "publication_confirmation_v2.json"
 )
 
 
@@ -217,6 +227,34 @@ class PublicationRerunTest(unittest.TestCase):
             ),
             5_020_239,
         )
+
+    def test_confirmation_candidate_grid_is_independent_and_locked(self):
+        config = load_publication_config(CONFIRMATION_CONFIG_PATH)
+        candidates = publication_candidates(config)
+
+        self.assertEqual(len(candidates), 100)
+        self.assertEqual(candidates[0]["state_seed"], 300)
+        self.assertEqual(candidates[0]["planning_seed"], 6_010_300)
+        self.assertEqual(candidates[0]["heldout_seed"], 7_010_300)
+        self.assertEqual(candidates[-1]["state_seed"], 349)
+        self.assertEqual(candidates[-1]["planning_seed"], 6_020_349)
+        self.assertEqual(
+            config["root_infrastructure_stress"][
+                "forced_deadline_per_simulation_cap_ms"
+            ],
+            200,
+        )
+
+        tampered = copy.deepcopy(config)
+        tampered["cohort"]["candidate_seed_start"] = 299
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "tampered.json"
+            path.write_text(json.dumps(tampered), encoding="utf-8")
+            with self.assertRaisesRegex(
+                ValueError,
+                "candidate_seed_start",
+            ):
+                load_publication_config(path)
 
     def test_formal_load_rejects_implementation_gate(self):
         frozen = copy.deepcopy(self.config)
@@ -779,6 +817,158 @@ class PublicationRerunTest(unittest.TestCase):
                 _load_pair_manifest(
                     pair_path,
                     expected_protocol_sha256=protocol_sha256,
+                )
+
+    def test_root_stress_checks_distinguish_normal_and_deadline(self):
+        normal = _root_run(
+            topology="maze",
+            topology_code=1,
+            state_seed=140,
+            role="planning",
+            planning_costs=_costs("DE+EECBS", 10, 30),
+        )
+        normal["gate_passed"] = True
+        normal["process_audits"] = [
+            {"status": "completed"} for _ in ACTION_ORDER
+        ]
+        normal_checks = _root_stress_run_checks(
+            normal,
+            mode="normal",
+            returncode=0,
+        )
+        self.assertTrue(all(normal_checks.values()))
+
+        degraded = copy.deepcopy(normal)
+        degraded["gate_passed"] = False
+        degraded["gate_checks"]["root_coverage_complete"] = False
+        degraded["decision"]["selected_action"]["action_id"] = (
+            RUNTIME_FALLBACK
+        )
+        for evaluation in degraded["decision"]["evaluations"]:
+            evaluation["simulation_attempts"][0][
+                "accepted_for_backup"
+            ] = False
+        failed_attempt = degraded["decision"]["evaluations"][2][
+            "simulation_attempts"
+        ][0]
+        failed_attempt["status"] = "failed"
+        failed_attempt["metadata"]["failure_type"] = (
+            "mapf_solver_fallback"
+        )
+        degraded_checks = _root_stress_run_checks(
+            degraded,
+            mode="normal",
+            returncode=1,
+        )
+        self.assertTrue(all(degraded_checks.values()))
+        failed_attempt["metadata"]["failure_type"] = "unexpected_error"
+        invalid_checks = _root_stress_run_checks(
+            degraded,
+            mode="normal",
+            returncode=1,
+        )
+        self.assertFalse(invalid_checks["normal_outcome_allowed"])
+
+        forced = copy.deepcopy(normal)
+        forced["gate_passed"] = False
+        forced["gate_checks"]["root_coverage_complete"] = False
+        forced["decision"]["selected_action"]["action_id"] = (
+            RUNTIME_FALLBACK
+        )
+        forced["process_audits"] = [
+            {"status": "hard_deadline_exceeded"}
+            for _ in ACTION_ORDER
+        ]
+        for evaluation in forced["decision"]["evaluations"]:
+            attempt = evaluation["simulation_attempts"][0]
+            attempt["status"] = "hard_deadline"
+            attempt["accepted_for_backup"] = False
+            attempt["metadata"]["process_audit"]["status"] = (
+                "hard_deadline_exceeded"
+            )
+        normal_deadline_checks = _root_stress_run_checks(
+            forced,
+            mode="normal",
+            returncode=1,
+        )
+        self.assertTrue(all(normal_deadline_checks.values()))
+        forced_checks = _root_stress_run_checks(
+            forced,
+            mode="forced_deadline",
+            returncode=1,
+        )
+        self.assertTrue(all(forced_checks.values()))
+
+        forced["gate_checks"]["all_services_quiescent"] = False
+        failed_checks = _root_stress_run_checks(
+            forced,
+            mode="forced_deadline",
+            returncode=1,
+        )
+        self.assertFalse(failed_checks["safety_gates_passed"])
+
+    def test_root_stress_manifest_rejects_incomplete_schedule(self):
+        protocol_sha256 = "b" * 64
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            payload = {
+                "schema_version": (
+                    ROOT_STRESS_MANIFEST_SCHEMA_VERSION
+                ),
+                "phase": "root-infrastructure-stress",
+                "protocol_sha256": protocol_sha256,
+                "config_sha256": _sha256_file(
+                    CONFIRMATION_CONFIG_PATH
+                ),
+                "expected_mode_counts": {
+                    "normal": 25,
+                    "forced_deadline": 25,
+                },
+                "observed_mode_counts": {
+                    "normal": 25,
+                    "forced_deadline": 24,
+                },
+                "record_count": 49,
+                "checks": {"exact_mode_counts": False},
+                "gate_passed": True,
+                "runtime_provenance_lock": {
+                    "profile_images_locked": True,
+                },
+                "records": [],
+                "final_barrier": {"passed": True},
+            }
+            payload["manifest_hash"] = _sha256_text(
+                _canonical_json(payload)
+            )
+            path = root / "root_stress_manifest.json"
+            path.write_text(
+                _canonical_json(payload) + "\n",
+                encoding="utf-8",
+            )
+
+            with self.assertRaisesRegex(
+                ValueError,
+                "gate did not pass",
+            ):
+                _load_root_stress_manifest(
+                    root,
+                    config_path=CONFIRMATION_CONFIG_PATH,
+                    protocol_sha256=protocol_sha256,
+                )
+
+            payload["record_count"] = 50
+            path.write_text(
+                _canonical_json(payload) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(
+                ValueError,
+                "manifest hash mismatch",
+            ):
+                _load_root_stress_manifest(
+                    root,
+                    config_path=CONFIRMATION_CONFIG_PATH,
+                    protocol_sha256=protocol_sha256,
                 )
 
 

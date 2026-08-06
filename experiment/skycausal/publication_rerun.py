@@ -14,6 +14,9 @@ import numpy as np
 
 
 CONFIG_SCHEMA_VERSION = "skycausal.publication-rerun-config.v1"
+CONFIRMATION_CONFIG_SCHEMA_VERSION = (
+    "skycausal.publication-confirmation-config.v2"
+)
 PAIR_MANIFEST_SCHEMA_VERSION = (
     "skycausal.publication-pair-manifest.v1"
 )
@@ -121,10 +124,17 @@ def validate_publication_config(
     *,
     require_frozen: bool = False,
 ) -> dict:
-    _require_exact(
-        payload.get("schema_version"),
+    schema_version = str(payload.get("schema_version"))
+    if schema_version not in {
         CONFIG_SCHEMA_VERSION,
-        "schema_version",
+        CONFIRMATION_CONFIG_SCHEMA_VERSION,
+    }:
+        raise ValueError(
+            f"unsupported publication config schema: "
+            f"{schema_version!r}"
+        )
+    confirmation = (
+        schema_version == CONFIRMATION_CONFIG_SCHEMA_VERSION
     )
     allowed_statuses = {"implementation_gate", "frozen_for_execution"}
     status = str(payload.get("status"))
@@ -154,8 +164,8 @@ def validate_publication_config(
 
     cohort = _require_mapping(payload.get("cohort"), "cohort")
     locked_cohort = {
-        "candidate_seed_start": 200,
-        "candidate_seed_stop": 239,
+        "candidate_seed_start": 300 if confirmation else 200,
+        "candidate_seed_stop": 349 if confirmation else 239,
         "family": "j10",
         "target_eligible_per_topology": 20,
         "event_type": "machine_breakdown",
@@ -260,10 +270,10 @@ def validate_publication_config(
 
     seeds = _require_mapping(payload.get("seeds"), "seeds")
     expected_seeds = {
-        "planning_base": 4000000,
-        "heldout_base": 5000000,
+        "planning_base": 6000000 if confirmation else 4000000,
+        "heldout_base": 7000000 if confirmation else 5000000,
         "topology_stride": 10000,
-        "bootstrap": 20260806,
+        "bootstrap": 20260807 if confirmation else 20260806,
     }
     for field, expected in expected_seeds.items():
         _require_exact(
@@ -365,6 +375,39 @@ def validate_publication_config(
             expected,
             f"deadline_stress.{field}",
         )
+    if confirmation:
+        root_stress = _require_mapping(
+            payload.get("root_infrastructure_stress"),
+            "root_infrastructure_stress",
+        )
+        expected_root_stress = {
+            "snapshot_path": (
+                "/infrastructure/"
+                "dev_seed140_publication_profile.pkl"
+            ),
+            "snapshot_sha256": (
+                "92539be29998bbe3ae96de8295e9081ef"
+                "26df239fabda50ae641f79004363226"
+            ),
+            "topology": "maze",
+            "topology_code": 1,
+            "map_spec": (
+                "medium-mazes-seed-0000@"
+                "/dataset/mapf/medium_maps.yaml"
+            ),
+            "state_seed": 140,
+            "normal_repetitions": 25,
+            "forced_deadline_repetitions": 25,
+            "planning_seed": 9960140,
+            "normal_per_simulation_cap_ms": 10000,
+            "forced_deadline_per_simulation_cap_ms": 200,
+        }
+        for field, expected in expected_root_stress.items():
+            _require_exact(
+                root_stress.get(field),
+                expected,
+                f"root_infrastructure_stress.{field}",
+            )
     return dict(payload)
 
 
@@ -1597,6 +1640,93 @@ def _load_pair_manifest(
             path.parent,
             f"deadline_stress.{field}",
         )
+    root_stress_record = manifest.get("root_stress_manifest")
+    if root_stress_record is not None:
+        root_stress_path = _validated_file_record(
+            root_stress_record,
+            path.parent,
+            "root_stress_manifest",
+        )
+        root_stress = json.loads(
+            root_stress_path.read_text(encoding="utf-8")
+        )
+        stored_root_stress_hash = root_stress.pop(
+            "manifest_hash",
+            None,
+        )
+        observed_root_stress_hash = hashlib.sha256(
+            _canonical_json(root_stress).encode("utf-8")
+        ).hexdigest()
+        _require_exact(
+            stored_root_stress_hash,
+            observed_root_stress_hash,
+            "root-infrastructure-stress manifest hash",
+        )
+        _require_exact(
+            root_stress.get("schema_version"),
+            "skycausal.publication-root-stress-manifest.v1",
+            "root-infrastructure-stress manifest schema",
+        )
+        _require_exact(
+            root_stress.get("protocol_sha256"),
+            expected_protocol_sha256,
+            "root-infrastructure-stress protocol SHA256",
+        )
+        _require_exact(
+            root_stress.get("config_sha256"),
+            manifest.get("config", {}).get("sha256"),
+            "root-infrastructure-stress config SHA256",
+        )
+        _require_exact(
+            root_stress.get("runtime_provenance_lock"),
+            manifest.get("runtime_provenance_lock"),
+            "root-infrastructure-stress runtime provenance lock",
+        )
+        _require_exact(
+            root_stress.get("expected_mode_counts"),
+            {"normal": 25, "forced_deadline": 25},
+            "root-infrastructure-stress expected mode counts",
+        )
+        _require_exact(
+            root_stress.get("observed_mode_counts"),
+            root_stress.get("expected_mode_counts"),
+            "root-infrastructure-stress observed mode counts",
+        )
+        _require_exact(
+            root_stress.get("record_count"),
+            50,
+            "root-infrastructure-stress record count",
+        )
+        _require_exact(
+            root_stress.get("gate_passed"),
+            True,
+            "root-infrastructure-stress gate",
+        )
+        _validated_file_record(
+            root_stress.get("input_snapshot"),
+            path.parent,
+            "root_infrastructure_stress.input_snapshot",
+        )
+        for index, record in enumerate(
+            root_stress.get("records") or []
+        ):
+            _require_exact(
+                record.get("gate_passed"),
+                True,
+                f"root-infrastructure-stress record {index} gate",
+            )
+            _require_exact(
+                record.get("provenance", {}).get("valid"),
+                True,
+                f"root-infrastructure-stress record {index} provenance",
+            )
+            for field in ("run", "run_manifest", "log"):
+                _validated_file_record(
+                    record.get(field),
+                    path.parent,
+                    "root_infrastructure_stress."
+                    f"records[{index}].{field}",
+                )
     pairs = []
     for item in manifest.get("pairs") or []:
         pair = {
@@ -1651,6 +1781,14 @@ def main() -> None:
         config_sha256,
         "pair manifest config SHA256",
     )
+    if (
+        config.get("schema_version")
+        == CONFIRMATION_CONFIG_SCHEMA_VERSION
+        and "root_stress_manifest" not in manifest
+    ):
+        raise ValueError(
+            "confirmation pair manifest lacks root stress evidence"
+        )
     analysis = analyze_publication_pairs(pairs, config)
     analysis["protocol_sha256"] = protocol_sha256
     analysis["config"] = {
@@ -1662,6 +1800,12 @@ def main() -> None:
         "request_count": 600,
         "manifest": manifest["deadline_stress_manifest"],
     }
+    if "root_stress_manifest" in manifest:
+        analysis["root_infrastructure_stress"] = {
+            "gate_passed": True,
+            "record_count": 50,
+            "manifest": manifest["root_stress_manifest"],
+        }
     analysis["pair_manifest"] = {
         "path": str(args.pair_manifest.resolve()),
         "sha256": _sha256_file(args.pair_manifest),

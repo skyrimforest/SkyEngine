@@ -123,7 +123,7 @@ def _fjsp_problem(scale: int, *, stress: bool = False) -> dict:
         num_jobs, num_ops, num_machines = (
             (3, 3, 3),
             (6, 4, 4),
-            (10, 5, 6),
+            (8, 4, 5),
         )[scale]
     jobs = {}
     for job_id in range(num_jobs):
@@ -798,7 +798,13 @@ def _summarize_component(
         **component,
         "mode_summaries": mode_summaries,
         "artifact_hashes": {
-            scale: sorted(hashes)
+            scale: sorted(
+                hashes,
+                key=lambda value: (
+                    value is not None,
+                    str(value),
+                ),
+            )
             for scale, hashes in artifact_groups.items()
         },
         "diagnostics": {
