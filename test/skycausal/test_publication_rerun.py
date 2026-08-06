@@ -288,6 +288,7 @@ class PublicationRerunTest(unittest.TestCase):
             result["selected_profile"],
             RUNTIME_FALLBACK,
         )
+        self.assertTrue(result["reported_selection_matches"])
 
     def test_incomplete_planning_rejects_partial_backup(self):
         costs = _costs("DE+LG-LaCAM", 10, 30)
@@ -306,6 +307,27 @@ class PublicationRerunTest(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "partial"):
             planning_selection(run, episode_cap=1000)
+
+    def test_complete_stratum_with_failed_audit_uses_fallback(self):
+        costs = _costs("DE+LG-LaCAM", 10, 30)
+        run = _root_run(
+            topology="maze",
+            topology_code=1,
+            state_seed=200,
+            role="planning",
+            planning_costs=costs,
+        )
+        run["gate_checks"]["all_mapf_deadlines_accounted"] = False
+
+        result = planning_selection(run, episode_cap=1000)
+
+        self.assertFalse(result["root_complete"])
+        self.assertTrue(result["used_fallback"])
+        self.assertEqual(
+            result["selected_profile"],
+            RUNTIME_FALLBACK,
+        )
+        self.assertTrue(result["reported_selection_matches"])
 
     def test_heldout_deadline_is_scored_at_episode_cap(self):
         costs = _costs("DE+LG-LaCAM", 10, 30)

@@ -666,7 +666,7 @@ def planning_selection(
         and checks.get("all_mapf_deadlines_accounted") is True
         and checks.get("all_rollout_horizons_completed") is True
     )
-    if not root_complete and any_accepted:
+    if any_accepted and not all_accepted:
         raise ValueError(
             "incomplete Root run contains a partial accepted backup"
         )
@@ -698,7 +698,9 @@ def planning_selection(
     return {
         "selected_profile": selected,
         "reported_profile": reported,
-        "reported_selection_matches": reported == selected,
+        "reported_selection_matches": (
+            not root_complete or reported == selected
+        ),
         "used_fallback": used_fallback,
         "root_complete": root_complete,
         "planning_costs": costs,
