@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from experiment.skycausal.analyze_joint_profile_headroom import (
+    _fjsp_deadline_accounted,
     _mapf_deadline_accounted,
     analyze_joint_rows,
 )
@@ -152,6 +153,30 @@ class JointProfileHeadroomTest(unittest.TestCase):
             "exception"
         ] = "Timeout: unexplained transport timeout"
         self.assertFalse(_mapf_deadline_accounted(row))
+
+    def test_fjsp_deadline_accounts_for_audited_worker_error(self):
+        row = {
+            "fjsp_fallback_used": True,
+            "fjsp_fallback_reason": "worker_error",
+            "fjsp_request_audit": {
+                "request_id": "root-worker-fjsp-1",
+                "deadline_audit": {
+                    "status": "completed",
+                    "returncode": 1,
+                },
+            },
+        }
+
+        self.assertTrue(_fjsp_deadline_accounted(row))
+        row["fjsp_request_audit"]["deadline_audit"][
+            "returncode"
+        ] = 0
+        self.assertFalse(_fjsp_deadline_accounted(row))
+        row["fjsp_request_audit"]["deadline_audit"][
+            "returncode"
+        ] = 1
+        row["fjsp_fallback_reason"] = "no_solution"
+        self.assertFalse(_fjsp_deadline_accounted(row))
 
     @staticmethod
     def _headroom_rows():

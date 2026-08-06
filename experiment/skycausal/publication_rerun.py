@@ -17,6 +17,13 @@ CONFIG_SCHEMA_VERSION = "skycausal.publication-rerun-config.v1"
 CONFIRMATION_CONFIG_SCHEMA_VERSION = (
     "skycausal.publication-confirmation-config.v2"
 )
+CONFIRMATION_REVISION_CONFIG_SCHEMA_VERSION = (
+    "skycausal.publication-confirmation-config.v2.1"
+)
+CONFIRMATION_CONFIG_SCHEMA_VERSIONS = {
+    CONFIRMATION_CONFIG_SCHEMA_VERSION,
+    CONFIRMATION_REVISION_CONFIG_SCHEMA_VERSION,
+}
 PAIR_MANIFEST_SCHEMA_VERSION = (
     "skycausal.publication-pair-manifest.v1"
 )
@@ -127,15 +134,13 @@ def validate_publication_config(
     schema_version = str(payload.get("schema_version"))
     if schema_version not in {
         CONFIG_SCHEMA_VERSION,
-        CONFIRMATION_CONFIG_SCHEMA_VERSION,
+        *CONFIRMATION_CONFIG_SCHEMA_VERSIONS,
     }:
         raise ValueError(
             f"unsupported publication config schema: "
             f"{schema_version!r}"
         )
-    confirmation = (
-        schema_version == CONFIRMATION_CONFIG_SCHEMA_VERSION
-    )
+    confirmation = schema_version in CONFIRMATION_CONFIG_SCHEMA_VERSIONS
     allowed_statuses = {"implementation_gate", "frozen_for_execution"}
     status = str(payload.get("status"))
     if status not in allowed_statuses:
@@ -1783,7 +1788,7 @@ def main() -> None:
     )
     if (
         config.get("schema_version")
-        == CONFIRMATION_CONFIG_SCHEMA_VERSION
+        in CONFIRMATION_CONFIG_SCHEMA_VERSIONS
         and "root_stress_manifest" not in manifest
     ):
         raise ValueError(
