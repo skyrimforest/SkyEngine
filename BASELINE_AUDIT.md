@@ -100,15 +100,15 @@ docker compose -f docker-compose-dev.yaml config
 docker compose -f docker-compose-dev.yaml build
 docker compose -f docker-compose-dev.yaml up \
   --abort-on-container-exit --exit-code-from smoke
-docker run --rm skyengine-online:phase0-self-contained \
+docker run --rm skyengine-online:phase0-stable-v2 \
   python -c "import sim_server, sky_logs.logger"
 ```
 
 结果：
 
 ```text
-镜像：skyengine-online:phase0-self-contained
-摘要：sha256:fc99b2ca269b154eda8331a4279a9ef753a30808f320bac6b36baeff4d29973f
+镜像：skyengine-online:phase0-stable-v2
+摘要：sha256:33bca1c0a39cc5c555df24a2bba4318ad38a17c64cb0f0ed495c237577561977
 无源码挂载 import：PASS
 Compose smoke：8/8 PASS
 termination_reason=job_done
