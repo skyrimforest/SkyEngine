@@ -46,6 +46,9 @@ class ProcessingTimeSampler:
         self.enabled = bool(self.config.get("enabled", False))
         self._seed = int(self.config.get("random_seed", 42))
         self.rng = random.Random(self._seed)
+        self._tape_samples: dict[tuple[int, int, int], float] = {}
+        self._strict_tape = False
+        self._tape_active = False
 
     @classmethod
     def from_config(cls, config: Optional[dict]) -> "ProcessingTimeSampler":
@@ -53,25 +56,82 @@ class ProcessingTimeSampler:
 
     def reset(self):
         self.rng = random.Random(self._seed)
+        self._tape_samples = {}
+        self._strict_tape = False
+        self._tape_active = False
 
     def get_state(self) -> dict:
         return {
             "schema_version": "skycausal.processing-time-state.v1",
             "seed": self._seed,
             "rng_state": self.rng.getstate(),
+            "tape_samples": deepcopy(self._tape_samples),
+            "strict_tape": self._strict_tape,
+            "tape_active": self._tape_active,
         }
 
     def set_state(self, state: dict) -> None:
         self._seed = int(state.get("seed", self._seed))
         self.rng = random.Random()
         self.rng.setstate(state["rng_state"])
+        self._tape_samples = {
+            tuple(int(value) for value in key): float(sample)
+            for key, sample in deepcopy(
+                state.get("tape_samples", {})
+            ).items()
+        }
+        self._strict_tape = bool(state.get("strict_tape", False))
+        self._tape_active = bool(state.get("tape_active", False))
 
     def set_exogenous_seed(self, seed: int) -> None:
         self._seed = int(seed)
         self.rng = random.Random(self._seed)
+        self._tape_samples = {}
+        self._strict_tape = False
+        self._tape_active = False
+
+    def set_exogenous_tape(self, samples, *, strict: bool = True) -> None:
+        tape_samples = {}
+        for item in samples:
+            key = (
+                int(item["job_id"]),
+                int(item["op_id"]),
+                int(item["machine_id"]),
+            )
+            if key in tape_samples:
+                raise ValueError(
+                    f"duplicate processing-time tape key: {key}"
+                )
+            value = float(item["value"])
+            if value <= 0:
+                raise ValueError(
+                    "processing-time tape values must be positive"
+                )
+            tape_samples[key] = value
+        self._tape_samples = tape_samples
+        self._strict_tape = bool(strict)
+        self._tape_active = True
 
     def sample_for_operation(self, operation: Any, machine_id: int, nominal_time: float) -> tuple[float, Optional[dict]]:
         nominal = float(nominal_time or 0)
+        tape_key = (
+            int(getattr(operation, "job_id")),
+            int(getattr(operation, "op_id")),
+            int(machine_id),
+        )
+        if tape_key in self._tape_samples:
+            sampled = self._tape_samples[tape_key]
+            return sampled, {
+                "dist": "exogenous_tape",
+                "job_id": tape_key[0],
+                "op_id": tape_key[1],
+                "machine_id": tape_key[2],
+            }
+        if self._strict_tape and self._tape_active and self.enabled:
+            raise RuntimeError(
+                "missing processing-time exogenous tape draw for "
+                f"{tape_key}"
+            )
         if not self.enabled:
             return nominal, None
 

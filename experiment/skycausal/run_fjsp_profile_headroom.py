@@ -4,10 +4,8 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
-import pickle
 import random
 import traceback
 from copy import deepcopy
@@ -50,6 +48,7 @@ from experiment.skycausal.solver_profile_activation import (
     FJSPRuntimeProfile,
     SolverProfileActivator,
 )
+from sky_executor.grid_factory.factory.snapshot import snapshot_hash
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -185,9 +184,7 @@ def _load_profile_config(path: Path) -> dict[str, dict]:
 
 
 def _snapshot_hash(snapshot: dict) -> str:
-    return hashlib.sha256(
-        pickle.dumps(snapshot, protocol=4)
-    ).hexdigest()
+    return snapshot_hash(snapshot)
 
 
 def _dynamic_solver_wall_time(revisions: list[dict]) -> float:

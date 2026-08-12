@@ -30,6 +30,11 @@ from sky_executor.grid_factory.factory.Utils.machine import (
 from sky_executor.grid_factory.factory.Utils.job import generate_jobs
 from sky_executor.grid_factory.factory.Metrics.hub import MetricsHub
 from sky_executor.grid_factory.factory.Events import ExceptionInjector
+from sky_executor.grid_factory.factory.snapshot import (
+    apply_exogenous_tape as _apply_exogenous_tape,
+    snapshot_hash as _snapshot_hash,
+    validate_snapshot,
+)
 from sky_logs.logger import LOGGER
 
 
@@ -81,6 +86,9 @@ class GridFactoryEnv(ParallelEnv):
         # 任务组件
         self.job_config = job_config or self._create_default_job_config()
         self.processing_time_config = processing_time_config
+        self._random_target = bool(random_target)
+        self._metrics_mode = str(metrics_mode)
+        self._runtime_snapshot_state: dict = {}
 
         # 动画保存路径
         self.initialize_pogema_env(random_target)
@@ -260,13 +268,14 @@ class GridFactoryEnv(ParallelEnv):
         self.exception_injector.reset(self)
 
         # --- 打包输出 ---
-        obs, rwd, term, trunc, info = self.pack_output(
+        _obs, _rwd, _term, _trunc, info = self.pack_output(
             [j_observations, j_infos],
             [t_observations, t_infos],
             [a_observations, a_infos],
         )
 
-        return obs, info
+        # reset and step must expose the same task-observation schema.
+        return self.observe(), info
 
     def render(self):
         """渲染环境"""
@@ -354,6 +363,7 @@ class GridFactoryEnv(ParallelEnv):
                 if coordinator is not None
                 else None
             ),
+            "runtime_state": deepcopy(self._runtime_snapshot_state),
         }
         return deepcopy(state)
 
@@ -372,6 +382,9 @@ class GridFactoryEnv(ParallelEnv):
             self.pogema_env,
         )
         self.metrics_hub.set_state(restored["metrics_hub"])
+        self._runtime_snapshot_state = deepcopy(
+            restored.get("runtime_state", {})
+        )
         if (
             coordinator is not None
             and restored.get("coordinator") is not None
@@ -381,6 +394,61 @@ class GridFactoryEnv(ParallelEnv):
             self.pogema_env.history = restored["animation_history"]
         random.setstate(restored["python_random_state"])
         np.random.set_state(restored["numpy_random_state"])
+
+    def export_snapshot(
+        self,
+        coordinator=None,
+        *,
+        runtime_state: Optional[dict] = None,
+    ) -> dict:
+        """Export a validated branch point without advancing physical time."""
+        snapshot = self.get_state(coordinator=coordinator)
+        if runtime_state is not None:
+            snapshot["runtime_state"] = deepcopy(runtime_state)
+        validate_snapshot(snapshot)
+        return snapshot
+
+    def import_snapshot(self, snapshot: dict, coordinator=None) -> dict:
+        """Restore a snapshot and return the observation at that exact state."""
+        validate_snapshot(snapshot)
+        self.set_state(snapshot, coordinator=coordinator)
+        return self.observe()
+
+    def snapshot_hash(
+        self,
+        snapshot: Optional[dict] = None,
+        coordinator=None,
+    ) -> str:
+        target = (
+            snapshot
+            if snapshot is not None
+            else self.export_snapshot(coordinator=coordinator)
+        )
+        return _snapshot_hash(target)
+
+    def apply_exogenous_tape(self, tape):
+        """Install an action-independent future event and duration tape."""
+        return _apply_exogenous_tape(self, tape)
+
+    def clone_from_snapshot(self, snapshot: dict, coordinator=None):
+        """Create a separate environment instance at the supplied branch point.
+
+        ``coordinator`` is an independently constructed target coordinator.
+        Its component state is restored when the snapshot contains one.
+        """
+        validate_snapshot(snapshot)
+        clone = type(self)(
+            grid_config=deepcopy(self.grid_config),
+            machine_config=deepcopy(self.machine_config),
+            job_config=deepcopy(self.job_config),
+            random_target=self._random_target,
+            metrics_mode=self._metrics_mode,
+            exception_config=deepcopy(self.exception_injector.config),
+            processing_time_config=deepcopy(self.processing_time_config),
+        )
+        clone.reset()
+        clone.import_snapshot(snapshot, coordinator=coordinator)
+        return clone
 
     def set_exogenous_seed(self, seed: int) -> None:
         """Reset only future disruption and processing-time random streams."""
@@ -394,6 +462,7 @@ class GridFactoryEnv(ParallelEnv):
         state: dict,
         intervention: Optional[dict | Callable] = None,
         exogenous_seed: Optional[int] = None,
+        exogenous_tape=None,
         coordinator=None,
     ) -> tuple[dict, dict]:
         """Restore a branch point and optionally apply one intervention.
@@ -402,9 +471,16 @@ class GridFactoryEnv(ParallelEnv):
         Calling ``fork`` again with the same state removes all effects of the
         previous branch.
         """
-        self.set_state(state, coordinator=coordinator)
+        if exogenous_seed is not None and exogenous_tape is not None:
+            raise ValueError(
+                "exogenous_seed and exogenous_tape are mutually exclusive"
+            )
+        self.import_snapshot(state, coordinator=coordinator)
         if exogenous_seed is not None:
             self.set_exogenous_seed(exogenous_seed)
+        normalized_tape = None
+        if exogenous_tape is not None:
+            normalized_tape = self.apply_exogenous_tape(exogenous_tape)
 
         intervention_result: Any = None
         if callable(intervention):
@@ -420,6 +496,11 @@ class GridFactoryEnv(ParallelEnv):
         return self.observe(), {
             "state_schema_version": self.STATE_SCHEMA_VERSION,
             "exogenous_seed": exogenous_seed,
+            "exogenous_tape_hash": (
+                normalized_tape.digest
+                if normalized_tape is not None
+                else None
+            ),
             "intervention_result": intervention_result,
         }
 

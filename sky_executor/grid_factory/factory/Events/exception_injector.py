@@ -176,6 +176,7 @@ class ExceptionInjector:
         self._active_obstacles: Dict[Tuple[int, int], Dict[str, Any]] = {}
         self._metrics = self._new_metrics()
         self._exception_log_path = self.config.get("exception_log_path")
+        self._tape_mode = False
 
     @classmethod
     def from_env(cls, config: Optional[Dict[str, Any]] = None) -> "ExceptionInjector":
@@ -285,6 +286,7 @@ class ExceptionInjector:
         self._all_events = []
         self._active_obstacles = {}
         self._metrics = self._new_metrics()
+        self._tape_mode = False
         self._prepare_event_log()
         self._ensure_state(env.pogema_env)
         self._publish_state(env.pogema_env)
@@ -299,7 +301,8 @@ class ExceptionInjector:
 
         step = int(env.env_timeline)
         self._apply_scheduled_events(penv, step)
-        self._apply_probabilistic_events(penv, step)
+        if not self._tape_mode:
+            self._apply_probabilistic_events(penv, step)
         self._publish_state(penv)
 
     @contextmanager
@@ -356,6 +359,7 @@ class ExceptionInjector:
             "all_events": deepcopy(self._all_events),
             "active_obstacles": deepcopy(self._active_obstacles),
             "metrics": deepcopy(self._metrics),
+            "tape_mode": self._tape_mode,
         }
 
     def set_state(self, state: Dict[str, Any], penv=None) -> None:
@@ -369,6 +373,7 @@ class ExceptionInjector:
         self._all_events = deepcopy(state.get("all_events", []))
         self._active_obstacles = deepcopy(state.get("active_obstacles", {}))
         self._metrics = deepcopy(state.get("metrics", self._new_metrics()))
+        self._tape_mode = bool(state.get("tape_mode", False))
         for key, value in self._new_metrics().items():
             self._metrics.setdefault(key, value)
         if penv is not None:
@@ -378,6 +383,31 @@ class ExceptionInjector:
         """Start a deterministic future event stream without changing history."""
         self.random_seed = int(seed)
         self.rng = random.Random(self.random_seed)
+        self._tape_mode = False
+
+    def set_exogenous_tape(
+        self,
+        events,
+        *,
+        current_step: int,
+    ) -> None:
+        """Replace future stochastic arrivals with an explicit event tape."""
+        materialized = []
+        for raw_event in events:
+            event = deepcopy(dict(raw_event))
+            offset = int(event.pop("step_offset"))
+            if offset <= 0:
+                raise ValueError("exception step_offset must be positive")
+            event["step"] = int(current_step) + offset
+            materialized.append(event)
+        self._schedule = sorted(
+            materialized,
+            key=lambda item: int(item["step"]),
+        )
+        self._schedule_idx = 0
+        self._tape_mode = True
+        # Keep repair/obstacle ticking active even when the future tape is empty.
+        self.enabled = True
 
     def inject_manual(self, penv, step: int, event: Dict[str, Any]) -> Dict[str, Any]:
         """Inject one operator-requested Exception now or schedule it for a later step."""
