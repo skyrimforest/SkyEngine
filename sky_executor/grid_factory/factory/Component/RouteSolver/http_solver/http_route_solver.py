@@ -87,6 +87,8 @@ class RollingMAPFHTTPRouteSolver(HTTPRouteSolver):
     others are reconsidered after the next delivery changes the target state.
     """
 
+    observation_mode = "global"
+
     def __init__(
         self,
         service_url: str = os.getenv("MAPF_SERVICE_URL", "http://localhost:8001"),

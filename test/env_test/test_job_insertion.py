@@ -11,6 +11,7 @@ def _manager():
     manager.running = True
     manager._fjsp_algorithm = "pso"
     manager._assigner_name = "nearest"
+    manager._supports_job_insertion = True
     manager._broadcast_current_frame = lambda: None
     return manager
 
@@ -21,6 +22,20 @@ def _body(processing=3):
         "jobs": [[[{"machine": 0, "processing": processing}]]],
         "extensions": {"job_metadata": [{"name": "urgent", "priority": 100}]},
     }
+
+
+def test_insertion_is_rejected_until_safe_activation_is_available():
+    manager = SimulationManager()
+    manager.env = SimpleNamespace()
+    manager.running = True
+    manager._supports_job_insertion = False
+
+    result = manager.enqueue_insert_jobs(_body())
+
+    assert result["status"] == "error"
+    assert result["phase"] == "rejected"
+    assert result["failure_type"] == "capability_unavailable"
+    assert not manager._pending_inserts
 
 
 def test_partial_acceptance_rejects_only_invalid_job():

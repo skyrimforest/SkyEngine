@@ -1,0 +1,57 @@
+services:
+  engine:
+    build:
+      context: .
+      dockerfile: online.dockerfile
+    image: ${SKYENGINE_DEV_IMAGE:-skyengine-online:dev}
+    command:
+      ["uv", "run", "--frozen", "--no-dev", "python", "-u", "sim_server.py"]
+    ports:
+      - "${SKYENGINE_DEV_PORT:-18080}:8080"
+    environment:
+      SKY_LOG_DIR: /app/sky_logs
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./sky_logs:/app/sky_logs
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')",
+        ]
+      interval: 1s
+      timeout: 2s
+      retries: 30
+    networks:
+      - dev-net
+
+  smoke:
+    image: ${SKYENGINE_DEV_IMAGE:-skyengine-online:dev}
+    depends_on:
+      engine:
+        condition: service_healthy
+    command:
+      [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-dev",
+        "python",
+        "-u",
+        "test/online_server_test/skytest_server.py",
+        "--no-start",
+        "--no-http",
+        "--frames",
+        "10",
+      ]
+    environment:
+      ENGINE_URL: http://engine:8080
+      PYTHONUNBUFFERED: "1"
+    networks:
+      - dev-net
+
+networks:
+  dev-net:
+    driver: bridge

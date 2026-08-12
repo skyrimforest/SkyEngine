@@ -77,6 +77,45 @@ class Coordinator:
             self.assigner = AssignerFactory.create("random")
         self.schedule_revision_tracker = ScheduleRevisionTracker()
 
+    @staticmethod
+    def _global_route_observation(task_observation, agent_count):
+        obstacles = task_observation.get("obstacle_grid")
+        agents = task_observation.get("agents") or []
+        if obstacles is None:
+            raise ValueError(
+                "global RouteSolver requires task_observation.obstacle_grid"
+            )
+        agents_by_id = {
+            int(getattr(agent, "id", index)): agent
+            for index, agent in enumerate(agents)
+        }
+        observations = []
+        for agent_id in range(agent_count):
+            agent = agents_by_id.get(agent_id)
+            if agent is None:
+                raise ValueError(
+                    f"global RouteSolver is missing AGV {agent_id}"
+                )
+            position = tuple(int(value) for value in agent.pos)
+            task = getattr(agent, "current_task", None)
+            goal = (
+                getattr(task, "current_goal", None)
+                if task is not None
+                else None
+            )
+            observations.append(
+                {
+                    "global_obstacles": obstacles,
+                    "global_xy": position,
+                    "global_target_xy": (
+                        tuple(int(value) for value in goal)
+                        if goal is not None
+                        else position
+                    ),
+                }
+            )
+        return observations
+
     def decide(self, obs):
         # 解包输入
         job_observation = obs.get("job_observation", None)  # 当前的Job，解析出任务
@@ -102,7 +141,13 @@ class Coordinator:
         # 3 获取 Route 层动作
         if hasattr(self.route_solver, "set_context"):
             self.route_solver.set_context(task_observation)
-        route_decision = self.route_solver.plan(agent_observation)
+        route_observation = agent_observation
+        if getattr(self.route_solver, "observation_mode", "local") == "global":
+            route_observation = self._global_route_observation(
+                task_observation,
+                len(agent_observation),
+            )
+        route_decision = self.route_solver.plan(route_observation)
 
         # 4 任务结算层,确定当前已经完成的任务,交付给协调器
         return {

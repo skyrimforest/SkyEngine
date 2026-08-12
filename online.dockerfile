@@ -25,8 +25,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/app/.venv
 ENV PATH="/app/.venv/bin:${PATH}"
 
-# ---------- 1) 先复制依赖声明文件，利用 Docker 缓存层 ----------
-COPY pyproject-online.toml pyproject.toml
+# ---------- 1) 先复制统一依赖声明文件，利用 Docker 缓存层 ----------
+COPY pyproject.toml ./
 COPY uv.lock ./
 
 # ---------- 2) 安装 Python 依赖 ----------
@@ -34,8 +34,13 @@ COPY uv.lock ./
 # --no-dev：不安装开发依赖
 RUN uv sync --frozen --no-dev --no-install-project
 
-# ---------- 3) 环境配置 ----------
-COPY .env.example      .env
+# ---------- 3) 复制在线运行源码，镜像可脱离 bind mount 启动 ----------
+COPY .env.example .env
+COPY sim_server.py ./
+COPY sky_executor ./sky_executor
+COPY config ./config
+COPY dataset/minimal ./dataset/minimal
+COPY test/online_server_test ./test/online_server_test
 
-# ---------- 4) 默认命令：交互式 Python ----------
-CMD ["python"]
+# ---------- 4) 默认命令 ----------
+CMD ["uv", "run", "--frozen", "--no-dev", "python", "-u", "sim_server.py"]

@@ -23,9 +23,7 @@ import uuid
 import threading
 import asyncio
 import queue as thread_queue
-import collections
 from datetime import datetime
-import time
 from collections import deque
 from copy import deepcopy
 
@@ -161,7 +159,14 @@ def create_env_from_config(config: dict, mapf_algorithm: str = "astar") -> GridF
 
     # ---- MachineConfig ----
     machines = topology.get("machines", {})
-    machine_positions = [tuple(m["location"]) for m in machines.values()]
+    obs_radius = grid_cfg.obs_radius or 0
+    machine_positions = [
+        (
+            int(machine["location"][0]) + obs_radius,
+            int(machine["location"][1]) + obs_radius,
+        )
+        for machine in machines.values()
+    ]
 
     machine_cfg = MachineConfig(
         num_machines=len(machines),
@@ -258,12 +263,14 @@ class SimulationManager:
         self.paused = False
         self.step = 0
         self.max_steps = 1000
+        self.step_interval_seconds = 0.5
 
         self._thread = None
         self._stop_event = threading.Event()
         self._pause_event = threading.Event()
         self._env_lock = threading.RLock()
         self._run_generation = 0
+        self._last_error: dict | None = None
 
         # L1: 订阅者集合（每个 SSE 连接一个 bounded threading.Queue）
         self._state_subs: set[thread_queue.Queue] = set()
@@ -277,6 +284,7 @@ class SimulationManager:
         self._episode_summary: dict | None = None
         self._heatmaps: dict | None = None
         self._episode_status: str = "idle"  # idle | running | stopped
+        self._termination_reason: str | None = None
         self._event_history: list[dict] = []
         self._insert_lock = threading.Lock()
         self._pending_inserts = deque()
@@ -285,7 +293,11 @@ class SimulationManager:
         self._next_job_id = 0
         self._plan_revision = 0
         self._fjsp_algorithm = ""
+        self._mapf_algorithm = ""
         self._assigner_name = ""
+        self._job_solver_name = ""
+        self._route_solver_name = ""
+        self._supports_job_insertion = False
         self._insertion_metrics = {
             "inserted_jobs_completed": 0,
             "job_replan_count": 0,
@@ -304,11 +316,6 @@ class SimulationManager:
         self._run_id: str | None = None
         self._run_dir: str | None = None
         self._events_fp = None  # events.jsonl 文件句柄（append + line-buffered）
-
-        # 插单队列（线程安全）：HTTP handler 入队，_run_loop 每步开头排空
-        # 详见 explore/0704插单能力落地设计.md §3.3
-        self._pending_inserts: collections.deque = collections.deque()
-        self._insert_lock = threading.Lock()
 
     def _broadcast(self, subs: set, event: tuple):
         """向所有订阅者的 queue 投递事件（非阻塞，满了丢最旧）。"""
@@ -446,6 +453,18 @@ class SimulationManager:
             return max(1, int(raw))
         except (TypeError, ValueError):
             return 1000
+
+    @staticmethod
+    def _parse_step_interval(config: dict, factory_config: dict) -> float:
+        control = factory_config.get("simulation_control") or {}
+        raw = config.get(
+            "step_interval_seconds",
+            control.get("step_interval_seconds", 0.5),
+        )
+        try:
+            return max(0.0, float(raw))
+        except (TypeError, ValueError):
+            return 0.5
 
     def _exception_message(self, etype: str, payload: dict) -> tuple[str, str]:
         """Translate ExceptionInjector records into user-facing stream events."""
@@ -649,8 +668,15 @@ class SimulationManager:
     def enqueue_insert_jobs(self, body: dict) -> dict:
         if self.env is None or not self.running:
             return {"status": "error", "phase": "rejected", "message": "仿真未运行，无法插单"}
-        if self._fjsp_algorithm.lower() != "pso" or self._assigner_name.lower() != "nearest":
-            return {"status": "error", "phase": "rejected", "message": "第一版仅支持 PSO + nearest"}
+        if not self._supports_job_insertion:
+            return {
+                "status": "error",
+                "phase": "rejected",
+                "failure_type": "capability_unavailable",
+                "message": (
+                    "运行时插单尚未接入安全的 plan-revision 激活链路"
+                ),
+            }
         pogema = self.env.pogema_env
         machine_count = len(pogema.machines)
         if (isinstance(body.get("machines"), bool)
@@ -939,11 +965,19 @@ class SimulationManager:
         self._stop_internal()
 
         factory_config = config.get("config", {})
-        fjsp_algo = config.get("fjsp_algorithm", "pso")
-        mapf_algo = config.get("mapf_algorithm", "astar")
-        assigner = config.get("solver_assign", "nearest")
+        fjsp_algo = str(config.get("fjsp_algorithm", "pso"))
+        mapf_algo = str(config.get("mapf_algorithm", "astar"))
+        assigner = str(config.get("solver_assign", "nearest"))
+        job_solver_name = str(config.get("job_solver", "http")).lower()
+        route_solver_name = str(config.get("route_solver", "http")).lower()
         self._fjsp_algorithm = fjsp_algo
+        self._mapf_algorithm = mapf_algo
         self._assigner_name = assigner
+        self._job_solver_name = job_solver_name
+        self._route_solver_name = route_solver_name
+        self._supports_job_insertion = False
+        self._last_error = None
+        self._termination_reason = None
 
         machines = (factory_config.get("topology") or {}).get("machines") or {}
         self._machine_metadata = {
@@ -959,24 +993,47 @@ class SimulationManager:
         # 传入 mapf_algo 让 create_env_from_config 选择正确的 observation_type
         with self._env_lock:
             self.env = create_env_from_config(factory_config, mapf_algorithm=mapf_algo)
-            self.obs, info = self.env.reset()
+            self.env.reset()
+            self.obs = self.env.observe()
 
-        # Coordinator: 固定用 HTTP 求解器，连接算法容器
-        # 算法容器在同一 Docker 网络，用容器名 DNS 通信
+        job_solver_kwargs = deepcopy(
+            config.get("job_solver_config") or {}
+        )
+        if job_solver_name in {"http", "online_fjsp"}:
+            job_solver_kwargs.setdefault(
+                "service_url",
+                os.getenv("FJSP_SERVICE_URL", "http://fjsp:8002"),
+            )
+            job_solver_kwargs.setdefault("algorithm", fjsp_algo)
+
+        route_solver_kwargs = deepcopy(
+            config.get("route_solver_config") or {}
+        )
+        if route_solver_name in {"http", "rolling_mapf_http"}:
+            route_solver_kwargs.setdefault(
+                "service_url",
+                os.getenv("MAPF_SERVICE_URL", "http://mapf:8001"),
+            )
+            route_solver_kwargs.setdefault(
+                "pogema_env",
+                self.env.pogema_env,
+            )
+
         self.coordinator = Coordinator(
-            job_solver="http",
-            route_solver="http",
+            job_solver=job_solver_name,
+            route_solver=route_solver_name,
             assigner=assigner,
-            job_solver_kwargs={
-                "service_url": "http://fjsp:8002",
-                "algorithm": fjsp_algo,
-            },
-            route_solver_kwargs={
-                "service_url": "http://mapf:8001",
-                "pogema_env": self.env.pogema_env,
-            },
+            job_solver_kwargs=job_solver_kwargs,
+            route_solver_kwargs=route_solver_kwargs,
+            assigner_kwargs=deepcopy(
+                config.get("assigner_config") or {}
+            ),
         )
         self.max_steps = self._parse_max_steps(factory_config)
+        self.step_interval_seconds = self._parse_step_interval(
+            config,
+            factory_config,
+        )
         self.step = 0
         self._next_job_id = max((job.job_id for job in self.env.pogema_env.jobs), default=-1) + 1
         self._next_insert_id = 1
@@ -1001,9 +1058,17 @@ class SimulationManager:
         self._open_run_log()
 
         max_steps_label = self.max_steps if self.max_steps is not None else "unlimited"
-        print(f"[sim_server] 环境创建完成, fjsp={fjsp_algo}, mapf={mapf_algo}, assigner={assigner}, max_steps={max_steps_label}")
+        print(
+            "[sim_server] 环境创建完成, "
+            f"job_solver={job_solver_name}/{fjsp_algo}, "
+            f"route_solver={route_solver_name}/{mapf_algo}, "
+            f"assigner={assigner}, max_steps={max_steps_label}, "
+            f"step_interval={self.step_interval_seconds}s"
+        )
 
     def play(self):
+        if self.env is None or self.coordinator is None:
+            raise RuntimeError("请先调用 /sim/create 创建仿真环境")
         if self.running and self.paused:
             self.paused = False
             self._pause_event.set()
@@ -1032,9 +1097,11 @@ class SimulationManager:
         self._stop_internal()
         if self.env:
             with self._env_lock:
-                self.obs, info = self.env.reset()
+                self.env.reset()
+                self.obs = self.env.observe()
                 self.step = 0
                 self._episode_status = "idle"
+                self._termination_reason = None
                 self._latest_frame = None
                 self._latest_metrics = None
                 self._episode_summary = None
@@ -1056,6 +1123,8 @@ class SimulationManager:
     def stop(self):
         self._stop_internal()
         self._episode_status = "stopped"
+        if self._termination_reason is None:
+            self._termination_reason = "manual_stop"
         # 关闭当前 episode 的 events.jsonl（手动 stop 也是 episode 边界）
         self._close_run_log()
         print("[sim_server] 仿真停止")
@@ -1243,18 +1312,11 @@ class SimulationManager:
             print(f"[sim_server] [{tag}] dump 失败: {e}", flush=True)
 
     def _run_loop(self, generation: int):
-        import time
         try:
             while not self._stop_event.is_set():
                 self._pause_event.wait()
                 if self._stop_event.is_set() or generation != self._run_generation:
                     break
-
-                # ---- 插单：每步开头排空挂起的新 job（详见 0704插单能力落地设计.md）----
-                # drain 必须在 decide 之前：新 job 进入 pogema_env.jobs 后，
-                # self.obs["job_observation"]["jobs"] 因引用语义立刻可见，
-                # coordinator.decide 即可调度。
-                self._drain_pending_inserts()
 
                 # ---- 诊断: decide 耗时 + 之前 AGV 状态 ----
                 self._dump_agv_state("pre-decide")
@@ -1330,8 +1392,10 @@ class SimulationManager:
                 if terminations.get("job_done") or hit_step_limit:
                     # lifecycle 事件：job_done → episode_completed；步数上限 → episode_truncated
                     if terminations.get("job_done"):
+                        self._termination_reason = "job_done"
                         self._diff.emit_lifecycle("episode_completed", step=self.step)
                     else:
+                        self._termination_reason = "step_limit"
                         self._diff.emit_lifecycle("episode_truncated", step=self.step)
                     # episode 结束时发送汇总 + 热力图
                     summary = self.env.metrics_hub.get_episode_summary()
@@ -1360,14 +1424,22 @@ class SimulationManager:
                     break
 
                 # 每步间隔，给前端渲染时间 + 避免 decide 过快压垮 fjsp/mapf
-                self._stop_event.wait(0.5)
+                self._stop_event.wait(self.step_interval_seconds)
         except Exception as e:
             # _run_loop 线程异常退出（如 coordinator.decide 连不上 fjsp/mapf）。
             # 必须重置 running flag，否则后续 play() 会走 if self.running: return
             # 直接返回，仿真永远无法重启。
             import traceback
-            print(f"[sim_server] _run_loop 异常崩溃:\n{traceback.format_exc()}")
+            failure_traceback = traceback.format_exc()
+            print(f"[sim_server] _run_loop 异常崩溃:\n{failure_traceback}")
             self._episode_status = "error"
+            self._termination_reason = "runtime_error"
+            self._last_error = {
+                "type": type(e).__name__,
+                "message": str(e),
+                "step": int(self.step),
+                "traceback": failure_traceback,
+            }
             err_event = ("state", {"status": "error", "error": str(e), "frame": self._latest_frame})
             with self._subs_lock:
                 self._broadcast(self._state_subs, err_event)
@@ -1429,11 +1501,22 @@ async def insert_jobs(body: dict):
 
 @app.get("/sim/state")
 async def get_state():
-    return {"step": manager.step, "running": manager.running, "paused": manager.paused,
-            "max_steps": manager.max_steps, "fjsp_algorithm": manager._fjsp_algorithm,
-            "assigner": manager._assigner_name, "supports_job_insertion": (
-                manager._fjsp_algorithm.lower() == "pso" and manager._assigner_name.lower() == "nearest"
-            )}
+    return {
+        "step": manager.step,
+        "running": manager.running,
+        "paused": manager.paused,
+        "episode_status": manager._episode_status,
+        "termination_reason": manager._termination_reason,
+        "max_steps": manager.max_steps,
+        "step_interval_seconds": manager.step_interval_seconds,
+        "job_solver": manager._job_solver_name,
+        "fjsp_algorithm": manager._fjsp_algorithm,
+        "route_solver": manager._route_solver_name,
+        "mapf_algorithm": manager._mapf_algorithm,
+        "assigner": manager._assigner_name,
+        "supports_job_insertion": manager._supports_job_insertion,
+        "last_error": deepcopy(manager._last_error),
+    }
 
 
 @app.get("/health")

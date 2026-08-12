@@ -3,9 +3,15 @@
 !pyproject.toml
 !uv.lock
 !run.py
+!sim_server.py
 
 !config/
 !config/**
+
+!dataset/
+dataset/**
+!dataset/minimal/
+!dataset/minimal/**
 
 !experiment/
 !experiment/**

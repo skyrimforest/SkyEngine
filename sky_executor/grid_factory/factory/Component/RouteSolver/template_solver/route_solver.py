@@ -8,6 +8,8 @@
 
 
 class RouteSolver:
+    observation_mode = "local"
+
     def __init__(self):
         """
         RouteSolver 与环境绑定。
@@ -34,5 +36,4 @@ class RouteSolver:
                 env.step({'agent_actions': agent_actions, 'machine_actions': machine_actions})
         """
         pass
-
 

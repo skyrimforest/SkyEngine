@@ -1,0 +1,66 @@
+{
+  "id": "tiny-online-factory",
+  "name": "Tiny Online Factory",
+  "version": "1.0.0",
+  "topology": {
+    "gridWidth": 12,
+    "gridHeight": 12,
+    "zones": [],
+    "machines": {
+      "machine-0": {
+        "id": "machine-0",
+        "name": "Machine 0",
+        "location": [8, 3],
+        "size": [1, 1],
+        "status": "IDLE"
+      },
+      "machine-1": {
+        "id": "machine-1",
+        "name": "Machine 1",
+        "location": [8, 8],
+        "size": [1, 1],
+        "status": "IDLE"
+      }
+    },
+    "waypoints": {}
+  },
+  "agvs": [
+    {
+      "id": 0,
+      "name": "AGV 0",
+      "initialLocation": [2, 2],
+      "velocity": 1.0,
+      "capacity": 1,
+      "status": "IDLE"
+    }
+  ],
+  "jobs": {
+    "job_list": [
+      {
+        "job_id": 0,
+        "name": "Tiny Job 0",
+        "operations": [
+          {
+            "name": "Operation 0",
+            "machine_options_with_time": [[0, 20], [1, 25]]
+          },
+          {
+            "name": "Operation 1",
+            "machine_options_with_time": [[1, 15], [0, 18]]
+          },
+          {
+            "name": "Operation 2",
+            "machine_options_with_time": [[0, 12]]
+          }
+        ],
+        "arrival_time": 0,
+        "due_time": 100,
+        "priority": 1
+      }
+    ]
+  },
+  "simulation_control": {
+    "max_steps": 120,
+    "step_interval_seconds": 0.01
+  }
+}

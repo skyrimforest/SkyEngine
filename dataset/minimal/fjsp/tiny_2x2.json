@@ -1,0 +1,23 @@
+{
+  "machines": 2,
+  "jobs": [
+    [
+      [
+        {"machine": 0, "processing": 3},
+        {"machine": 1, "processing": 5}
+      ],
+      [
+        {"machine": 1, "processing": 4}
+      ]
+    ],
+    [
+      [
+        {"machine": 1, "processing": 2}
+      ],
+      [
+        {"machine": 0, "processing": 4},
+        {"machine": 1, "processing": 6}
+      ]
+    ]
+  ]
+}

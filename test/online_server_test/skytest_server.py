@@ -21,9 +21,10 @@ SkyEngine 在线仿真服务测试 — sim_server HTTP API
 测试流程:
   Phase 1: 健康检查
   Phase 2: 创建仿真环境 (新格式: 完整 JSON config + 算法参数)
-  Phase 3: 启动仿真 + 消费 SSE state 流
-  Phase 4: 暂停 / 恢复
-  Phase 5: 停止仿真
+  Phase 3: 启动仿真并推进至少 10 step
+  Phase 4: 注入动态事件并再推进至少 10 step
+  Phase 5: 暂停 / 恢复
+  Phase 6: 等待 episode 完成并停止服务
 """
 
 import argparse
@@ -50,74 +51,15 @@ for _p in [_PROJECT_ROOT, "/app"]:
 ENGINE_URL = os.getenv("ENGINE_URL", "http://localhost:8080")
 HEALTH_TIMEOUT = 60
 
-# 测试用工厂配置 (和 config/grid_factory.json 同结构)
-TEST_FACTORY_CONFIG = {
-    "id": "test_factory",
-    "name": "测试产线",
-    "version": "1.0.0",
-    "topology": {
-        "gridWidth": 20,
-        "gridHeight": 20,
-        "zones": [],
-        "machines": {
-            "MACHINE_1_1": {
-                "id": "TABLE_1_MACHINE_1",
-                "name": "PLC 1-2",
-                "location": [10, 6],
-                "size": [1, 1],
-                "status": "IDLE",
-            },
-            "MACHINE_1_2": {
-                "id": "TABLE_1_MACHINE_2",
-                "name": "PLC 1-1",
-                "location": [10, 9],
-                "size": [1, 1],
-                "status": "IDLE",
-            },
-            "MACHINE_2_1": {
-                "id": "TABLE_2_MACHINE_1",
-                "name": "PLC 2-2",
-                "location": [16, 6],
-                "size": [1, 1],
-                "status": "IDLE",
-            },
-            "MACHINE_2_2": {
-                "id": "TABLE_2_MACHINE_2",
-                "name": "PLC 2-1",
-                "location": [16, 9],
-                "size": [1, 1],
-                "status": "IDLE",
-            },
-        },
-        "waypoints": {},
-    },
-    "agvs": [
-        {
-            "id": 0,
-            "name": "AGV-01",
-            "initialLocation": [5, 2],
-            "velocity": 1.0,
-            "capacity": 100,
-            "status": "IDLE",
-        }
-    ],
-    "jobs": {
-        "job_list": [
-            {
-                "job_id": 0,
-                "name": "电池模组-A01",
-                "operations": [
-                    {"machine_id": 0, "duration": 5, "name": "涂胶"},
-                    {"machine_id": 1, "duration": 3, "name": "贴片"},
-                    {"machine_id": 2, "duration": 4, "name": "焊接"},
-                ],
-                "arrival_time": 0,
-                "due_time": 50,
-                "priority": 1,
-            }
-        ]
-    },
-}
+_MINIMAL_CONFIG_PATH = os.path.join(
+    _PROJECT_ROOT,
+    "dataset",
+    "minimal",
+    "factory",
+    "tiny_online.json",
+)
+with open(_MINIMAL_CONFIG_PATH, encoding="utf-8") as _config_file:
+    TEST_FACTORY_CONFIG = json.load(_config_file)
 
 
 # ---------------------------------------------------------------------------
@@ -171,6 +113,47 @@ def api(method: str, path: str, **kwargs):
     url = f"{ENGINE_URL}{path}"
     resp = getattr(requests, method)(url, timeout=10.0, **kwargs)
     return resp
+
+
+def sim_state() -> dict:
+    resp = api("get", "/sim/state")
+    resp.raise_for_status()
+    return resp.json()
+
+
+def wait_for_step(minimum_step: int, timeout: float = 15.0) -> dict:
+    deadline = time.monotonic() + timeout
+    last_state = {}
+    while time.monotonic() < deadline:
+        last_state = sim_state()
+        if last_state.get("episode_status") == "error":
+            raise AssertionError(
+                f"simulation entered error: {last_state.get('last_error')}"
+            )
+        if int(last_state.get("step", 0)) >= minimum_step:
+            return last_state
+        time.sleep(0.02)
+    raise TimeoutError(
+        f"simulation did not reach step {minimum_step}: {last_state}"
+    )
+
+
+def wait_until_stopped(timeout: float = 20.0) -> dict:
+    deadline = time.monotonic() + timeout
+    last_state = {}
+    while time.monotonic() < deadline:
+        last_state = sim_state()
+        if last_state.get("episode_status") == "error":
+            raise AssertionError(
+                f"simulation entered error: {last_state.get('last_error')}"
+            )
+        if (
+            last_state.get("episode_status") == "stopped"
+            and not last_state.get("running")
+        ):
+            return last_state
+        time.sleep(0.05)
+    raise TimeoutError(f"simulation did not stop: {last_state}")
 
 
 def check_algorithm_services(r: Reporter) -> bool:
@@ -295,6 +278,12 @@ def test_create(r: Reporter, use_http: bool):
         "fjsp_algorithm": "pso",
         "mapf_algorithm": "astar",
         "solver_assign": "nearest",
+        "job_solver": "http" if use_http else "greedy",
+        "route_solver": "http" if use_http else "reservation_astar",
+        "route_solver_config": (
+            {} if use_http else {"random_rate": 0.0, "random_seed": 42}
+        ),
+        "step_interval_seconds": 0.01,
     }
 
     label = "sim/create (HTTP求解器)" if use_http else "sim/create (内置求解器)"
@@ -313,8 +302,8 @@ def test_create(r: Reporter, use_http: bool):
 # ---------------------------------------------------------------------------
 # Phase 3: 启动仿真 + 消费 SSE
 # ---------------------------------------------------------------------------
-def test_play_and_sse(r: Reporter, max_frames: int = 10):
-    print(f"\n>>> Phase 3: 启动仿真 + SSE 消费 (最多 {max_frames} 帧)")
+def test_play_and_progress(r: Reporter, minimum_step: int = 10):
+    print(f"\n>>> Phase 3: 启动仿真并推进到 step {minimum_step}")
 
     # play
     t0 = time.time()
@@ -329,58 +318,74 @@ def test_play_and_sse(r: Reporter, max_frames: int = 10):
         r.fail("sim/play", traceback.format_exc(), time.time() - t0)
         return
 
-    # SSE
     t0 = time.time()
-    frame_count = 0
     try:
-        resp = requests.get(f"{ENGINE_URL}/stream/state", stream=True, timeout=60)
-        for line in resp.iter_lines(decode_unicode=True):
-            if not line or not line.startswith("data: "):
-                continue
-            data = json.loads(line[6:])
-            status = data.get("status")
-            frame = data.get("frame")
+        state = wait_for_step(minimum_step)
+        r.pass_(
+            "physical step progress",
+            f"state={state}",
+            time.time() - t0,
+        )
+    except Exception:
+        r.fail(
+            "physical step progress",
+            traceback.format_exc(),
+            time.time() - t0,
+        )
 
-            if frame:
-                ts = frame.get("timestamp", "?")
-                agvs = frame.get("grid_state", {}).get("positions_xy", [])
-                transfers = len(frame.get("active_transfers", []))
-                print(f"    帧 {frame_count}: ts={ts}, agvs={agvs}, transfers={transfers}")
-            else:
-                print(f"    帧 {frame_count}: status={status}")
 
-            frame_count += 1
-            if status == "stopped" or frame_count >= max_frames:
-                break
-
-        r.pass_("SSE /stream/state", f"received {frame_count} frames", time.time() - t0)
-    except Exception as e:
-        r.fail("SSE /stream/state", traceback.format_exc(), time.time() - t0)
+def test_dynamic_event_and_continue(r: Reporter, additional_steps: int = 10):
+    print("\n>>> Phase 4: 注入动态事件并继续推进")
+    t0 = time.time()
+    try:
+        before = sim_state()
+        result = api(
+            "post",
+            "/sim/exception/inject",
+            json={
+                "type": "machine_breakdown",
+                "machine_id": 0,
+                "duration_steps": 3,
+                "reason": "phase0-smoke",
+            },
+        ).json()
+        if result.get("status") != "ok":
+            raise AssertionError(f"event injection failed: {result}")
+        target = int(before["step"]) + additional_steps
+        after = wait_for_step(target)
+        r.pass_(
+            "dynamic event + continue",
+            f"event={result.get('type')}, step={after['step']}",
+            time.time() - t0,
+        )
+    except Exception:
+        r.fail(
+            "dynamic event + continue",
+            traceback.format_exc(),
+            time.time() - t0,
+        )
 
 
 # ---------------------------------------------------------------------------
 # Phase 4: 暂停 / 恢复
 # ---------------------------------------------------------------------------
 def test_pause_resume(r: Reporter):
-    print("\n>>> Phase 4: 暂停 / 恢复")
-
-    # 重新创建
-    sim_config = {
-        "config": TEST_FACTORY_CONFIG,
-        "fjsp_algorithm": "pso",
-        "mapf_algorithm": "astar",
-        "solver_assign": "nearest",
-    }
-    api("post", "/sim/create", json=sim_config)
-    api("post", "/sim/play")
-    time.sleep(1)
+    print("\n>>> Phase 5: 暂停 / 恢复")
 
     # 暂停
     t0 = time.time()
     try:
         resp = api("post", "/sim/pause")
         if resp.status_code == 200:
-            state = api("get", "/sim/state").json()
+            state = sim_state()
+            paused_step = int(state["step"])
+            time.sleep(0.15)
+            stable_state = sim_state()
+            if int(stable_state["step"]) != paused_step:
+                raise AssertionError(
+                    f"step advanced while paused: {paused_step} -> "
+                    f"{stable_state['step']}"
+                )
             r.pass_("sim/pause", f"state={state}", time.time() - t0)
         else:
             r.fail("sim/pause", f"status_code={resp.status_code}", time.time() - t0)
@@ -394,7 +399,7 @@ def test_pause_resume(r: Reporter):
     try:
         resp = api("post", "/sim/play")
         if resp.status_code == 200:
-            state = api("get", "/sim/state").json()
+            state = wait_for_step(paused_step + 2)
             r.pass_("sim/play (resume)", f"state={state}", time.time() - t0)
         else:
             r.fail("sim/play (resume)", f"status_code={resp.status_code}", time.time() - t0)
@@ -405,17 +410,34 @@ def test_pause_resume(r: Reporter):
 # ---------------------------------------------------------------------------
 # Phase 5: 停止仿真
 # ---------------------------------------------------------------------------
-def test_stop(r: Reporter):
-    print("\n>>> Phase 5: 停止仿真")
+def test_completion_and_stop(r: Reporter):
+    print("\n>>> Phase 6: episode 完成与停止清理")
     t0 = time.time()
     try:
+        final_state = wait_until_stopped()
+        if final_state.get("last_error") is not None:
+            raise AssertionError(final_state["last_error"])
+        if final_state.get("termination_reason") != "job_done":
+            raise AssertionError(
+                "episode did not complete naturally: "
+                f"{final_state.get('termination_reason')}"
+            )
         resp = api("post", "/sim/stop")
-        if resp.status_code == 200:
-            r.pass_("sim/stop", f"response={resp.json()}", time.time() - t0)
-        else:
-            r.fail("sim/stop", f"status_code={resp.status_code}", time.time() - t0)
-    except Exception as e:
-        r.fail("sim/stop", traceback.format_exc(), time.time() - t0)
+        resp.raise_for_status()
+        cleaned = sim_state()
+        if cleaned.get("running"):
+            raise AssertionError(f"background thread still running: {cleaned}")
+        r.pass_(
+            "episode completed + sim/stop",
+            f"final_step={final_state['step']}",
+            time.time() - t0,
+        )
+    except Exception:
+        r.fail(
+            "episode completed + sim/stop",
+            traceback.format_exc(),
+            time.time() - t0,
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -443,9 +465,10 @@ def main():
 
     test_health(r)
     test_create(r, use_http=not args.no_http)
-    test_play_and_sse(r, max_frames=args.frames)
+    test_play_and_progress(r, minimum_step=args.frames)
+    test_dynamic_event_and_continue(r, additional_steps=args.frames)
     test_pause_resume(r)
-    test_stop(r)
+    test_completion_and_stop(r)
 
     # 清理
     stop_sim_server()
