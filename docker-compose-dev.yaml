@@ -9,10 +9,11 @@ services:
     ports:
       - "${SKYENGINE_DEV_PORT:-18080}:8080"
     environment:
-      SKY_LOG_DIR: /app/sky_logs
+      LOG_DIR: /app/runtime_logs
+      SKY_LOG_DIR: /app/runtime_logs
       PYTHONUNBUFFERED: "1"
     volumes:
-      - ./sky_logs:/app/sky_logs
+      - ./sky_logs/runtime:/app/runtime_logs
     healthcheck:
       test:
         [
