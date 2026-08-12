@@ -50,7 +50,8 @@ GreedyJobSolver
    `runtime_error`。
 8. 合并 Python 依赖到根 `pyproject.toml`，删除漂移的
    `pyproject-online.toml`，更新 `uv.lock`。
-9. 在线镜像改为自包含源码、配置和最小数据，不依赖源码
+9. 在线镜像显式打包 `sky_executor`、`sky_logs`、配置和最小数据；
+   Compose 仅挂载 `/app/runtime_logs` 输出目录，不再依赖任何源码
    bind mount。
 10. 新增 CPU-only `docker-compose-dev.yaml` 和最小数据集。
 
@@ -99,13 +100,16 @@ docker compose -f docker-compose-dev.yaml config
 docker compose -f docker-compose-dev.yaml build
 docker compose -f docker-compose-dev.yaml up \
   --abort-on-container-exit --exit-code-from smoke
+docker run --rm skyengine-online:phase0-self-contained \
+  python -c "import sim_server, sky_logs.logger"
 ```
 
 结果：
 
 ```text
-镜像：skyengine-online:dev
-摘要：sha256:cc99efe5818206c6acfa94b63af52f26545dd4333ef73d2135b6bab5f6acd627
+镜像：skyengine-online:phase0-self-contained
+摘要：sha256:fc99b2ca269b154eda8331a4279a9ef753a30808f320bac6b36baeff4d29973f
+无源码挂载 import：PASS
 Compose smoke：8/8 PASS
 termination_reason=job_done
 final_step=77

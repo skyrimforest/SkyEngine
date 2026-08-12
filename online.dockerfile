@@ -39,6 +39,7 @@ COPY .env.example .env
 COPY sim_server.py ./
 COPY sky_executor ./sky_executor
 COPY config ./config
+COPY sky_logs ./sky_logs
 COPY dataset/minimal ./dataset/minimal
 COPY test/online_server_test ./test/online_server_test
 
