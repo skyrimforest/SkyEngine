@@ -1,0 +1,130 @@
+{
+  "schema_version": "skycausal.fjsp-two-stage-freeze-spec.v1",
+  "spec_id": "fjsp_two_stage_freeze_spec_v0",
+  "date": "2026-08-07",
+  "status": "FROZEN_VALIDATION_PENDING",
+  "construction": {
+    "method": "isolated git index and detached worktree",
+    "active_branch_moved": false,
+    "user_index_modified": false,
+    "unrelated_publication_changes_included": false
+  },
+  "code": {
+    "skyengine": {
+      "base_commit": "543dd334ba726fbaf6a59efd33d62c2997396267",
+      "freeze_commit": "257dfb5c5a5a13958f18405d5757c5b2609f6dd4",
+      "ref": "refs/skycausal/two-stage-freeze-v0"
+    },
+    "fjsp": {
+      "base_commit": "5eadb479c0f038057595b0e44de5d633ad900d21",
+      "freeze_commit": "7524e82db9b4a9c518118c5aebfba8c1c91d5e6e",
+      "ref": "refs/skycausal/cooperative-stop-freeze-v0"
+    }
+  },
+  "images": {
+    "skyengine": {
+      "tag": "skyengine:two-stage-freeze-v0",
+      "id": "sha256:b00062e5413d51f9b42341175870dcd09190b0edd723a66ed618ef1fed824d09",
+      "oci_revision": "257dfb5c5a5a13958f18405d5757c5b2609f6dd4",
+      "python": "3.11.15",
+      "numpy": "1.23.5",
+      "ortools": "9.14.6206"
+    },
+    "de": {
+      "tag": "skyengine-fjsp-de:two-stage-freeze-v0",
+      "id": "sha256:04b346e3e08af14a9a13f5a425b703de2884a53de7a0e8b34f97d42d8e8248ab",
+      "oci_revision": "7524e82db9b4a9c518118c5aebfba8c1c91d5e6e",
+      "python": "3.10.20",
+      "numpy": "2.2.6",
+      "flask": "3.1.3"
+    },
+    "pso": {
+      "tag": "skyengine-fjsp-pso:two-stage-freeze-v0",
+      "id": "sha256:12e8f6d18212dc5e23b4d1ad4ed8b2c3d103fea478be9437f0ccbeca30925016",
+      "oci_revision": "7524e82db9b4a9c518118c5aebfba8c1c91d5e6e",
+      "python": "3.10.20",
+      "numpy": "2.2.6",
+      "flask": "3.1.3"
+    },
+    "cp_sat": {
+      "tag": "skyengine-fjsp-best:two-stage-freeze-v0",
+      "id": "sha256:56e8c4c529bc33e110e27b5d84b4b03246375355223dac2863a7ff12433e75c4",
+      "oci_revision": "7524e82db9b4a9c518118c5aebfba8c1c91d5e6e",
+      "python": "3.10.20",
+      "numpy": "2.2.6",
+      "ortools": "9.15.6755",
+      "flask": "3.1.3"
+    },
+    "fjsp_base": {
+      "id": "sha256:68236d8237ca5994130bb9259db65c81c0c61013be6307abfd43a8f3c7e74b77"
+    }
+  },
+  "source_image_verification": {
+    "status": "PASS",
+    "method": "per-file SHA256 comparison between git commit blobs and files inside the built image",
+    "skyengine_checked_file_count": 4,
+    "fjsp_checked_file_count": 7,
+    "mismatch_count": 0
+  },
+  "clean_image_tests": {
+    "skyengine_skycausal": "299/299 PASS",
+    "cp_sat_artifact": "7/7 PASS",
+    "source_mount_used": false
+  },
+  "integration_smoke": {
+    "status": "PASS",
+    "source_mount_used": false,
+    "de_to_cp_sat_warm": {
+      "status": "completed",
+      "commit_ready": true,
+      "hinted_operation_count": 15,
+      "hint_coverage": 1.0,
+      "final_objective": 10.0,
+      "orphan_request_count": 0
+    },
+    "cooperative_stop": {
+      "de": {
+        "status": "completed",
+        "finalization_ms": 36.269247,
+        "objective": 26.0,
+        "orphan_request_count": 0
+      },
+      "pso": {
+        "status": "completed",
+        "finalization_ms": 49.451864,
+        "objective": 25.0,
+        "orphan_request_count": 0
+      },
+      "cp_sat": {
+        "status": "completed",
+        "finalization_ms": 50.65921903587878,
+        "objective": 244.0,
+        "termination_signal": null,
+        "orphan_request_count": 0
+      }
+    }
+  },
+  "validation": {
+    "type": "exact-image cooperative-stop replication",
+    "pilot_protocol_path": "experiment/skycausal/protocols/fjsp_two_stage_pilot_v0.json",
+    "pilot_protocol_sha256": "169d7cc7ffb5edec8ecd06b7ee3462b96404386c8f1048cc09fd28dd5692a91f",
+    "fixture_snapshot_sha256": "92539be29998bbe3ae96de8295e9081ef26df239fabda50ae641f79004363226",
+    "residual_problem_hash": "da6425ed05ef48a1f0499735c0ad202298e26d891bb2e2869faad489850d302e",
+    "execution_order": "round_robin_de_pso_cp_sat_by_repetition",
+    "repetitions_per_solver": 50,
+    "total_request_count": 150,
+    "percentile_method": "R7_linear",
+    "finalization_p99_ms_max": 200,
+    "finalization_max_ms_max": 250,
+    "failure_count_max": 0,
+    "output_path": "artifacts/skycausal_fjsp_freeze_validation_v0_257dfb5c_7524e82d",
+    "fail_fast": true
+  },
+  "authorization": {
+    "exact_image_validation": false,
+    "pilot_snapshot_capture": false,
+    "pilot_arm_execution": false,
+    "confirmation_access": false,
+    "quality_claim": false
+  }
+}

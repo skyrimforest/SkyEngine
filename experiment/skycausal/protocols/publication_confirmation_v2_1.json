@@ -1,8 +1,8 @@
 {
-  "schema_version": "skycausal.publication-confirmation-config.v2.1",
+  "schema_version": "skycausal.publication-confirmation-config.v2",
   "status": "frozen_for_execution",
-  "claim_matrix": "research/20260806_SkyCausal_IndependentConfirmationV2_1ClaimMatrix.md",
-  "protocol": "research/20260806_SkyCausal_IndependentConfirmationV2_1协议.md",
+  "claim_matrix": "research/20260806_SkyCausal_IndependentConfirmationClaimMatrix.md",
+  "protocol": "research/20260806_SkyCausal_IndependentConfirmation协议.md",
   "profile_config": {
     "path": "experiment/skycausal/protocols/joint_profiles_publication_v1.json",
     "sha256": "39270a4d5aa31f873f3646f42bcaaeb6649bf94e553a1accc326ec8de27e8f04"

@@ -1,0 +1,83 @@
+{
+  "schema_version": "skycausal.solver-manifest.v1",
+  "solver_id": "fjsp.cp_sat",
+  "solver_version": "sha256:56e8c4c529bc33e110e27b5d84b4b03246375355223dac2863a7ff12433e75c4",
+  "domain": "fjsp",
+  "algorithm": "cp_sat",
+  "service_url": "http://sky-v2-fjsp-cp:8002",
+  "image_digest": "sha256:56e8c4c529bc33e110e27b5d84b4b03246375355223dac2863a7ff12433e75c4",
+  "config_schema": {
+    "type": "object",
+    "additional_properties": false,
+    "required": [
+      "num_workers",
+      "seed",
+      "time_limit"
+    ],
+    "properties": {
+      "num_workers": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1
+      },
+      "seed": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "time_limit": {
+        "type": "number",
+        "minimum": 0.001,
+        "maximum": 12.0
+      }
+    }
+  },
+  "default_config": {
+    "num_workers": 1,
+    "seed": 42,
+    "time_limit": 1.0
+  },
+  "min_budget_ms": 500,
+  "max_budget_ms": 12000,
+  "capabilities": [
+    "audit",
+    "await_run",
+    "cleanup",
+    "continue_run",
+    "export_incumbent",
+    "import_warm_start",
+    "live_observe",
+    "observe",
+    "request_stop",
+    "start",
+    "start_run",
+    "stop"
+  ],
+  "safe_switch_boundaries": [
+    "no_loaded_transport"
+  ],
+  "runtime": {
+    "budget_binding": {
+      "parameter": "time_limit",
+      "unit": "seconds"
+    },
+    "cancel_ack_timeout_ms": 250,
+    "cancellation_grace_ms": 50,
+    "cooperative_finalize_reserve_ms": 250,
+    "poll_interval_ms": 10,
+    "require_solver_progress_trace": true,
+    "seed_parameter": "seed",
+    "timeout_grace_ms": 2000
+  },
+  "resources": {
+    "cpu_threads": 1,
+    "gpu_required": false,
+    "max_concurrent_requests": 1
+  },
+  "admission_tier": "shadow",
+  "metadata": {
+    "budget_range_status": "development_candidate_not_calibrated",
+    "capability_evidence": "fjsp_two_stage_freeze_result_v0",
+    "native_checkpoint": false,
+    "warm_start_mode": "schedule_hint"
+  }
+}

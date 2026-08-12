@@ -1,0 +1,175 @@
+{
+  "schema_version": "skycausal.fjsp-probe-calibration.v1",
+  "protocol_id": "fjsp_probe_calibration_v0",
+  "date": "2026-08-11",
+  "status": "PREFLIGHT_FROZEN_CALIBRATION_BLOCKED",
+  "purpose": "development-only FJSP solver trajectory calibration",
+  "implementation": {
+    "git_base_commit": "543dd334ba726fbaf6a59efd33d62c2997396267",
+    "worktree_patch_required": true,
+    "files": {
+      "experiment/skycausal/fjsp_orchestration_adapter.py": "580f3c72b7d5ef46bd0472ee184fd36046e11c81959da85fadb7e3851f5b18bb",
+      "experiment/skycausal/orchestration_probe_evaluator.py": "da25da1dc32b514eee5b991df3f3edc382b4b13d98db85762e7a2cb0ce608ec7",
+      "experiment/skycausal/portfolio_sampling.py": "2c8d475101e4994717b08fc228cdd9ce321e216aab84f81be1883c0a312faaa2",
+      "experiment/skycausal/run_fjsp_probe_calibration.py": "c835625c620b6fbd4d39c672b4ffa5c353032031914d2cc0cb1052a029e4569d",
+      "experiment/skycausal/solver_catalog.py": "33a4fc684966001ffdfce6636a011f83549cf7006951959635aa75d5f1773e81",
+      "experiment/skycausal/solver_manifest.py": "37afc1133549912ab06655e19ca982304f7881ff1f918d4fc75f14543b31d02a",
+      "experiment/skycausal/solver_orchestration_contract.py": "a3dd03c7221339c25cf97ba7d08c25cd9409deb1b93b36b7a2cece6a58ee1860",
+      "experiment/skycausal/solver_trajectory.py": "9c49f86e81f1ba264bd458305b6e0457cf62c39172061666532b8a050ba5ac11",
+      "experiment/skycausal/two_stage_instrumentation.py": "1b668ed9832ae81c1217f0bbea4f983d73da556218b3c0a9406be2a0a62de7bd",
+      "sky_executor/grid_factory/factory/Component/JobSolver/http_solver/online_fjsp_gateway.py": "f03020fb7fdebdd455e8b9f54936f96ab17369ceae1fa6ab9a3cafe883bddb8b"
+    }
+  },
+  "claim_scope": {
+    "allowed": [
+      "manifest and evaluator conformance",
+      "historical fixture preflight",
+      "workload estimation",
+      "future calibration protocol design"
+    ],
+    "forbidden": [
+      "solver quality superiority",
+      "probe budget selection",
+      "MCTS value",
+      "cross-solver complementarity",
+      "publication confirmation"
+    ]
+  },
+  "catalog": {
+    "manifest_directory": "experiment/skycausal/manifests/fjsp",
+    "catalog_hash": "e137cb32a68dee7daf07865487d90134d4bd5a30f6bac0ccaedd3224022a8c56",
+    "solvers": [
+      {
+        "solver_id": "fjsp.cp_sat",
+        "manifest_hash": "58946854efe58aa536f2c5bdcbfb1ca19fc005939ef674c6d5db86fec5280b17",
+        "image_digest": "sha256:56e8c4c529bc33e110e27b5d84b4b03246375355223dac2863a7ff12433e75c4"
+      },
+      {
+        "solver_id": "fjsp.de",
+        "manifest_hash": "e285efc676a2d52fb7a03a1210cab0378883f0ba27af5a4036bba5ab4a5a236d",
+        "image_digest": "sha256:04b346e3e08af14a9a13f5a425b703de2884a53de7a0e8b34f97d42d8e8248ab"
+      },
+      {
+        "solver_id": "fjsp.pso",
+        "manifest_hash": "b7dca86269dffb085bb248e3343da59489d94ac475723bfaa0c2ca7fe47ce26d",
+        "image_digest": "sha256:12e8f6d18212dc5e23b4d1ad4ed8b2c3d103fea478be9437f0ccbeca30925016"
+      }
+    ],
+    "required_admission_tier": "shadow"
+  },
+  "historical_preflight": {
+    "schema_version": "skycausal.fjsp-probe-historical-preflight.v1",
+    "fixture": {
+      "relative_path": "../../artifacts/skycausal_fjsp_freeze_validation_v0_257dfb5c_7524e82d/residual_problem.json",
+      "file_sha256": "bc2a69653e1ec0c14f128bbfc4a979e75c43e27c800cd7d9ecf8776320c526f2",
+      "residual_problem_hash": "da6425ed05ef48a1f0499735c0ad202298e26d891bb2e2869faad489850d302e",
+      "snapshot_hash": "92539be29998bbe3ae96de8295e9081ef26df239fabda50ae641f79004363226",
+      "scope_hash": "eb76aee155a4a808c20beb094e58245797d63a1a2bab4150445b0c90c1860782",
+      "cohort_membership": "historical_development_only"
+    },
+    "solver_order": [
+      "fjsp.cp_sat",
+      "fjsp.de",
+      "fjsp.pso"
+    ],
+    "probe_budget_ms": 1500,
+    "repetitions_per_solver": 3,
+    "solver_seed_base": 84000000,
+    "replicate_stride": 10,
+    "solver_codes": {
+      "fjsp.cp_sat": 1,
+      "fjsp.de": 2,
+      "fjsp.pso": 3
+    },
+    "execution_order": "round_robin_cp_sat_de_pso_by_repetition",
+    "requirements": {
+      "record_count": 9,
+      "completed_count": 9,
+      "feasible_count": 9,
+      "deadline_overrun_count": 0,
+      "schedule_audit_failure_count": 0,
+      "orphan_request_count": 0,
+      "health_failure_count": 0
+    },
+    "resume_policy": "continue_missing_records_only_never_overwrite_failure",
+    "fail_fast": true
+  },
+  "calibration_cohort": {
+    "status": "DRAFT_RESERVED_NOT_AUTHORIZED",
+    "candidate_state_seed_start": 600,
+    "candidate_state_seed_stop": 639,
+    "target_eligible_per_topology": 8,
+    "topologies": [
+      {
+        "code": 1,
+        "name": "maze",
+        "map_spec": "medium-mazes-seed-0000@/dataset/mapf/medium_maps.yaml"
+      },
+      {
+        "code": 2,
+        "name": "maze-b",
+        "map_spec": "medium-mazes-seed-0001@/dataset/mapf/medium_maps.yaml"
+      }
+    ],
+    "selection_rule": "first action-independent eligible snapshots in ascending state-seed order",
+    "snapshot_capture_repetitions": 2,
+    "eligibility_rule": "both captures eligible and semantic signatures identical",
+    "insufficient_cohort_policy": "abort_without_extending_seed_range",
+    "expected_cluster_count": 16,
+    "access_policy": "do_not_capture_until_protocol_revision_authorizes_capture"
+  },
+  "calibration_design": {
+    "option_scope": "default configuration per solver only",
+    "candidate_probe_budget_grid_ms": [
+      500,
+      1000,
+      1500,
+      3000,
+      5000
+    ],
+    "replicates_per_cluster": 3,
+    "probe_semantics": "fresh_stateless_restart",
+    "planning_seed_policy": "paired_by_state_and_replicate_across_solver_and_budget",
+    "trajectory_fields": [
+      "time_to_first_feasible_ms",
+      "incumbent_objective",
+      "best_bound",
+      "optimality_gap",
+      "improvement_events",
+      "cooperative_finalization_ms",
+      "end_to_end_wall_ms",
+      "failure_type",
+      "cleanup_status"
+    ],
+    "budget_grid_status": "candidate_not_frozen_for_quality_comparison",
+    "primary_endpoint_status": "not_frozen",
+    "sample_size_status": "pilot_only_no_confirmatory_claim"
+  },
+  "seeds": {
+    "calibration_solver_base": 100000000,
+    "topology_stride": 1000000,
+    "state_stride": 1000,
+    "replicate_stride": 10,
+    "formula": "base + topology_code*topology_stride + state_seed*state_stride + replicate_index*replicate_stride",
+    "namespace_overlap_forbidden": true
+  },
+  "historical_exclusions": {
+    "state_seed_ranges": [
+      "100..149",
+      "200..239",
+      "300..349",
+      "400..419",
+      "500..559"
+    ],
+    "reason": "historical development, publication, Two-Stage pilot, or protected confirmation data"
+  },
+  "authorization": {
+    "validate_protocol": true,
+    "estimate_workload": true,
+    "historical_preflight": true,
+    "capture_calibration_cohort": false,
+    "execute_calibration": false,
+    "analyze_calibration": false,
+    "quality_claim": false
+  }
+}

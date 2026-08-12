@@ -745,6 +745,19 @@ model
 !trainer/decision_backend/schemas/
 !trainer/decision_backend/schemas/*.json
 
+# Versioned solver-orchestration protocols must remain reviewable.
+!experiment/skycausal/protocols/fjsp_two_stage_capability_audit_v0.json
+!experiment/skycausal/protocols/fjsp_two_stage_pilot_v0.json
+!experiment/skycausal/protocols/fjsp_cooperative_preflight_result_v0.json
+!experiment/skycausal/protocols/fjsp_two_stage_freeze_spec_v0.json
+!experiment/skycausal/protocols/fjsp_two_stage_freeze_result_v0.json
+!experiment/skycausal/protocols/fjsp_probe_calibration_v0.json
+
+# Versioned open solver manifests must remain reviewable.
+!experiment/skycausal/manifests/
+!experiment/skycausal/manifests/fjsp/
+!experiment/skycausal/manifests/fjsp/*.json
+
 # Reproducible SkyCausal MAPF evidence; keep compact episode data and figures.
 !experiment/skycausal/results/pareto_20260802/*.json
 experiment/skycausal/results/pareto_20260802/*_queries.jsonl

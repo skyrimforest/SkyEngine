@@ -1,0 +1,109 @@
+{
+  "schema_version": "skycausal.fjsp-cooperative-preflight-result.v1",
+  "result_id": "fjsp_cooperative_preflight_result_v0",
+  "date": "2026-08-07",
+  "status": "PASS",
+  "protocol": {
+    "path": "experiment/skycausal/protocols/fjsp_two_stage_pilot_v0.json",
+    "sha256": "169d7cc7ffb5edec8ecd06b7ee3462b96404386c8f1048cc09fd28dd5692a91f"
+  },
+  "artifact": {
+    "path": "artifacts/skycausal_fjsp_cooperative_preflight_v0_169d7cc7",
+    "record_count": 150,
+    "start_manifest_hash": "cd8ace4438039544d49ec5f2140ebc3ce654708320a10e6a7245feb435f50716",
+    "summary_hash": "f3460db041049f6e9c4388d2a733f4baf2f4f0837291532dca7ee358d157c8fe",
+    "completed_manifest_hash": "929d69b297649ef0b6e39eb787405821c4a1d924f3fab3402dfd41c78d9c4e46",
+    "file_sha256": {
+      "manifest.start.json": "cda67598da7a96d61b6143dc45642990200f15bf51722e9d40ea132acd636dd9",
+      "manifest.json": "7f16068b095bdcb559ac15730ca1a8281b3321d134032b774d33878c8d23cfbf",
+      "summary.json": "2aed10336c676d549c7aac58ad1a3b0811e39e797286f2b95177ca7700368a35",
+      "residual_problem.json": "bc2a69653e1ec0c14f128bbfc4a979e75c43e27c800cd7d9ecf8776320c526f2"
+    },
+    "post_run_manifest_link_repair": {
+      "performed": true,
+      "reason": "the original summary referenced the signed running manifest, which had not been retained after manifest completion",
+      "change": "reconstructed and persisted the exact signed start manifest and linked it from the completed manifest",
+      "request_records_modified": 0,
+      "summary_modified": false
+    }
+  },
+  "fixture": {
+    "snapshot_sha256": "92539be29998bbe3ae96de8295e9081ef26df239fabda50ae641f79004363226",
+    "residual_problem_hash": "da6425ed05ef48a1f0499735c0ad202298e26d891bb2e2869faad489850d302e",
+    "reschedulable_operation_count": 18,
+    "scope_hash": "eb76aee155a4a808c20beb094e58245797d63a1a2bab4150445b0c90c1860782",
+    "pilot_cohort_member": false,
+    "confirmation_cohort_member": false
+  },
+  "images": {
+    "de": "sha256:4bcf5772141f1757a4071c85e30257b096d6ad4cfcf5084c668b437e62221f05",
+    "pso": "sha256:ec84d3ef282b2ac9380fac91100d95f25d2487d38c828dccc1226802bb7b1ff4",
+    "cp_sat": "sha256:2ef5219ec4e3ca96bd2a64b4ef179feafe8e632efbcfcad19e7d1e0a00d942e0"
+  },
+  "execution": {
+    "order": "round_robin_de_pso_cp_sat_by_repetition",
+    "repetitions_per_solver": 50,
+    "total_requests": 150,
+    "wall_time_seconds": 46.772946,
+    "percentile_method": "R7_linear",
+    "all_records_cooperative_stop": true
+  },
+  "gate": {
+    "passed": true,
+    "de": {
+      "record_count": 50,
+      "pass_count": 50,
+      "finalization_p50_ms": 46.498270500000004,
+      "finalization_p99_ms": 97.04854357999994,
+      "finalization_max_ms": 109.871333,
+      "first_incumbent_p50_ms": 168.03875,
+      "first_incumbent_p99_ms": 375.9863369199999
+    },
+    "pso": {
+      "record_count": 50,
+      "pass_count": 50,
+      "finalization_p50_ms": 46.760562,
+      "finalization_p99_ms": 87.77025649,
+      "finalization_max_ms": 89.134416,
+      "first_incumbent_p50_ms": 158.9156045,
+      "first_incumbent_p99_ms": 315.00773590999995
+    },
+    "cp_sat": {
+      "record_count": 50,
+      "pass_count": 50,
+      "finalization_p50_ms": 63.2822505,
+      "finalization_p99_ms": 112.32913291,
+      "finalization_max_ms": 114.494708,
+      "first_incumbent_p50_ms": 336.12322900000004,
+      "first_incumbent_p99_ms": 532.4581479099996
+    },
+    "failure_counts": {
+      "schedule_audit": 0,
+      "deadline_overrun": 0,
+      "orphan_request": 0,
+      "unresolved_request": 0,
+      "termination_signal": 0,
+      "stop_ack": 0
+    }
+  },
+  "independent_verification": {
+    "signed_record_count": 150,
+    "record_order_matches_protocol": true,
+    "solver_seed_mapping_matches_protocol": true,
+    "record_hashes_match_summary": true,
+    "gate_recomputed_equal": true,
+    "manifest_chain_valid": true
+  },
+  "authorization": {
+    "cooperative_preflight_gate": true,
+    "pilot_snapshot_capture": false,
+    "pilot_arm_execution": false,
+    "confirmation_access": false,
+    "quality_claim": false
+  },
+  "remaining_pilot_arm_blockers": [
+    "pilot cohort snapshot manifest has not been captured",
+    "solver code commits and immutable image digests are not frozen"
+  ],
+  "result_hash": "4674b7aac1c74419aea530063a4eb770cad0609ea71775c69b956af7fe136f21"
+}

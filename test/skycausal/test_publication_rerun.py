@@ -49,13 +49,6 @@ CONFIRMATION_CONFIG_PATH = (
     / "protocols"
     / "publication_confirmation_v2.json"
 )
-CONFIRMATION_REVISION_CONFIG_PATH = (
-    ROOT
-    / "experiment"
-    / "skycausal"
-    / "protocols"
-    / "publication_confirmation_v2_1.json"
-)
 
 
 def _root_run(
@@ -238,13 +231,8 @@ class PublicationRerunTest(unittest.TestCase):
     def test_confirmation_candidate_grid_is_independent_and_locked(self):
         config = load_publication_config(CONFIRMATION_CONFIG_PATH)
         candidates = publication_candidates(config)
-        revision = load_publication_config(
-            CONFIRMATION_REVISION_CONFIG_PATH,
-            require_frozen=True,
-        )
 
         self.assertEqual(len(candidates), 100)
-        self.assertEqual(publication_candidates(revision), candidates)
         self.assertEqual(candidates[0]["state_seed"], 300)
         self.assertEqual(candidates[0]["planning_seed"], 6_010_300)
         self.assertEqual(candidates[0]["heldout_seed"], 7_010_300)

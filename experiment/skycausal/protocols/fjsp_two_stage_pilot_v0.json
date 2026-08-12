@@ -1,0 +1,409 @@
+{
+  "schema_version": "skycausal.fjsp-two-stage-pilot.v1",
+  "protocol_id": "fjsp_two_stage_pilot_v0",
+  "date": "2026-08-07",
+  "status": "SPEC_FROZEN_EXECUTION_BLOCKED",
+  "purpose": "development-only trajectory and switching calibration",
+  "claim_scope": {
+    "allowed": [
+      "mechanism feasibility",
+      "trajectory collection",
+      "pair and T1 selection for an independent confirmation protocol",
+      "pilot variance and infrastructure failure estimates"
+    ],
+    "forbidden": [
+      "quality superiority",
+      "algorithm complementarity",
+      "controller value",
+      "cross-scale generalization",
+      "publication confirmation"
+    ]
+  },
+  "problem": {
+    "domain": "dynamic residual FJSP",
+    "family": "j10",
+    "fjsp_input": {
+      "path": "/dataset/fjsp/J10P5M6.json",
+      "sha256": "acbd31520da16c1518b8318e91ebb0f626c678c0693282b08a172beb1e69c6f4"
+    },
+    "event_type": "machine_breakdown",
+    "severity": "high",
+    "response_action": "affected_job_partial_rescheduling",
+    "safe_switch_boundary": "no_loaded_transport",
+    "objective": "certified_residual_schedule_makespan"
+  },
+  "pairs": [
+    {
+      "source": "de",
+      "target": "cp_sat",
+      "portable_state": "skyengine.fjsp-portable-incumbent.v1",
+      "warm_import": "skyengine.fjsp-schedule-warm-start.v1"
+    },
+    {
+      "source": "pso",
+      "target": "cp_sat",
+      "portable_state": "skyengine.fjsp-portable-incumbent.v1",
+      "warm_import": "skyengine.fjsp-schedule-warm-start.v1"
+    }
+  ],
+  "controls": [
+    {
+      "id": "a_uninterrupted",
+      "availability": "required",
+      "semantics": "source solver receives the complete end-to-end selection budget and is cooperatively finalized only at the terminal guard"
+    },
+    {
+      "id": "a_native_checkpoint_resume",
+      "availability": "unsupported",
+      "semantics": "same-solver private optimizer state checkpoint and resume",
+      "blocking_reason": "DE and PSO services do not export or restore native optimizer state",
+      "substitution_forbidden": "cold restart"
+    },
+    {
+      "id": "b_full_budget",
+      "availability": "required",
+      "semantics": "CP-SAT receives the complete end-to-end selection budget"
+    },
+    {
+      "id": "a_to_b_cold",
+      "availability": "required",
+      "semantics": "source runs to T1 and CP-SAT starts without an imported incumbent"
+    },
+    {
+      "id": "a_to_b_warm",
+      "availability": "required",
+      "semantics": "source runs to T1, exports a certified incumbent, and CP-SAT imports the schedule hint"
+    }
+  ],
+  "information_conditions": {
+    "same_snapshot_within_block": true,
+    "same_solver_seed_within_block": true,
+    "same_target_config_for_cold_and_warm": true,
+    "single_active_request": true,
+    "arm_order": {
+      "method": "sha256_sort",
+      "key_fields": [
+        "order_seed",
+        "arm_id"
+      ],
+      "manual_reordering_forbidden": true
+    },
+    "forbidden_selection_inputs": [
+      "confirmation snapshot",
+      "confirmation outcome",
+      "heldout physical future",
+      "arm terminal cost from another replicate"
+    ]
+  },
+  "cohorts": {
+    "pilot": {
+      "candidate_state_seed_start": 400,
+      "candidate_state_seed_stop": 419,
+      "target_eligible_per_topology": 4,
+      "topologies": [
+        {
+          "code": 1,
+          "name": "maze",
+          "map_spec": "medium-mazes-seed-0000@/dataset/mapf/medium_maps.yaml"
+        },
+        {
+          "code": 2,
+          "name": "maze-b",
+          "map_spec": "medium-mazes-seed-0001@/dataset/mapf/medium_maps.yaml"
+        }
+      ],
+      "selection_rule": "first action-independent eligible snapshots in ascending state-seed order",
+      "snapshot_capture_repetitions": 2,
+      "eligibility_rule": "both captures eligible and semantic signatures identical",
+      "insufficient_cohort_policy": "abort_without_extending_seed_range",
+      "expected_cluster_count": 8
+    },
+    "confirmation_reservation": {
+      "candidate_state_seed_start": 500,
+      "candidate_state_seed_stop": 559,
+      "minimum_target_eligible_per_topology": 20,
+      "access_policy": "do_not_capture_or inspect during pilot",
+      "sample_size_policy": "determine from pilot cluster variance, effect, warm acceptance and infrastructure failure rate before confirmation freeze"
+    },
+    "historical_exclusions": {
+      "state_seed_ranges": [
+        "100..149",
+        "200..239",
+        "300..349"
+      ],
+      "reason": "previous development or publication outcomes have already been inspected"
+    }
+  },
+  "seeds": {
+    "pilot_solver_base": 80000000,
+    "confirmation_solver_base": 90000000,
+    "topology_stride": 1000000,
+    "state_stride": 1000,
+    "replicate_stride": 10,
+    "solver_codes": {
+      "de": 1,
+      "pso": 2,
+      "cp_sat": 3
+    },
+    "formula": "base + topology_code*topology_stride + state_seed*state_stride + replicate_index*replicate_stride + solver_code",
+    "replicate_indices": [
+      0,
+      1,
+      2
+    ],
+    "bootstrap": 20260808,
+    "order_base": 81000000,
+    "namespace_overlap_forbidden": true
+  },
+  "budget": {
+    "accounting": "end_to_end_wall",
+    "total_wall_ms_grid": [
+      5000,
+      10000,
+      12000
+    ],
+    "primary_total_wall_ms": 12000,
+    "commit_reserve_ms": 200,
+    "cooperative_finalize_reserve_ms": 250,
+    "poll_interval_ms": 10,
+    "t1_fraction_grid": [
+      0.25,
+      0.5,
+      0.75
+    ],
+    "exact_t1_grid_ms": {
+      "5000": [
+        1200,
+        2400,
+        3600
+      ],
+      "10000": [
+        2450,
+        4900,
+        7350
+      ],
+      "12000": [
+        2950,
+        5900,
+        8850
+      ]
+    },
+    "t1_definition": "fraction of total_wall_ms minus commit_reserve_ms",
+    "stage2_budget": "actual remaining selection wall budget after source stop, export, target start and optional import",
+    "reserve_borrowing_forbidden": true,
+    "charged_operations": [
+      "adapter start",
+      "solver start",
+      "progress polling",
+      "cooperative stop",
+      "await",
+      "schedule certification",
+      "export",
+      "warm import",
+      "cleanup",
+      "audit"
+    ]
+  },
+  "live_execution": {
+    "source_stop_rule": "request cooperative stop at T1 minus cooperative_finalize_reserve_ms after a finite incumbent has been observed",
+    "terminal_stop_rule": "request cooperative stop at selection cutoff minus cooperative_finalize_reserve_ms after a finite incumbent has been observed",
+    "early_normal_completion": "accept certified artifact and continue without artificial delay",
+    "no_incumbent_at_stop_guard": "algorithmic_failure_capped_not_infrastructure_exclusion",
+    "hard_cancel": "cleanup fallback only; no incumbent recovery claim",
+    "orphan_request_policy": "abort"
+  },
+  "failure_cost": {
+    "method": "snapshot_specific_serial_upper_bound",
+    "formula": "max(current_time, machine_available_at, frozen_operation_end) + sum_over_residual_operations(max_processing_time_over_alternatives)",
+    "application": "missing feasible incumbent within legal budget is assigned the cap",
+    "certified_objective": "min(certified_makespan, cap)",
+    "post_outcome_exclusion_forbidden": true
+  },
+  "preflight": {
+    "schema_version": "skycausal.fjsp-cooperative-preflight.v1",
+    "required_before_cohort_capture": true,
+    "fixture": {
+      "path": "/infrastructure/dev_seed140_publication_profile.pkl",
+      "sha256": "92539be29998bbe3ae96de8295e9081ef26df239fabda50ae641f79004363226",
+      "cohort_membership": "historical_development_only"
+    },
+    "map_name": "medium-mazes-seed-0000",
+    "map_input_sha256": "09573226333933b6ca6ef51c6b7855d6c7c7ffb167cc9ce18de20653949f4e59",
+    "profile_config_path": "experiment/skycausal/protocols/joint_profiles_publication_v1.json",
+    "profile_config_sha256": "39270a4d5aa31f873f3646f42bcaaeb6649bf94e553a1accc326ec8de27e8f04",
+    "residual_problem_hash": "da6425ed05ef48a1f0499735c0ad202298e26d891bb2e2869faad489850d302e",
+    "scope_hash": "eb76aee155a4a808c20beb094e58245797d63a1a2bab4150445b0c90c1860782",
+    "cooperative_stop_repetitions_per_solver": 50,
+    "solvers": [
+      "de",
+      "pso",
+      "cp_sat"
+    ],
+    "execution_order": "round_robin_de_pso_cp_sat_by_repetition",
+    "solver_seed_base": 82000000,
+    "replicate_stride": 10,
+    "solver_codes": {
+      "de": 1,
+      "pso": 2,
+      "cp_sat": 3
+    },
+    "solver_budget_ms": 5000,
+    "incumbent_wait_limit_ms": 4500,
+    "poll_interval_ms": 10,
+    "finalization_timeout_ms": 250,
+    "solver_config_overrides": {
+      "de": {
+        "maxgen": 10000
+      },
+      "pso": {
+        "maxgen": 10000
+      },
+      "cp_sat": {
+        "time_limit": 5.0,
+        "num_workers": 1
+      }
+    },
+    "percentile_method": "R7_linear",
+    "cooperative_stop_required_for_every_record": true,
+    "fail_fast": true,
+    "resume_policy": "continue_missing_records_only_never_overwrite_failure",
+    "record_schema_version": "skycausal.fjsp-cooperative-preflight-record.v1",
+    "requirements": {
+      "schedule_audit_failure_count": 0,
+      "deadline_overrun_count": 0,
+      "orphan_request_count": 0,
+      "unresolved_request_count": 0,
+      "termination_signal_count": 0,
+      "stop_ack_failure_count": 0,
+      "finalization_p99_ms_max": 200,
+      "finalization_max_ms_max": 250
+    }
+  },
+  "analysis": {
+    "experimental_unit": "physical_snapshot_cluster",
+    "within_cluster_replicates": 3,
+    "replicate_aggregation": "arithmetic_mean_before_cluster_inference",
+    "primary_pilot_contrasts": [
+      "J(a_to_b_cold) - J(a_to_b_warm)",
+      "J(a_uninterrupted) - J(a_to_b_warm)",
+      "J(b_full_budget) - J(a_to_b_warm)"
+    ],
+    "positive_direction": "warm sequence has lower capped makespan",
+    "bootstrap": {
+      "samples": 10000,
+      "method": "topology_stratified_cluster_percentile",
+      "selection_confidence_level": 0.8,
+      "report_confidence_level": 0.95
+    },
+    "cell_score": "minimum one-sided 80 percent lower confidence bound across the three primary pilot contrasts",
+    "selection_rule": {
+      "budget": "select pair and T1 only at primary_total_wall_ms",
+      "eligibility": "all safety gates pass and warm import acceptance equals 1.0",
+      "ranking": "maximize cell_score",
+      "deterministic_tiebreak": [
+        "smaller T1",
+        "lexicographically smaller source solver id"
+      ],
+      "no_positive_cell": "stop after pilot and do not authorize confirmation"
+    },
+    "secondary_reporting": [
+      "all T and T1 cells",
+      "first-incumbent latency",
+      "time-to-improvement trajectory",
+      "warm hint coverage",
+      "transition overhead",
+      "normal completion rate",
+      "algorithmic capped-failure rate"
+    ],
+    "pilot_inference_policy": "estimation and tuning only; no hypothesis-test claim",
+    "future_confirmation": {
+      "selected_pair_and_T1_frozen_before_capture": true,
+      "primary_contrast_family_size": 3,
+      "multiple_comparison_correction": "Holm",
+      "familywise_alpha": 0.05,
+      "paired_test_required": true,
+      "cluster_confidence_interval_required": true
+    }
+  },
+  "abort_gates": {
+    "physical_invariant_violation_count_max": 0,
+    "schedule_audit_failure_count_max": 0,
+    "deadline_overrun_count_max": 0,
+    "orphan_request_count_max": 0,
+    "unresolved_request_count_max": 0,
+    "hash_mismatch_count_max": 0,
+    "hard_cancel_after_observed_incumbent_count_max": 0,
+    "infrastructure_invalid_cluster_count_max": 0,
+    "warm_import_acceptance_required": 1.0,
+    "matrix_cell_coverage_required": 1.0,
+    "failure_action": "stop, preserve all artifacts, diagnose, and issue a new protocol version before rerun"
+  },
+  "expected_workload": {
+    "snapshot_clusters": 8,
+    "replicates_per_cluster": 3,
+    "budget_points": 3,
+    "unique_sequence_arms_per_budget_and_replicate": 15,
+    "maximum_sequence_runs": 1080,
+    "maximum_solver_requests": 1944
+  },
+  "implementation_evidence": {
+    "live_cutoff_runner": {
+      "status": "DEVELOPMENT_VERIFIED",
+      "methods": [
+        "run_live_single",
+        "run_live_switch"
+      ],
+      "features": [
+        "absolute source and terminal stop guards",
+        "cooperative finalization reserve",
+        "early normal completion",
+        "no-incumbent algorithmic failure classification",
+        "hard-cancel-after-incumbent safety failure classification",
+        "unchanged-poll compression with complete counters",
+        "deny-by-default capability admission",
+        "best certified source-target incumbent retention"
+      ],
+      "focused_tests": "17/17 PASS",
+      "full_skycausal_regression": "291/291 PASS",
+      "synthetic_real_service_smoke": {
+        "status": "PASS",
+        "problem": "5 jobs x 3 operations x 4 machines",
+        "source": "de",
+        "target": "cp_sat",
+        "transition_mode": "warm_switch",
+        "total_wall_ms": 5000,
+        "commit_reserve_ms": 200,
+        "stage1_budget_ms": 1000,
+        "cooperative_finalize_reserve_ms": 250,
+        "poll_interval_ms": 10,
+        "source_completion_mode": "cooperative_stop",
+        "source_first_incumbent_elapsed_ms": 237.709208,
+        "source_finalization_wall_ms": 46.182875,
+        "target_completion_mode": "normal_completion",
+        "hinted_operation_count": 15,
+        "hint_coverage": 1.0,
+        "final_objective": 10.0,
+        "end_to_end_wall_ms": 1316.906,
+        "remaining_selection_ms": 3483,
+        "source_orphan_request_count": 0,
+        "target_orphan_request_count": 0,
+        "quality_claim_authorized": false
+      },
+      "images": {
+        "de": "sha256:4bcf5772141f1757a4071c85e30257b096d6ad4cfcf5084c668b437e62221f05",
+        "cp_sat": "sha256:2ef5219ec4e3ca96bd2a64b4ef179feafe8e632efbcfcad19e7d1e0a00d942e0"
+      }
+    }
+  },
+  "pilot_arm_execution_blockers": [
+    "pilot cohort snapshot manifest has not been captured",
+    "preflight has not been executed",
+    "solver code commits and immutable image digests are not frozen"
+  ],
+  "confirmation_blockers": [
+    "development pilot has not been executed",
+    "pair and T1 have not been selected and frozen",
+    "confirmation sample size has not been frozen",
+    "native checkpoint-resume control remains unsupported"
+  ]
+}

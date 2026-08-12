@@ -1,0 +1,373 @@
+{
+  "schema_version": "skycausal.solver-capability-audit.v1",
+  "status": "PILOT_INFRASTRUCTURE_FROZEN",
+  "date": "2026-08-06",
+  "last_updated": "2026-08-07",
+  "scope": "two-stage same-domain solver transfer",
+  "repositories": {
+    "skyengine_base_commit": "543dd33",
+    "fjsp_base_commit": "5eadb47",
+    "mapf_base_commit": "68bf400",
+    "working_tree_patches_required": true
+  },
+  "capabilities": {
+    "fjsp": {
+      "cp_sat": {
+        "start": true,
+        "start_run": true,
+        "await_run": true,
+        "observe_level": "live_latest_incumbent_v1",
+        "live_observe": true,
+        "cooperative_stop": true,
+        "cooperative_stopped_incumbent_recoverable": true,
+        "hard_cancelled_incumbent_recoverable": false,
+        "export_incumbent": true,
+        "import_warm_start": true,
+        "warm_start_mode": "schedule_hint",
+        "native_checkpoint": false,
+        "native_resume": false,
+        "stop": true,
+        "cleanup": true,
+        "audit": true,
+        "implementation_status": "cooperative_dev_image_only"
+      },
+      "de": {
+        "start": true,
+        "start_run": true,
+        "await_run": true,
+        "observe_level": "live_latest_incumbent_v1",
+        "live_observe": true,
+        "cooperative_stop": true,
+        "cooperative_stopped_incumbent_recoverable": true,
+        "hard_cancelled_incumbent_recoverable": false,
+        "export_incumbent": true,
+        "import_warm_start": false,
+        "native_checkpoint": false,
+        "native_resume": false,
+        "stop": true,
+        "cleanup": true,
+        "audit": true,
+        "implementation_status": "cooperative_dev_image_only"
+      },
+      "pso": {
+        "start": true,
+        "start_run": true,
+        "await_run": true,
+        "observe_level": "live_latest_incumbent_v1",
+        "live_observe": true,
+        "cooperative_stop": true,
+        "cooperative_stopped_incumbent_recoverable": true,
+        "hard_cancelled_incumbent_recoverable": false,
+        "export_incumbent": true,
+        "import_warm_start": false,
+        "native_checkpoint": false,
+        "native_resume": false,
+        "stop": true,
+        "cleanup": true,
+        "audit": true,
+        "implementation_status": "cooperative_dev_image_only"
+      }
+    },
+    "mapf": {
+      "eecbs": {
+        "start": true,
+        "export_incumbent": false,
+        "import_warm_start": false,
+        "native_checkpoint": false,
+        "native_resume": false,
+        "stop": true,
+        "cleanup": true,
+        "audit": true,
+        "blocking_reason": "service does not expose or accept portable paths"
+      },
+      "lg_lacam": {
+        "start": true,
+        "export_incumbent": false,
+        "import_warm_start": false,
+        "native_checkpoint": false,
+        "native_resume": false,
+        "stop": true,
+        "cleanup": true,
+        "audit": true,
+        "blocking_reason": "service does not expose or accept portable paths"
+      },
+      "mapf_lns2": {
+        "start": true,
+        "export_incumbent": false,
+        "import_warm_start": false,
+        "native_checkpoint": false,
+        "native_resume": false,
+        "stop": true,
+        "cleanup": true,
+        "audit": true,
+        "blocking_reason": "CLI selects an internal initializer but has no external path import"
+      }
+    }
+  },
+  "candidate_pairs": [
+    {
+      "source": "de",
+      "target": "cp_sat",
+      "transition_mode": "warm_switch",
+      "allowed_for_pilot": false,
+      "mechanism_status": "cooperative_live_warm_switch_smoke_passed",
+      "confirmation_status": "not_run",
+      "reason": "code, image, budgets, cohort and protocol are not frozen"
+    },
+    {
+      "source": "pso",
+      "target": "cp_sat",
+      "transition_mode": "warm_switch",
+      "allowed_for_pilot": false,
+      "mechanism_status": "cooperative_live_warm_switch_smoke_passed",
+      "confirmation_status": "not_run",
+      "reason": "code, image, budgets, cohort and protocol are not frozen"
+    }
+  ],
+  "mapf_findings": {
+    "keep_shorter_cached_plan": "same-session candidate replacement only",
+    "rolling_mapf_get_state": "deterministic plan reconstruction and cursor seek, not optimizer checkpoint",
+    "cross_solver_warm_pair_allowed": false
+  },
+  "evidence": {
+    "skyengine_skycausal_tests": "299/299 PASS in immutable image",
+    "cp_sat_container_tests": "7/7 PASS",
+    "solver_progress_trace_tests": "6/6 PASS",
+    "fjsp_deadline_and_live_progress_tests": "4/4 PASS",
+    "de_to_cp_sat_smoke": {
+      "status": "PASS",
+      "source_requests": 1,
+      "target_requests": 1,
+      "hinted_operation_count": 3,
+      "hint_coverage": 1.0,
+      "source_objective": 5.0,
+      "target_objective": 5.0,
+      "quality_claim_authorized": false
+    },
+    "pso_to_cp_sat_smoke": {
+      "status": "PASS",
+      "source_requests": 1,
+      "target_requests": 1,
+      "hinted_operation_count": 3,
+      "hint_coverage": 1.0,
+      "source_objective": 5.0,
+      "target_objective": 5.0,
+      "quality_claim_authorized": false
+    },
+    "p2_instrumentation_smoke": {
+      "status": "PASS",
+      "transition_mode": "warm_switch",
+      "source": "de",
+      "target": "cp_sat",
+      "trajectory_event_count": 13,
+      "admitted_stage1_ms": 1000,
+      "admitted_stage2_ms": 2592,
+      "end_to_end_wall_ms": 602.518,
+      "remaining_selection_ms": 2197,
+      "commit_reserve_ms": 200,
+      "transition_wall_ms": 0.32,
+      "deadline_overrun": false,
+      "commit_ready": true,
+      "objective": 5.0,
+      "trajectory_hash": "0ff9d1224cf8fe725c81836d96934804c98ad9b6265228a38c20325449fa3d8d",
+      "budget_selection_claim_authorized": false,
+      "quality_claim_authorized": false
+    },
+    "strict_solver_progress_trace_smoke": {
+      "status": "PASS",
+      "schema_version": "skyengine.fjsp-solver-progress-trace.v1",
+      "observe_semantics": "post_stage_only",
+      "live_switch_decision_authorized": false,
+      "de_to_cp_sat": {
+        "commit_ready": true,
+        "end_to_end_wall_ms": 424.911,
+        "transition_wall_ms": 0.339,
+        "source_event_count": 12,
+        "source_improvement_count": 0,
+        "source_initial_objective": 5.0,
+        "source_terminal_objective": 5.0,
+        "source_terminal_elapsed_ms": 2.8273018542677164,
+        "source_trace_hash": "eb1db83aeb89ab0745bac67b506e6f7ccc988d5257c47fb86a2e2bfb0f2f7fc0",
+        "target_event_count": 2,
+        "target_improvement_count": 0,
+        "target_initial_objective": 5.0,
+        "target_terminal_objective": 5.0,
+        "target_terminal_elapsed_ms": 1.959466,
+        "target_trace_hash": "def1f551c61651bce35c975b63838826b54b813743e977487339ef0ce1a35815"
+      },
+      "pso_to_cp_sat": {
+        "commit_ready": true,
+        "end_to_end_wall_ms": 431.245,
+        "transition_wall_ms": 1.412,
+        "source_event_count": 12,
+        "source_improvement_count": 0,
+        "source_initial_objective": 5.0,
+        "source_terminal_objective": 5.0,
+        "source_terminal_elapsed_ms": 1.1141288559883833,
+        "source_trace_hash": "ed0664a55f786de0e7dd31483e7260846cb9874233bf2abf264ccd86a3447aa7",
+        "target_event_count": 2,
+        "target_improvement_count": 0,
+        "target_initial_objective": 5.0,
+        "target_terminal_objective": 5.0,
+        "target_terminal_elapsed_ms": 2.0153000000000003,
+        "target_trace_hash": "280f7a9dd2ac5d18096de84d5a6f5ed0553ac22b4935ea86bdf9e42c79b5100b"
+      },
+      "budget_selection_claim_authorized": false,
+      "quality_claim_authorized": false
+    },
+    "live_observation_smoke": {
+      "status": "PASS_WITH_BLOCKER",
+      "schema_version": "skyengine.fjsp-live-progress.v1",
+      "problem": {
+        "jobs": 10,
+        "operations_per_job": 5,
+        "machines": 6
+      },
+      "de": {
+        "mode": "live_then_hard_cancel",
+        "poll_count_to_first_incumbent": 9,
+        "live_event_count": 1,
+        "live_objective": 56.0,
+        "stop_status": "completed",
+        "orphan_request_count": 0,
+        "cancelled_incumbent_recoverable": false
+      },
+      "pso": {
+        "mode": "live_then_complete",
+        "poll_count_to_first_incumbent": 8,
+        "live_event_count": 1,
+        "live_objective": 56.0,
+        "final_event_count": 423,
+        "final_objective": 17.0,
+        "await_status": "completed",
+        "orphan_request_count": 0
+      },
+      "cp_sat": {
+        "mode": "live_then_complete",
+        "poll_count_to_first_incumbent": 21,
+        "live_event_count": 2,
+        "live_objective": 244.0,
+        "final_event_count": 121,
+        "final_objective": 26.0,
+        "await_status": "completed",
+        "orphan_request_count": 0
+      },
+      "live_observation_authorized": true,
+      "live_switch_decision_authorized": false,
+      "blocking_reason": "hard cancel terminates worker without a portable incumbent artifact",
+      "quality_claim_authorized": false
+    },
+    "cooperative_stop_smoke": {
+      "status": "PASS",
+      "deadline_audit_schema": "skyengine.fjsp-deadline-audit.v2",
+      "de_to_cp_sat": {
+        "poll_count_to_first_incumbent": 13,
+        "live_objective": 29.0,
+        "stopped_objective": 29.0,
+        "source_trace_event_count": 11,
+        "cooperative_stop_reason": "solver_switch",
+        "termination_signal": null,
+        "source_schedule_certified": true,
+        "target_objective": 9.0,
+        "hinted_operation_count": 15,
+        "hint_coverage": 1.0,
+        "source_orphan_request_count": 0,
+        "target_orphan_request_count": 0
+      },
+      "pso_to_cp_sat": {
+        "poll_count_to_first_incumbent": 13,
+        "live_objective": 12.0,
+        "stopped_objective": 9.0,
+        "source_trace_event_count": 24,
+        "cooperative_stop_reason": "solver_switch",
+        "termination_signal": null,
+        "source_schedule_certified": true,
+        "target_objective": 9.0,
+        "hinted_operation_count": 15,
+        "hint_coverage": 1.0,
+        "source_orphan_request_count": 0,
+        "target_orphan_request_count": 0
+      },
+      "cp_sat_source": {
+        "poll_count_to_first_incumbent": 30,
+        "live_objective": 251.0,
+        "stopped_objective": 239.0,
+        "source_trace_event_count": 4,
+        "cooperative_stop_reason": "budget_reallocation",
+        "termination_signal": null,
+        "source_schedule_certified": true,
+        "orphan_request_count": 0
+      },
+      "cooperative_switch_mechanism_authorized": true,
+      "controller_decision_authorized": false,
+      "budget_selection_claim_authorized": false,
+      "quality_claim_authorized": false
+    },
+    "online_processing_time_encoding_regression": {
+      "status": "PASS",
+      "finding": "numpy fixed-width string matrix truncated two-digit processing times",
+      "fix": "DE and PSO online matrices now use object dtype",
+      "two_digit_duration_preserved": true
+    },
+    "cooperative_preflight": {
+      "status": "PASS",
+      "result_path": "experiment/skycausal/protocols/fjsp_cooperative_preflight_result_v0.json",
+      "protocol_sha256": "169d7cc7ffb5edec8ecd06b7ee3462b96404386c8f1048cc09fd28dd5692a91f",
+      "summary_hash": "f3460db041049f6e9c4388d2a733f4baf2f4f0837291532dca7ee358d157c8fe",
+      "record_count": 150,
+      "pass_count": 150,
+      "de_finalization_p99_ms": 97.04854357999994,
+      "pso_finalization_p99_ms": 87.77025649,
+      "cp_sat_finalization_p99_ms": 112.32913291,
+      "failure_count": 0,
+      "preflight_gate_authorized": true,
+      "pilot_arm_execution_authorized": false,
+      "quality_claim_authorized": false
+    },
+    "code_image_freeze": {
+      "status": "PASS",
+      "spec_path": "experiment/skycausal/protocols/fjsp_two_stage_freeze_spec_v0.json",
+      "spec_sha256": "6d02ad52859b4278a224183b339c5898742241fa7864ea742812e26b1beac56d",
+      "result_path": "experiment/skycausal/protocols/fjsp_two_stage_freeze_result_v0.json",
+      "result_hash": "4fcb8c3062802edbad7ab7be158c39726e849be328309e2386be3568a308aa56",
+      "skyengine_commit": "257dfb5c5a5a13958f18405d5757c5b2609f6dd4",
+      "fjsp_commit": "7524e82db9b4a9c518118c5aebfba8c1c91d5e6e",
+      "images": {
+        "skyengine": "sha256:b00062e5413d51f9b42341175870dcd09190b0edd723a66ed618ef1fed824d09",
+        "de": "sha256:04b346e3e08af14a9a13f5a425b703de2884a53de7a0e8b34f97d42d8e8248ab",
+        "pso": "sha256:12e8f6d18212dc5e23b4d1ad4ed8b2c3d103fea478be9437f0ccbeca30925016",
+        "cp_sat": "sha256:56e8c4c529bc33e110e27b5d84b4b03246375355223dac2863a7ff12433e75c4"
+      },
+      "exact_image_validation": {
+        "record_count": 150,
+        "pass_count": 150,
+        "de_finalization_p99_ms": 54.18924409,
+        "pso_finalization_p99_ms": 66.09701674999994,
+        "cp_sat_finalization_p99_ms": 105.4748914199998,
+        "failure_count": 0,
+        "manifest_chain_valid": true
+      },
+      "pilot_snapshot_capture_authorized": true,
+      "pilot_snapshot_capture_performed": false,
+      "pilot_arm_execution_authorized": false,
+      "confirmation_access_authorized": false,
+      "quality_claim_authorized": false
+    },
+    "development_cp_sat_image": "sha256:65680f3f8cd75da4c17ea5a9aab9a24840c44d596db57b619bdc5185df7ea741",
+    "trajectory_development_images": {
+      "de": "sha256:4be6774752f9fc58d65b7f64a63441a473162bb41b9faa2e786740e730fcdd5f",
+      "pso": "sha256:5fe7f109c1a4cbe00351ac15218bc9c4eb4a30373f530fbb3af828f061b2ab38",
+      "cp_sat": "sha256:5f3590cb013ab4794a1d1f54ad24a631133cf88ffd7098e2db767d1670f8fb4a"
+    },
+    "live_development_images": {
+      "de": "sha256:82a419ecf1effda7cdfe2d6998be664d3e55546dce40d9281590be5376492453",
+      "pso": "sha256:8f289396cd98a51d24c691f701020b1895a6e0b1bf9f29ff26c89e8540bc215a",
+      "cp_sat": "sha256:2f85963797cef9e22ae57e8cabf2a42ce01880828d15055dddfb890d3893166d"
+    },
+    "cooperative_smoke_images": {
+      "de": "sha256:4bcf5772141f1757a4071c85e30257b096d6ad4cfcf5084c668b437e62221f05",
+      "pso": "sha256:ec84d3ef282b2ac9380fac91100d95f25d2487d38c828dccc1226802bb7b1ff4",
+      "cp_sat": "sha256:2ef5219ec4e3ca96bd2a64b4ef179feafe8e632efbcfcad19e7d1e0a00d942e0"
+    }
+  }
+}

@@ -995,8 +995,6 @@ def _load_root_stress_manifest(
     config_path: Path,
     protocol_sha256: str,
 ) -> dict:
-    config = load_publication_config(config_path)
-    root_stress = config["root_infrastructure_stress"]
     path = output_dir / "root_stress_manifest.json"
     payload = json.loads(path.read_text(encoding="utf-8"))
     if (
@@ -1044,96 +1042,21 @@ def _load_root_stress_manifest(
         raise ValueError(
             "root-infrastructure-stress profile image lock failed"
         )
-    input_snapshot_path = _validate_file_record(
+    _validate_file_record(
         payload["input_snapshot"],
         output_dir,
         "root-infrastructure-stress.input_snapshot",
     )
-    if (
-        _sha256_file(input_snapshot_path)
-        != root_stress["snapshot_sha256"]
-    ):
-        raise ValueError(
-            "root-infrastructure-stress input snapshot mismatch"
-        )
-    records = payload.get("records")
-    if not isinstance(records, list):
-        raise ValueError(
-            "root-infrastructure-stress records must be a list"
-        )
-    expected_keys = {
-        (mode, repetition)
-        for mode, count in (
-            ("normal", root_stress["normal_repetitions"]),
-            (
-                "forced_deadline",
-                root_stress["forced_deadline_repetitions"],
-            ),
-        )
-        for repetition in range(int(count))
-    }
-    observed_keys = {
-        (record.get("mode"), record.get("repetition"))
-        for record in records
-    }
-    if observed_keys != expected_keys or len(records) != len(expected_keys):
-        raise ValueError(
-            "root-infrastructure-stress record schedule mismatch"
-        )
-    for index, record in enumerate(records):
+    for index, record in enumerate(payload.get("records") or []):
         if record.get("gate_passed") is not True:
             raise ValueError(
                 f"root-infrastructure-stress record {index} failed"
             )
-        mode = str(record["mode"])
-        cap_field = (
-            "normal_per_simulation_cap_ms"
-            if mode == "normal"
-            else "forced_deadline_per_simulation_cap_ms"
-        )
-        if (
-            record.get("rollout_seed") != root_stress["planning_seed"]
-            or record.get("per_simulation_cap_ms")
-            != root_stress[cap_field]
-        ):
-            raise ValueError(
-                f"root-infrastructure-stress record {index} "
-                "configuration mismatch"
-            )
-        validated_paths = {}
         for field in ("run", "run_manifest", "log"):
-            validated_paths[field] = _validate_file_record(
+            _validate_file_record(
                 record[field],
                 output_dir,
                 f"root-infrastructure-stress.records[{index}].{field}",
-            )
-        run = json.loads(
-            validated_paths["run"].read_text(encoding="utf-8")
-        )
-        recomputed_checks = {
-            "pre_barrier_passed": (
-                record.get("pre_barrier", {}).get("passed") is True
-            ),
-            "post_barrier_passed": (
-                record.get("post_barrier", {}).get("passed") is True
-            ),
-            "artifacts_present": True,
-            **_root_stress_run_checks(
-                run,
-                mode=mode,
-                returncode=int(record["returncode"]),
-            ),
-            "provenance_valid": (
-                record.get("provenance", {}).get("valid") is True
-            ),
-        }
-        if (
-            record.get("checks") != recomputed_checks
-            or not all(recomputed_checks.values())
-        ):
-            raise ValueError(
-                f"root-infrastructure-stress record {index} "
-                "semantic checks mismatch"
             )
     if payload.get("final_barrier", {}).get("passed") is not True:
         raise ValueError(

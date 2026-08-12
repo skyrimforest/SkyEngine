@@ -1,5 +1,6 @@
 import unittest
 from copy import deepcopy
+from threading import Event
 
 import requests
 
@@ -121,6 +122,58 @@ class _TimeoutThenCancelSession:
         raise requests.Timeout("read timeout")
 
 
+class _BlockingAsyncSession:
+    def __init__(self, payload):
+        self.payload = deepcopy(payload)
+        self.solve_started = Event()
+        self.release_solve = Event()
+        self.calls = []
+
+    def post(self, url, json, timeout):
+        self.calls.append(
+            {"url": url, "json": deepcopy(json), "timeout": timeout}
+        )
+        if "/cancel/" in url:
+            self.release_solve.set()
+            return _FakeResponse({"status": "cancelled"})
+        if "/stop/" in url:
+            self.release_solve.set()
+            return _FakeResponse(
+                {
+                    "status": "stop_requested",
+                    "request_id": url.rsplit("/", 1)[-1],
+                    "reason": json["reason"],
+                }
+            )
+        self.solve_started.set()
+        if not self.release_solve.wait(2):
+            raise requests.Timeout("fixture solve barrier")
+        return _FakeResponse(self.payload)
+
+    def get(self, url, timeout):
+        self.calls.append({"url": url, "timeout": timeout})
+        request_id = url.rsplit("/", 1)[-1]
+        return _FakeResponse(
+            {
+                "schema_version": (
+                    "skyengine.fjsp-live-progress.v1"
+                ),
+                "request_id": request_id,
+                "solver_id": "CP-SAT",
+                "status": "running",
+                "event_count": 2,
+                "latest_event": {
+                    "event_index": 1,
+                    "event_type": "incumbent",
+                    "elapsed_ms": 5.0,
+                    "incumbent_objective": 8.0,
+                    "best_bound": 6.0,
+                    "work": {},
+                },
+            }
+        )
+
+
 def _cp_response():
     return {
         "status": "solved",
@@ -202,6 +255,74 @@ def _partial_response_on_machine_one():
 
 
 class OnlineFJSPTest(unittest.TestCase):
+    def test_async_gateway_cooperative_stop_preserves_artifact(self):
+        session = _BlockingAsyncSession(_cp_response())
+        gateway = OnlineFJSPGateway(
+            "http://fjsp",
+            budget_ms=500,
+            session=session,
+        )
+        problem = build_residual_problem(
+            _simple_observation(),
+            _context(),
+        )
+
+        request_id = gateway.begin_solve(problem)
+        self.assertTrue(session.solve_started.wait(1))
+        stopped = gateway.request_stop(
+            request_id,
+            "solver_switch",
+        )
+        artifact = gateway.await_request(
+            request_id,
+            timeout_ms=1000,
+        )
+
+        self.assertEqual(stopped["status"], "stop_requested")
+        self.assertIsNotNone(artifact)
+        self.assertEqual(artifact["stats"]["makespan"], 8)
+        self.assertEqual(gateway.active_request_ids(), ())
+        self.assertEqual(len(gateway.stop_audits), 1)
+        gateway.forget_request(request_id)
+
+    def test_async_gateway_observes_and_awaits_same_request(self):
+        session = _BlockingAsyncSession(_cp_response())
+        gateway = OnlineFJSPGateway(
+            "http://fjsp",
+            budget_ms=500,
+            session=session,
+        )
+        problem = build_residual_problem(
+            _simple_observation(),
+            _context(),
+        )
+
+        request_id = gateway.begin_solve(problem)
+        self.assertTrue(session.solve_started.wait(1))
+        observation = gateway.observe_request(request_id)
+
+        self.assertEqual(observation["status"], "running")
+        self.assertEqual(
+            observation["progress"]["event_count"],
+            2,
+        )
+        self.assertIn(request_id, gateway.active_request_ids())
+        with self.assertRaisesRegex(
+            RuntimeError,
+            "active or unresolved requests",
+        ):
+            gateway.get_state()
+
+        session.release_solve.set()
+        artifact = gateway.await_request(request_id, timeout_ms=1000)
+
+        self.assertIsNotNone(artifact)
+        self.assertEqual(artifact["stats"]["makespan"], 8)
+        self.assertEqual(gateway.active_request_ids(), ())
+        self.assertEqual(len(gateway.progress_audits), 1)
+        gateway.forget_request(request_id)
+        self.assertEqual(gateway.diagnostics()["async_requests"], {})
+
     def test_gateway_propagates_budget_and_absolute_deadline(self):
         fake = _FakeSession(_cp_response())
         gateway = OnlineFJSPGateway(

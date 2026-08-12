@@ -1,0 +1,105 @@
+{
+  "schema_version": "skycausal.fjsp-two-stage-freeze-result.v1",
+  "result_id": "fjsp_two_stage_freeze_result_v0",
+  "date": "2026-08-07",
+  "status": "PASS",
+  "spec": {
+    "path": "experiment/skycausal/protocols/fjsp_two_stage_freeze_spec_v0.json",
+    "sha256": "6d02ad52859b4278a224183b339c5898742241fa7864ea742812e26b1beac56d"
+  },
+  "pilot_protocol": {
+    "path": "experiment/skycausal/protocols/fjsp_two_stage_pilot_v0.json",
+    "sha256": "169d7cc7ffb5edec8ecd06b7ee3462b96404386c8f1048cc09fd28dd5692a91f"
+  },
+  "code": {
+    "skyengine_commit": "257dfb5c5a5a13958f18405d5757c5b2609f6dd4",
+    "fjsp_commit": "7524e82db9b4a9c518118c5aebfba8c1c91d5e6e"
+  },
+  "images": {
+    "skyengine": "sha256:b00062e5413d51f9b42341175870dcd09190b0edd723a66ed618ef1fed824d09",
+    "de": "sha256:04b346e3e08af14a9a13f5a425b703de2884a53de7a0e8b34f97d42d8e8248ab",
+    "pso": "sha256:12e8f6d18212dc5e23b4d1ad4ed8b2c3d103fea478be9437f0ccbeca30925016",
+    "cp_sat": "sha256:56e8c4c529bc33e110e27b5d84b4b03246375355223dac2863a7ff12433e75c4"
+  },
+  "artifact": {
+    "path": "artifacts/skycausal_fjsp_freeze_validation_v0_257dfb5c_7524e82d",
+    "record_count": 150,
+    "start_manifest_hash": "798a40464057855ebadf7a489e3602ba87765de132c2d8f28a4a1152ea7c8e43",
+    "summary_hash": "f51881affb10718c7e4d48982c960438d9b69b087a6bf87460800589b2c20983",
+    "completed_manifest_hash": "b2668c4aeb45fcc7e3f7212dfcb27951c33d0eef1343deec11ab04f87c5dceb0",
+    "file_sha256": {
+      "manifest.start.json": "ebb03cd2a0d82beb21a7c9121f69173f88e716c57c41f7a3e9ffac5e38fb334e",
+      "summary.json": "26d90ee85a4e7620c978cc67f214a712bad07f06bbc83d8c7fa84d7d5e2d8020",
+      "manifest.json": "94e300bc60f0ca8b87526cc01e7b50d5ec089226e162d37b884f3c8e4aa7f6c8",
+      "residual_problem.json": "bc2a69653e1ec0c14f128bbfc4a979e75c43e27c800cd7d9ecf8776320c526f2"
+    }
+  },
+  "fixture": {
+    "snapshot_sha256": "92539be29998bbe3ae96de8295e9081ef26df239fabda50ae641f79004363226",
+    "residual_problem_hash": "da6425ed05ef48a1f0499735c0ad202298e26d891bb2e2869faad489850d302e",
+    "reschedulable_operation_count": 18,
+    "scope_hash": "eb76aee155a4a808c20beb094e58245797d63a1a2bab4150445b0c90c1860782",
+    "pilot_cohort_member": false,
+    "confirmation_cohort_member": false
+  },
+  "execution": {
+    "order": "round_robin_de_pso_cp_sat_by_repetition",
+    "repetitions_per_solver": 50,
+    "total_requests": 150,
+    "percentile_method": "R7_linear",
+    "all_records_cooperative_stop": true
+  },
+  "gate": {
+    "passed": true,
+    "de": {
+      "record_count": 50,
+      "pass_count": 50,
+      "finalization_p99_ms": 54.18924409,
+      "finalization_max_ms": 54.294084
+    },
+    "pso": {
+      "record_count": 50,
+      "pass_count": 50,
+      "finalization_p99_ms": 66.09701674999994,
+      "finalization_max_ms": 79.486083
+    },
+    "cp_sat": {
+      "record_count": 50,
+      "pass_count": 50,
+      "finalization_p99_ms": 105.4748914199998,
+      "finalization_max_ms": 149.348042
+    },
+    "failure_counts": {
+      "schedule_audit": 0,
+      "deadline_overrun": 0,
+      "orphan_request": 0,
+      "unresolved_request": 0,
+      "termination_signal": 0,
+      "stop_ack": 0
+    }
+  },
+  "verification": {
+    "oci_revision_matches_freeze_commits": true,
+    "source_image_file_hashes_match": true,
+    "clean_image_skycausal_tests": "299/299 PASS",
+    "clean_image_cp_sat_artifact_tests": "7/7 PASS",
+    "source_mount_used": false,
+    "signed_record_count": 150,
+    "record_order_matches_protocol": true,
+    "record_hashes_match_summary": true,
+    "gate_recomputed_equal": true,
+    "manifest_chain_valid": true
+  },
+  "authorization": {
+    "exact_image_validation": true,
+    "pilot_snapshot_capture": true,
+    "pilot_snapshot_capture_performed": false,
+    "pilot_arm_execution": false,
+    "confirmation_access": false,
+    "quality_claim": false
+  },
+  "remaining_pilot_arm_blockers": [
+    "pilot cohort snapshot manifest has not been captured and audited"
+  ],
+  "result_hash": "4fcb8c3062802edbad7ab7be158c39726e849be328309e2386be3568a308aa56"
+}

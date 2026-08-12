@@ -25,18 +25,10 @@ def _fjsp_deadline_accounted(row: dict) -> bool:
     audit = control.get("deadline_audit") or {}
     if row.get("fjsp_fallback_used") is True:
         cancel = control.get("cancel") or {}
-        audited_worker_error = (
-            row.get("fjsp_fallback_reason") == "worker_error"
-            and audit.get("status") == "completed"
-            and isinstance(audit.get("returncode"), int)
-            and audit.get("returncode") != 0
-            and bool(control.get("request_id"))
-        )
         return (
             audit.get("status")
             in {"hard_deadline_exceeded", "cancelled"}
             or cancel.get("status") in {"cancelled", "not_active"}
-            or audited_worker_error
         )
     return audit.get("status") == "completed"
 

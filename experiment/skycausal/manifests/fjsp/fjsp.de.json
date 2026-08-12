@@ -1,0 +1,101 @@
+{
+  "schema_version": "skycausal.solver-manifest.v1",
+  "solver_id": "fjsp.de",
+  "solver_version": "sha256:04b346e3e08af14a9a13f5a425b703de2884a53de7a0e8b34f97d42d8e8248ab",
+  "domain": "fjsp",
+  "algorithm": "de",
+  "service_url": "http://sky-v2-fjsp-de:8002",
+  "image_digest": "sha256:04b346e3e08af14a9a13f5a425b703de2884a53de7a0e8b34f97d42d8e8248ab",
+  "config_schema": {
+    "type": "object",
+    "additional_properties": false,
+    "required": [
+      "Cr",
+      "F",
+      "init_strategy",
+      "maxgen",
+      "popsize",
+      "seed"
+    ],
+    "properties": {
+      "Cr": {
+        "type": "number",
+        "minimum": 0.0,
+        "maximum": 1.0
+      },
+      "F": {
+        "type": "number",
+        "minimum": 0.0,
+        "maximum": 2.0
+      },
+      "init_strategy": {
+        "type": "string",
+        "enum": [
+          "extreme",
+          "random"
+        ]
+      },
+      "maxgen": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      },
+      "popsize": {
+        "type": "integer",
+        "minimum": 2,
+        "maximum": 1000
+      },
+      "seed": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "default_config": {
+    "Cr": 0.1,
+    "F": 0.1,
+    "init_strategy": "extreme",
+    "maxgen": 10000,
+    "popsize": 30,
+    "seed": 42
+  },
+  "min_budget_ms": 500,
+  "max_budget_ms": 12000,
+  "capabilities": [
+    "audit",
+    "await_run",
+    "cleanup",
+    "continue_run",
+    "export_incumbent",
+    "live_observe",
+    "observe",
+    "request_stop",
+    "start",
+    "start_run",
+    "stop"
+  ],
+  "safe_switch_boundaries": [
+    "no_loaded_transport"
+  ],
+  "runtime": {
+    "cancel_ack_timeout_ms": 250,
+    "cancellation_grace_ms": 50,
+    "cooperative_finalize_reserve_ms": 250,
+    "poll_interval_ms": 10,
+    "require_solver_progress_trace": true,
+    "seed_parameter": "seed",
+    "timeout_grace_ms": 2000
+  },
+  "resources": {
+    "cpu_threads": 1,
+    "gpu_required": false,
+    "max_concurrent_requests": 1
+  },
+  "admission_tier": "shadow",
+  "metadata": {
+    "budget_range_status": "development_candidate_not_calibrated",
+    "capability_evidence": "fjsp_two_stage_freeze_result_v0",
+    "native_checkpoint": false,
+    "warm_start_mode": "unsupported"
+  }
+}
