@@ -69,7 +69,7 @@ dataset/minimal/mapf/tiny_8x8.yaml
 ### Python 回归
 
 ```text
-45 passed in 2.30s
+45 passed
 ```
 
 覆盖：
@@ -105,7 +105,7 @@ docker compose -f docker-compose-dev.yaml up \
 
 ```text
 镜像：skyengine-online:dev
-摘要：sha256:916e9c3a6e52f8536e8828211d21c282114ccfb025e45e8660a22a9c7fe404c4
+摘要：sha256:cc99efe5818206c6acfa94b63af52f26545dd4333ef73d2135b6bab5f6acd627
 Compose smoke：8/8 PASS
 termination_reason=job_done
 final_step=77
