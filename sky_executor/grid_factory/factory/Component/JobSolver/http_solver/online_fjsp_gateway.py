@@ -25,6 +25,7 @@ class OnlineFJSPGatewayError(RuntimeError):
 def _machine_source_for_first_operation(
     job: dict,
     selected: list[dict],
+    committed_machine=None,
 ) -> list[int] | None:
     first_op_id = int(selected[0]["op_id"])
     if first_op_id == 0:
@@ -38,22 +39,98 @@ def _machine_source_for_first_operation(
         return None
     previous = max(predecessors, key=lambda item: int(item["op_id"]))
     machine_id = previous.get("assigned_machine")
+    if machine_id is None and committed_machine is not None:
+        machine_id = committed_machine(previous)
     if machine_id is None:
         return None
     return [int(machine_id), 0]
+
+
+def _predecessor_processing_bound(
+    predecessor: dict,
+    machine_id: int,
+) -> int:
+    """Conservative processing duration of `predecessor` on `machine_id`.
+
+    Uses the alternative entry for that machine when present, otherwise the
+    maximum over all alternatives (over-estimate keeps releases sound).
+    """
+    alternatives = predecessor.get("alternatives") or []
+    for item in alternatives:
+        if int(item["machine_id"]) == int(machine_id):
+            return max(1, int(math.ceil(float(item["processing_time"]))))
+    if alternatives:
+        return max(
+            1,
+            int(
+                math.ceil(
+                    max(float(item["processing_time"]) for item in alternatives)
+                )
+            ),
+        )
+    return 1
 
 
 def encode_cp_sat_request(
     problem: ResidualFJSPProblem,
     config: dict,
 ) -> tuple[dict, dict]:
-    """Convert a residual problem to the CP-SAT service's compact schema."""
+    """Convert a residual problem to the CP-SAT service's compact schema.
+
+    Soft-commitment mode (``config["soft_commitments"]``): predecessors that
+    are queued at a machine or whose material is in transit no longer make
+    the request "unresolved". Instead the successor's release is pushed to a
+    conservative bound:
+
+      - machine_queue: machine availability + predecessor processing there
+        (exact and sound: the predecessor starts when the machine frees);
+      - transport: ``soft_commitment_travel_allowance`` (default 200 steps,
+        a generous travel bound for grid maps up to ~32x32) + predecessor
+        processing. Over-estimating only idles machines, never schedules
+        work before its material exists.
+
+    Legacy mode (default, ``soft_commitments`` unset/false) keeps the
+    historical behavior of marking these requests unresolved, which made any
+    revision with in-flight commitments impossible to activate.
+    """
     reschedulable = set(problem.reschedulable_operations)
     jobs = {}
     job_release_times = []
     operation_mapping = {}
     first_sources = {}
     unresolved = []
+    soft_commitments = bool(config.get("soft_commitments", False))
+    travel_allowance = max(
+        1, int(config.get("soft_commitment_travel_allowance", 200))
+    )
+
+    # --- 承诺机器解析: assigned_machine 仅在开工后设置; 排队工序在机器
+    # input_queue 里, 在途工序的运输记录带目的地坐标, 可精确映射回机器 ---
+    queue_machine_by_op: dict[str, int] = {}
+    location_to_machine: dict[tuple, int] = {}
+    for machine in problem.machines:
+        mid = int(machine["machine_id"])
+        location_to_machine[tuple(machine["location"])] = mid
+        for op_key in machine.get("input_queue", []) or []:
+            queue_machine_by_op[op_key] = mid
+    transport_destination_by_op: dict[str, tuple] = {}
+    for record in getattr(problem, "transports", []) or []:
+        op_key = record.get("operation")
+        destination = record.get("destination")
+        if op_key is not None and destination is not None:
+            transport_destination_by_op[op_key] = tuple(destination)
+
+    def committed_machine(predecessor: dict) -> int | None:
+        machine_id = predecessor.get("assigned_machine")
+        if machine_id is not None:
+            return int(machine_id)
+        op_key = predecessor["operation"]
+        if op_key in queue_machine_by_op:
+            return queue_machine_by_op[op_key]
+        destination = transport_destination_by_op.get(op_key)
+        if destination is not None:
+            return location_to_machine.get(destination)
+        return None
 
     machine_available_relative = {
         int(machine["machine_id"]): max(
@@ -140,14 +217,52 @@ def encode_cp_sat_request(
                     )
             elif (
                 predecessor is not None
-                and predecessor["commitment"] in {
-                    "machine_queue",
-                    "transport",
-                }
+                and predecessor["commitment"] == "machine_queue"
             ):
-                unresolved.append(first_predecessor)
+                queued_machine = (
+                    committed_machine(predecessor)
+                    if soft_commitments
+                    else predecessor.get("assigned_machine")
+                )
+                if queued_machine is not None:
+                    if soft_commitments:
+                        relative_release = max(
+                            relative_release,
+                            machine_available_relative[int(queued_machine)]
+                            + _predecessor_processing_bound(
+                                predecessor, int(queued_machine)
+                            ),
+                        )
+                else:
+                    unresolved.append(first_predecessor)
+            elif (
+                predecessor is not None
+                and predecessor["commitment"] == "transport"
+            ):
+                target_machine = (
+                    committed_machine(predecessor)
+                    if soft_commitments
+                    else predecessor.get("assigned_machine")
+                )
+                if target_machine is not None:
+                    if soft_commitments:
+                        relative_release = max(
+                            relative_release,
+                            travel_allowance
+                            + _predecessor_processing_bound(
+                                predecessor, int(target_machine)
+                            ),
+                        )
+                else:
+                    unresolved.append(first_predecessor)
         job_release_times.append(relative_release)
-        source = _machine_source_for_first_operation(job, selected)
+        source = _machine_source_for_first_operation(
+            job,
+            selected,
+            committed_machine=(
+                committed_machine if soft_commitments else None
+            ),
+        )
         if source is None:
             unresolved.append(selected[0]["operation"])
         else:
@@ -160,6 +275,10 @@ def encode_cp_sat_request(
         }
         for machine in problem.machines
     }
+    service_config = deepcopy(config)
+    # 客户端专用开关不下发给服务端, 避免未知键破坏服务端 schema
+    service_config.pop("soft_commitments", None)
+    service_config.pop("soft_commitment_travel_allowance", None)
     payload = {
         "obs": {
             "jobs": jobs,
@@ -167,7 +286,7 @@ def encode_cp_sat_request(
             "job_release_times": job_release_times,
             "machine_available_times": machine_available_relative,
         },
-        "config": deepcopy(config),
+        "config": service_config,
     }
     adapter = {
         "operation_mapping": operation_mapping,

@@ -27,6 +27,9 @@ def _execution_environment(penv):
     }.issubset(vars(current)):
         wrapped = getattr(current, "env", None)
         if wrapped is None:
+            # GridFactoryEnv 包装层暴露的是 pogema_env 而非 env
+            wrapped = getattr(current, "pogema_env", None)
+        if wrapped is None:
             raise PlanActivationError(
                 "cannot locate the task execution environment"
             )
