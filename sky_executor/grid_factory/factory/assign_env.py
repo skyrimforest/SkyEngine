@@ -486,9 +486,21 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                         and task.source is not None
                         and task.destination is not None
                         and tuple(task.source) == tuple(task.destination)
-                        and self._direct_enqueue(task)
                     ):
-                        continue  # 前后工序同机器: 物料就地, 无需AGV往返
+                        key = (task.job_id, task.op_id)
+                        held = any(
+                            (t.job_id, t.op_id) == key
+                            for t in (
+                                self.active_transfers
+                                + self.buffered_tasks
+                                + self.transfers_to_assign
+                            )
+                        )
+                        if held:
+                            # 同格任务与在途/在池任务竞态: 让在途单完成投递
+                            continue
+                        if self._direct_enqueue(task):
+                            continue  # 前后工序同机器: 物料就地, 无需AGV往返
                     resolved.append(task)
             self.pending_transfers = resolved
 
@@ -540,8 +552,11 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                         print(f"[dedupe] t={self.env_timeline} drop DELIVERED {key}")
                     continue  # 物料已在机器口/已加工: 丢弃幽灵运输
                 if key in held_keys or key in seen:
-                    if os.environ.get("AGV_TRANSFER_DEDUPE_DEBUG"):
-                        print(f"[dedupe] t={self.env_timeline} drop HELD {key}")
+                    if os.environ.get("AGV_TRANSFER_DEDUPE_DEBUG") or (
+                            os.environ.get("DEDUPE_TRACE_KEY") and key == tuple(
+                                int(x) for x in
+                                os.environ["DEDUPE_TRACE_KEY"].split(","))):
+                        print(f"[TRACE] drop HELD t={self.env_timeline} {key}", flush=True)
                     continue  # 已被持有 或 同批重复
                 seen.add(key)
                 kept.append(task)
@@ -941,6 +956,13 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
     def _deliver(self, agent_idx: int, transfer):
         """AGV 卸货: 将物料放入目标机器的 input_queue"""
+        if os.environ.get("DEDUPE_TRACE_KEY") and (
+                (transfer.job_id, transfer.op_id)
+                == tuple(int(x) for x in os.environ["DEDUPE_TRACE_KEY"].split(","))):
+            print("[TRACE] _deliver t=%s task=%s create=%s assign=%s pick=%s"
+                  % (self.env_timeline, (transfer.job_id, transfer.op_id),
+                     transfer.create_time, transfer.assign_time,
+                     transfer.pickup_time), flush=True)
         # 用 transfer.destination 查找机器，不用 finishes_xy
         # 因为 pogema on_target="restart" 会自动将 finishes_xy 改为随机目标
         target_machine = self.hash_machines.get(transfer.destination, None)
