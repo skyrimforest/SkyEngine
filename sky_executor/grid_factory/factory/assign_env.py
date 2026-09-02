@@ -1,4 +1,5 @@
 from pogema.envs import PogemaLifeLong, GridConfig
+import os
 import random
 from typing import Optional, List, Dict, Union
 from sky_executor.grid_factory.factory.Utils.structure import (
@@ -471,6 +472,43 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         # 清空 pending，防止重复
         self.pending_transfers = []
 
+        # === [修订去重] 计划修订会为仍未开工的工序整体重建运输请求;
+        # 若不去重, 已在途/已缓存/物料已送达的工序会被 AGV 二次投递,
+        # 目标机器会把同一道工序重复加工(幽灵再加工)。 ===
+        if os.environ.get("AGV_TRANSFER_DEDUPE", "1") != "0":
+            # 在途 + 上一步未分配 + 本步已分配: 所有持有 RoutingTask 的位置
+            held_tasks = (
+                self.active_transfers
+                + list(last_step_unassigned)
+                + [t for t in assignments.values() if t is not None]
+            )
+            held_keys = {(t.job_id, t.op_id) for t in held_tasks}
+            kept = []
+            seen = set()
+            for task in new_requests_from_solver:
+                key = (task.job_id, task.op_id)
+                op = self.hash_operations.get(key)
+                if op is not None and getattr(op, "arrive_machine_at", -1) >= 0:
+                    if os.environ.get("AGV_TRANSFER_DEDUPE_DEBUG"):
+                        print(f"[dedupe] t={self.env_timeline} drop DELIVERED {key}")
+                    continue  # 物料已在机器口/已加工: 丢弃幽灵运输
+                if key in held_keys or key in seen:
+                    if os.environ.get("AGV_TRANSFER_DEDUPE_DEBUG"):
+                        print(f"[dedupe] t={self.env_timeline} drop HELD {key}")
+                    continue  # 已被持有 或 同批重复
+                seen.add(key)
+                kept.append(task)
+            new_requests_from_solver = kept
+            self.buffered_tasks = [
+                t for t in self.buffered_tasks
+                if getattr(
+                    self.hash_operations.get((t.job_id, t.op_id)),
+                    "arrive_machine_at",
+                    -1,
+                ) < 0
+                and (t.job_id, t.op_id) not in held_keys
+            ]
+
         # === [核心修复] Step 1: 物理约束检查 (Gatekeeping) ===
         # 将新任务加入缓冲池
         self.buffered_tasks.extend(new_requests_from_solver)
@@ -496,6 +534,37 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
         # === Step 4: AGV 逻辑 ===
         infos = [dict() for _ in range(self.grid_config.num_agents)]
+
+        # 端点不变量: 任意时刻, 忙碌(持任务)AGV的"有效终点"互不相同,
+        # 否则两个AGV同格终点使MAPF形式上不可解(EECBS超时503), 冻结后无法自愈。
+        # 有效终点 = 暂存者停在原地, 其余为任务当前目标(取料=source/投递=dest)。
+        holds = getattr(self, "_delivery_holds", None)
+        if holds is None:
+            holds = set()
+            self._delivery_holds = holds
+        n_agv = self.grid_config.num_agents
+        busy = [
+            a for a in range(n_agv) if self.agv_current_task[a] is not None
+        ]
+        occ = set()
+        for a in busy:
+            if a in holds:
+                occ.add(tuple(self.grid.finishes_xy[a]))
+            else:
+                occ.add(tuple(self.agv_current_task[a].current_goal))
+        # 暂存放行: 目的地空出后按 agent 序先到先得
+        for a in sorted(holds):
+            t = self.agv_current_task[a]
+            if t is None or t.destination is None:
+                holds.discard(a)
+                continue
+            d = tuple(t.destination)
+            if d not in occ:
+                occ.discard(tuple(self.grid.finishes_xy[a]))
+                occ.add(d)
+                self.grid.finishes_xy[a] = t.destination
+                holds.discard(a)
+        reserved_cells = occ
 
         for agent_idx in range(self.grid_config.num_agents):
             agv_pos = tuple(self.grid.positions_xy[agent_idx])
@@ -528,31 +597,56 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 if self.random_target:
                     if self.grid_config.possible_targets_xy:
                         self.grid.finishes_xy[agent_idx] = random.choice(
-                            self.grid_config.possible_targets_xy
-                        )
+                            self.grid_config.possible_targets_xy)
                     continue
 
                 if assignments.get(agent_idx) is not None:
                     new_transfer = assignments[agent_idx]
-                    new_transfer.assign_time = self.env_timeline
-                    new_transfer.assigned_from = agv_pos
-                    new_transfer.assigned_agent_id = agent_idx
-                    if new_transfer.source is None:
-                        new_transfer.pickup_time = self.env_timeline
-                        new_transfer.pickup_at = agv_pos
+                    # 兜底: 物料已送达的运输任务不再执行(防幽灵二次投递)
+                    _op = self.hash_operations.get(
+                        (new_transfer.job_id, new_transfer.op_id)
+                    )
+                    if (
+                        os.environ.get("AGV_TRANSFER_DEDUPE", "1") != "0"
+                        and _op is not None
+                        and getattr(_op, "arrive_machine_at", -1) >= 0
+                    ):
+                        new_transfer = None
+                    elif (
+                        os.environ.get("AGV_CELL_RESERVE", "1") != "0"
+                        and new_transfer.current_goal is not None
+                        and tuple(new_transfer.current_goal) in reserved_cells
+                    ):
+                        # 端点格冲突回避: 该格已是某在途AGV的当前目标,
+                        # 再派一个AGV去同一格会让MAPF不可解, 本步先缓发
+                        self.transfers_to_assign.append(new_transfer)
+                        new_transfer = None
+                    if new_transfer is not None:
+                        new_transfer.assign_time = self.env_timeline
+                        new_transfer.assigned_from = agv_pos
+                        new_transfer.assigned_agent_id = agent_idx
+                        if new_transfer.source is None:
+                            new_transfer.pickup_time = self.env_timeline
+                            new_transfer.pickup_at = agv_pos
 
-                    self.agv_current_task[agent_idx] = new_transfer
-                    self.active_transfers.append(new_transfer)
-                    self.grid.finishes_xy[agent_idx] = new_transfer.current_goal
-
-                    # 分配时已在 source/destination 时立即推进当前阶段。
-                    agv_pos_now = tuple(self.grid.positions_xy[agent_idx])
-                    if agv_pos_now == new_transfer.current_goal:
-                        self._advance_transfer_at_position(
-                            agent_idx,
-                            new_transfer,
-                            agv_pos_now,
+                        self.agv_current_task[agent_idx] = new_transfer
+                        self.active_transfers.append(new_transfer)
+                        self.grid.finishes_xy[agent_idx] = (
+                            new_transfer.current_goal
                         )
+                        if new_transfer.current_goal is not None:
+                            reserved_cells.add(
+                                tuple(new_transfer.current_goal)
+                            )
+
+                        # 分配时已在 source/destination 时立即推进当前阶段。
+                        agv_pos_now = tuple(self.grid.positions_xy[agent_idx])
+                        if agv_pos_now == new_transfer.current_goal:
+                            self._advance_transfer_at_position(
+                                agent_idx,
+                                new_transfer,
+                                agv_pos_now,
+                            )
 
             infos[agent_idx]["is_active"] = self.grid.is_active[agent_idx]
 
@@ -855,6 +949,29 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 return
             transfer.pickup_time = self.env_timeline
             transfer.pickup_at = agv_pos
+            # 取料后翻转目标前查占用: 目的地若是其他忙碌AGV的有效终点,
+            # 原地持料暂存(finishes保持在当前位置), 由 task_step 逐步放行
+            if (
+                os.environ.get("AGV_CELL_RESERVE", "1") != "0"
+                and transfer.destination is not None
+            ):
+                holds = getattr(self, "_delivery_holds", None)
+                if holds is None:
+                    holds = set()
+                    self._delivery_holds = holds
+                occupied = set()
+                for b in range(self.grid_config.num_agents):
+                    bt = self.agv_current_task[b]
+                    if bt is None or b == agent_idx:
+                        continue
+                    if b in holds:
+                        occupied.add(tuple(self.grid.finishes_xy[b]))
+                    else:
+                        occupied.add(tuple(bt.current_goal))
+                if tuple(transfer.destination) in occupied:
+                    holds.add(agent_idx)
+                    self.grid.finishes_xy[agent_idx] = agv_pos
+                    return
             self.grid.finishes_xy[agent_idx] = transfer.destination
 
         if agv_pos == transfer.destination:
