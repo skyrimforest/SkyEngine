@@ -522,11 +522,12 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         # 若不去重, 已在途/已缓存/物料已送达的工序会被 AGV 二次投递,
         # 目标机器会把同一道工序重复加工(幽灵再加工)。 ===
         if os.environ.get("AGV_TRANSFER_DEDUPE", "1") != "0":
-            # 在途 + 上一步未分配 + 本步已分配: 所有持有 RoutingTask 的位置
+            # 在途 + 上一步未分配 + 本步已分配 + 缓冲池: 所有持有 RoutingTask 的位置
             held_tasks = (
                 self.active_transfers
                 + list(last_step_unassigned)
                 + [t for t in assignments.values() if t is not None]
+                + list(self.buffered_tasks)
             )
             held_keys = {(t.job_id, t.op_id) for t in held_tasks}
             kept = []
@@ -545,6 +546,7 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 seen.add(key)
                 kept.append(task)
             new_requests_from_solver = kept
+            # 缓冲池清理只按"已送达"判定 (held_keys 含缓冲自身, 不能用于此处)
             self.buffered_tasks = [
                 t for t in self.buffered_tasks
                 if getattr(
@@ -552,7 +554,6 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                     "arrive_machine_at",
                     -1,
                 ) < 0
-                and (t.job_id, t.op_id) not in held_keys
             ]
 
         # === [核心修复] Step 1: 物理约束检查 (Gatekeeping) ===
