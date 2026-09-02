@@ -430,6 +430,33 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         if target_machine not in self.activated_machines:
             self.activated_machines.append(target_machine)
 
+    def _direct_enqueue(self, task: RoutingTask):
+        """同格运输(source==destination)免AGV: 物料本就在目标机器口, 直接入队。"""
+        target_machine = self.hash_machines.get(task.destination, None)
+        if target_machine is None:
+            return False
+        hash_op = (task.job_id, task.op_id)
+        real_op = self.hash_operations.get(hash_op)
+        if real_op is None:
+            return False
+        real_op.arrive_machine_at = self.env_timeline
+        real_op.assigned_machine = target_machine.id
+        if real_op.machine_options_with_time:
+            for mid, pt in real_op.machine_options_with_time:
+                if mid == target_machine.id:
+                    real_op.nominal_proc_time = pt
+                    real_op.proc_time = pt
+                    real_op.sampled_proc_time = None
+                    real_op.processing_time_distribution = None
+                    break
+        if not hasattr(target_machine, "input_queue"):
+            target_machine.input_queue = []
+        target_machine.input_queue.append(real_op)
+        target_machine.urgent_reservations.discard(hash_op)
+        if target_machine not in self.activated_machines:
+            self.activated_machines.append(target_machine)
+        return True
+
     def job_step(self, actions=None):
         if actions is not None:
             new_transfers = actions.get("transfer_requests", [])
@@ -443,7 +470,15 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                     task = t
                 if isinstance(task, RoutingTask):
                     self._reserve_for_urgent_transfer(task)
-                resolved.append(task)
+                    if (
+                        os.environ.get("AGV_SAMECELL_SKIP", "1") != "0"
+                        and task.source is not None
+                        and task.destination is not None
+                        and tuple(task.source) == tuple(task.destination)
+                        and self._direct_enqueue(task)
+                    ):
+                        continue  # 前后工序同机器: 物料就地, 无需AGV往返
+                    resolved.append(task)
             self.pending_transfers = resolved
 
         rewards = {}
@@ -535,23 +570,23 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         # === Step 4: AGV 逻辑 ===
         infos = [dict() for _ in range(self.grid_config.num_agents)]
 
-        # 端点不变量: 任意时刻, 忙碌(持任务)AGV的"有效终点"互不相同,
-        # 否则两个AGV同格终点使MAPF形式上不可解(EECBS超时503), 冻结后无法自愈。
-        # 有效终点 = 暂存者停在原地, 其余为任务当前目标(取料=source/投递=dest)。
+        # 端点不变量(仅忙碌AGV): 持任务AGV的"有效终点"互不相同,
+        # 否则两个在途AGV同格终点使MAPF不可解(EECBS超时503)。
+        # 注意: 空闲AGV停靠格不得计入 —— 否则空闲车泊在机器格时会把
+        # 所有需要该格的任务无限缓发, 造成整体网格死锁(实测回归)。
         holds = getattr(self, "_delivery_holds", None)
         if holds is None:
             holds = set()
             self._delivery_holds = holds
         n_agv = self.grid_config.num_agents
-        busy = [
-            a for a in range(n_agv) if self.agv_current_task[a] is not None
-        ]
-        occ = set()
-        for a in busy:
-            if a in holds:
-                occ.add(tuple(self.grid.finishes_xy[a]))
-            else:
-                occ.add(tuple(self.agv_current_task[a].current_goal))
+        occ = {}
+        for a in range(n_agv):
+            t = self.agv_current_task[a]
+            if t is not None:
+                if a in holds:
+                    occ[a] = tuple(self.grid.finishes_xy[a])
+                else:
+                    occ[a] = tuple(t.current_goal)
         # 暂存放行: 目的地空出后按 agent 序先到先得
         for a in sorted(holds):
             t = self.agv_current_task[a]
@@ -559,9 +594,9 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 holds.discard(a)
                 continue
             d = tuple(t.destination)
-            if d not in occ:
-                occ.discard(tuple(self.grid.finishes_xy[a]))
-                occ.add(d)
+            others = {v for b, v in occ.items() if b != a}
+            if d not in others:
+                occ[a] = d
                 self.grid.finishes_xy[a] = t.destination
                 holds.discard(a)
         reserved_cells = occ
@@ -615,10 +650,13 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                     elif (
                         os.environ.get("AGV_CELL_RESERVE", "1") != "0"
                         and new_transfer.current_goal is not None
-                        and tuple(new_transfer.current_goal) in reserved_cells
+                        and tuple(new_transfer.current_goal) in {
+                            v for b, v in reserved_cells.items()
+                            if b != agent_idx
+                        }
                     ):
-                        # 端点格冲突回避: 该格已是某在途AGV的当前目标,
-                        # 再派一个AGV去同一格会让MAPF不可解, 本步先缓发
+                        # 端点冲突回避: 该格已是其他AGV(忙碌在途或空闲停靠)的
+                        # 有效终点, 再派去会让MAPF不可解, 本步先缓发
                         self.transfers_to_assign.append(new_transfer)
                         new_transfer = None
                     if new_transfer is not None:
@@ -635,8 +673,8 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                             new_transfer.current_goal
                         )
                         if new_transfer.current_goal is not None:
-                            reserved_cells.add(
-                                tuple(new_transfer.current_goal)
+                            reserved_cells[agent_idx] = tuple(
+                                new_transfer.current_goal
                             )
 
                         # 分配时已在 source/destination 时立即推进当前阶段。
@@ -949,8 +987,8 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 return
             transfer.pickup_time = self.env_timeline
             transfer.pickup_at = agv_pos
-            # 取料后翻转目标前查占用: 目的地若是其他忙碌AGV的有效终点,
-            # 原地持料暂存(finishes保持在当前位置), 由 task_step 逐步放行
+            # 取料后翻转目标前查占用(仅忙碌AGV): 目的地若是其他在途AGV的
+            # 有效终点, 原地持料暂存(finishes保持在当前位置), 逐步放行
             if (
                 os.environ.get("AGV_CELL_RESERVE", "1") != "0"
                 and transfer.destination is not None
