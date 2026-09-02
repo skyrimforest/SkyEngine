@@ -11,7 +11,8 @@ import re
 
 
 def refactor_drawing_render(
-    svg_content, possible_color="#FFD700", current_color="#FFA500"
+    svg_content, possible_color="#FFD700", current_color="#FFA500",
+    extra_css="",
 ):
     """
     输入 SVG 字符串，输出重构后的 SVG 字符串：
@@ -33,6 +34,7 @@ def refactor_drawing_render(
     new_classes = f"""
     .possible_target {{fill: none; stroke: {possible_color}; stroke-width: 10; r: 35;}}
     .current_target {{fill: none; stroke: {current_color}; stroke-width: 10; r: 35;}}
+    {extra_css}
     """
 
     style_content += new_classes
@@ -160,20 +162,24 @@ def draw_svg_with_machines_and_targets(
 
     drawing = AnimationDrawer().create_animation(grid_holder)
 
-    # 这个地方和原先没有差异,可知是下面的裁切部分出问题了
     svg_str = drawing.render()
-    # 2️⃣ 删除旧的绘制的目标坐标集合
+    # 2️⃣ 重构样式: 删除旧 target 类, 注入 possible/current/depot 三类
+    #     原料仓层: op0 取料目标是仓库格(非机器), 用虚线圈单独标出,
+    #     否则 AGV 前往仓库时 current_target 会落在没有 possible_target 的空地上
+    depot_css = (
+        ".depot_target {fill: none; stroke: #64748B; stroke-width: 8;"
+        " r: 30; stroke-dasharray: 18 14;}"
+    )
     new_svg_str = refactor_drawing_render(
-        svg_str, possible_color=inactive_color, current_color=active_color
+        svg_str, possible_color=inactive_color, current_color=active_color,
+        extra_css=depot_css,
     )
 
     # 3️⃣ 绘制目标层
     svg_objects = []
-
     gh: GridHolder = grid_holder
-    # 所有可能的目标
+    # 所有可能的目标(机器格)
     for tx, ty in env.grid_config.possible_targets_xy:
-        # tx, ty = env.grid.finishes_xy[agent_idx]
         tx, ty = get_relative_position((tx, ty))
         x, y = ty, gh.width - tx - 1
         possible_settings = {"class": "possible_target"}
@@ -183,11 +189,22 @@ def draw_svg_with_machines_and_targets(
             cy=gh.svg_settings.draw_start + y * gh.svg_settings.scale_size,
             stroke=gh.colors[0],
         )
-        obj = Circle(**possible_settings)
-        svg_objects.append(obj)
+        svg_objects.append(Circle(**possible_settings))
 
-    # 当前激活目标
-    gh: GridHolder = grid_holder
+    # 原料仓格(取料源)
+    for dx, dy in getattr(env, "raw_material_depots", None) or []:
+        dx, dy = get_relative_position((dx, dy))
+        x, y = dy, gh.width - dx - 1
+        depot_settings = {"class": "depot_target"}
+        depot_settings.update(
+            cx=gh.svg_settings.draw_start + x * gh.svg_settings.scale_size,
+            r=gh.svg_settings.r,
+            cy=gh.svg_settings.draw_start + y * gh.svg_settings.scale_size,
+        )
+        svg_objects.append(Circle(**depot_settings))
+
+    # 当前激活目标: 按 AGV 颜色描圈(inline style 覆盖类默认色),
+    # 多 AGV 同帧时能分清各自目标
     for agent_idx, agent_states in enumerate(gh.history):
         tx, ty = agent_states[0].get_target_xy()
         x, y = ty, gh.width - tx - 1
@@ -197,10 +214,9 @@ def draw_svg_with_machines_and_targets(
             r=gh.svg_settings.r,
             cy=gh.svg_settings.draw_start + y * gh.svg_settings.scale_size,
             stroke=gh.colors[agent_idx],
+            style=f"stroke: {gh.colors[agent_idx]};",
         )
-        circle_settings.update(stroke=gh.svg_settings.ego_color)
-        target = Circle(**circle_settings)
-        svg_objects.append(target)
+        svg_objects.append(Circle(**circle_settings))
 
     # 4️⃣ 组合 SVG 层
     machine_layer = "\n".join(obj.render() for obj in svg_objects)
