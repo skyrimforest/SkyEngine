@@ -471,6 +471,17 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 if isinstance(task, RoutingTask):
                     self._reserve_for_urgent_transfer(task)
                     if (
+                        os.environ.get("AGV_TRANSFER_DEDUPE", "1") != "0"
+                        and getattr(
+                            self.hash_operations.get(
+                                (task.job_id, task.op_id)
+                            ),
+                            "arrive_machine_at",
+                            -1,
+                        ) >= 0
+                    ):
+                        continue  # 物料已送达: 幽灵运输, 丢弃
+                    if (
                         os.environ.get("AGV_SAMECELL_SKIP", "1") != "0"
                         and task.source is not None
                         and task.destination is not None
