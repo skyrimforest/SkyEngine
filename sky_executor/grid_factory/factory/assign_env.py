@@ -457,6 +457,29 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             self.activated_machines.append(target_machine)
         return True
 
+    def _displace_pooled(self, key: tuple[int, int]) -> bool:
+        """移除尚未上车的同工序持有单(buffered/待分配), 返回是否移除过。
+
+        语义: 计划可以改 —— 只要物料未上车, 最新计划获胜(替换而非追加),
+        这是 re-issuing 求解器(如规则调度)在不产生重复运输前提下的前提。
+        """
+        removed = False
+        kept_buf = []
+        for t in self.buffered_tasks:
+            if (t.job_id, t.op_id) == key:
+                removed = True
+            else:
+                kept_buf.append(t)
+        self.buffered_tasks = kept_buf
+        kept_ta = [
+            t for t in self.transfers_to_assign
+            if (t.job_id, t.op_id) != key
+        ]
+        if len(kept_ta) != len(self.transfers_to_assign):
+            removed = True
+            self.transfers_to_assign = kept_ta
+        return removed
+
     def job_step(self, actions=None):
         if actions is not None:
             new_transfers = actions.get("transfer_requests", [])
@@ -470,12 +493,11 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                     task = t
                 if isinstance(task, RoutingTask):
                     self._reserve_for_urgent_transfer(task)
+                    key = (task.job_id, task.op_id)
                     if (
                         os.environ.get("AGV_TRANSFER_DEDUPE", "1") != "0"
                         and getattr(
-                            self.hash_operations.get(
-                                (task.job_id, task.op_id)
-                            ),
+                            self.hash_operations.get(key),
                             "arrive_machine_at",
                             -1,
                         ) >= 0
@@ -487,19 +509,17 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                         and task.destination is not None
                         and tuple(task.source) == tuple(task.destination)
                     ):
-                        key = (task.job_id, task.op_id)
-                        held = any(
-                            (t.job_id, t.op_id) == key
-                            for t in (
-                                self.active_transfers
-                                + self.buffered_tasks
-                                + self.transfers_to_assign
-                            )
-                        )
-                        if held:
-                            # 同格任务与在途/在池任务竞态: 让在途单完成投递
+                        if key in {
+                            (t.job_id, t.op_id) for t in self.active_transfers
+                        }:
+                            # 在途单竞态: 让在途单完成投递(最新计划让位于物理)
                             continue
-                        if self._direct_enqueue(task):
+                        # 在池(buffered/待分配)持有者被新计划取代: 就地入队更优,
+                        # 移除旧持有者并直接入机器队列
+                        if self._displace_pooled(key):
+                            if self._direct_enqueue(task):
+                                continue
+                        elif self._direct_enqueue(task):
                             continue  # 前后工序同机器: 物料就地, 无需AGV往返
                     resolved.append(task)
             self.pending_transfers = resolved
@@ -530,18 +550,20 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
         # 清空 pending，防止重复
         self.pending_transfers = []
 
-        # === [修订去重] 计划修订会为仍未开工的工序整体重建运输请求;
-        # 若不去重, 已在途/已缓存/物料已送达的工序会被 AGV 二次投递,
-        # 目标机器会把同一道工序重复加工(幽灵再加工)。 ===
+        # === [修订去重/最新计划获胜] 修订或规则求解器会为未开工工序重建
+        # 运输请求。去重语义: 每工序至多一张活单 —— 在途(已上车)单不可撤,
+        # 新请求让位; 未上车(缓冲/待分配)单可被最新请求替换(计划允许改,
+        # 这同时是 re-issuing 求解器不产生幽灵运输的前提)。已送达: 永久拒绝。 ===
         if os.environ.get("AGV_TRANSFER_DEDUPE", "1") != "0":
-            # 在途 + 上一步未分配 + 本步已分配 + 缓冲池: 所有持有 RoutingTask 的位置
-            held_tasks = (
-                self.active_transfers
-                + list(last_step_unassigned)
-                + [t for t in assignments.values() if t is not None]
-                + list(self.buffered_tasks)
-            )
-            held_keys = {(t.job_id, t.op_id) for t in held_tasks}
+            inflight_keys = {
+                (t.job_id, t.op_id) for t in self.active_transfers
+            } | {
+                (t.job_id, t.op_id)
+                for t in assignments.values() if t is not None
+            }
+            pooled_keys = {
+                (t.job_id, t.op_id) for t in last_step_unassigned
+            } | {(t.job_id, t.op_id) for t in self.buffered_tasks}
             kept = []
             seen = set()
             for task in new_requests_from_solver:
@@ -550,18 +572,32 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 if op is not None and getattr(op, "arrive_machine_at", -1) >= 0:
                     if os.environ.get("AGV_TRANSFER_DEDUPE_DEBUG"):
                         print(f"[dedupe] t={self.env_timeline} drop DELIVERED {key}")
-                    continue  # 物料已在机器口/已加工: 丢弃幽灵运输
-                if key in held_keys or key in seen:
+                    continue  # 物料已在机器口/已加工: 幽灵运输, 永久拒绝
+                if key in seen:
+                    continue  # 同批重复
+                if key in inflight_keys:
                     if os.environ.get("AGV_TRANSFER_DEDUPE_DEBUG") or (
                             os.environ.get("DEDUPE_TRACE_KEY") and key == tuple(
                                 int(x) for x in
                                 os.environ["DEDUPE_TRACE_KEY"].split(","))):
-                        print(f"[TRACE] drop HELD t={self.env_timeline} {key}", flush=True)
-                    continue  # 已被持有 或 同批重复
+                        print(f"[TRACE] drop INFLIGHT t={self.env_timeline} {key}", flush=True)
+                    continue  # 在途不可撤: 新请求让位于物理
+                if key in pooled_keys:
+                    # 最新计划获胜: 撤下未上车的旧单, 放行新单
+                    if os.environ.get("AGV_TRANSFER_DEDUPE_DEBUG"):
+                        print(f"[dedupe] t={self.env_timeline} REPLACE pooled {key}")
+                    self.buffered_tasks = [
+                        t for t in self.buffered_tasks
+                        if (t.job_id, t.op_id) != key
+                    ]
+                    last_step_unassigned = [
+                        t for t in last_step_unassigned
+                        if (t.job_id, t.op_id) != key
+                    ]
                 seen.add(key)
                 kept.append(task)
             new_requests_from_solver = kept
-            # 缓冲池清理只按"已送达"判定 (held_keys 含缓冲自身, 不能用于此处)
+            # 缓冲池清理只按"已送达"判定
             self.buffered_tasks = [
                 t for t in self.buffered_tasks
                 if getattr(
