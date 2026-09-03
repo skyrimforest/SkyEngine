@@ -95,7 +95,9 @@ class AStar:
     def __init__(self):
         self.start = (0, 0)
         self.goal = (0, 0)
-        self.max_steps = 500
+        # 扩展预算: 全图观测窗口(大半径)下迷宫路径远超500节点,
+        # 预算耗尽会退化为贪心游走; 按窗口面积放大
+        self.max_steps = 20000
         self.OPEN = list()
         self.CLOSED = dict()
         self.obstacles = set()
