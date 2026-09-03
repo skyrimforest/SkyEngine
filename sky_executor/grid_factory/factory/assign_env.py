@@ -664,6 +664,33 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 holds.discard(a)
         reserved_cells = occ
 
+        # 泊车纪律: 闲置AGV不得滞留机器格 —— 投递完成后原地泊车会把该
+        # 机器变成路径层不可达(终点被永久占用), 后续对它的投递全部饿死。
+        # 将其停放目标挪到邻近的非机器自由格。
+        if os.environ.get("AGV_PARK_DISCIPLINE", "1") != "0":
+            machine_cells = {tuple(m.location) for m in self.machines}
+            taken = {tuple(p) for p in self.grid.positions_xy}
+            for a in range(self.grid_config.num_agents):
+                if self.agv_current_task[a] is not None:
+                    continue
+                pos = tuple(self.grid.positions_xy[a])
+                if pos not in machine_cells:
+                    continue
+                if tuple(self.grid.finishes_xy[a]) != pos:
+                    continue  # 已有未完成的停放目标
+                for d in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                    cand = (pos[0] + d[0], pos[1] + d[1])
+                    if cand in machine_cells or cand in taken:
+                        continue
+                    try:
+                        if self.grid.obstacles[cand[0]][cand[1]]:
+                            continue
+                    except Exception:
+                        pass
+                    self.grid.finishes_xy[a] = cand
+                    taken.add(cand)
+                    break
+
         for agent_idx in range(self.grid_config.num_agents):
             agv_pos = tuple(self.grid.positions_xy[agent_idx])
             current_transfer = self.agv_current_task[agent_idx]
