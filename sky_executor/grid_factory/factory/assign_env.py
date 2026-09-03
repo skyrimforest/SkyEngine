@@ -701,6 +701,13 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             )
 
             if agv_down:
+                # 分配丢失守卫: 分配器可能把任务派给刚故障的AGV —— 任务
+                # 已不在待分配池(分配器视为已派出), 若不回滚就永久蒸发。
+                if (
+                    os.environ.get("AGV_ASSIGN_LOSS_GUARD", "1") != "0"
+                    and assignments.get(agent_idx) is not None
+                ):
+                    self.buffered_tasks.append(assignments[agent_idx])
                 infos[agent_idx]["is_active"] = self.grid.is_active[agent_idx]
                 infos[agent_idx]["agv_status"] = self.agv_status[agent_idx]
                 infos[agent_idx]["repair_remaining"] = self.agv_repair_remaining[agent_idx]
