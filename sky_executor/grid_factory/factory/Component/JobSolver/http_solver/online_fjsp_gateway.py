@@ -483,6 +483,8 @@ class OnlineFJSPGateway:
             )
         self._session = session or requests.Session()
         self._request_id_prefix = None
+        self._branch_session_id = None
+        self._request_serial = 0
         if request_id_prefix is not None:
             self.set_request_id_prefix(request_id_prefix)
         self._artifact_cache = {}
@@ -503,14 +505,17 @@ class OnlineFJSPGateway:
         if not normalized:
             raise ValueError("request ID prefix must not be empty")
         self._request_id_prefix = normalized
+        self._branch_session_id = normalized
 
     def _new_request_id(self) -> str:
-        prefix = (
-            f"{self._request_id_prefix}-"
-            if self._request_id_prefix is not None
-            else ""
+        if self._request_id_prefix is None:
+            return f"fjsp-{uuid4().hex}"
+        request_id = (
+            f"{self._request_id_prefix}-fjsp-"
+            f"{self._request_serial:06d}"
         )
-        return f"{prefix}fjsp-{uuid4().hex}"
+        self._request_serial += 1
+        return request_id
 
     def cancel_request(
         self,
@@ -653,6 +658,7 @@ class OnlineFJSPGateway:
         request_payload.update(
             {
                 "request_id": request_id,
+                "session_id": self._branch_session_id,
                 "solver_budget_ms": self.budget_ms,
                 "hard_deadline_unix_ns": hard_deadline_unix_ns,
             }
@@ -668,6 +674,7 @@ class OnlineFJSPGateway:
         ) / 1000.0
         control = {
             "request_id": request_id,
+            "session_id": self._branch_session_id,
             "solver_budget_ms": self.budget_ms,
             "hard_deadline_unix_ns": hard_deadline_unix_ns,
             "connect_timeout_seconds": connect_timeout_seconds,
@@ -1082,6 +1089,9 @@ class OnlineFJSPGateway:
             "budget_ms": self.budget_ms,
             "cancellation_grace_ms": self.cancellation_grace_ms,
             "cancel_ack_timeout_ms": self.cancel_ack_timeout_ms,
+            "request_id_prefix": self._request_id_prefix,
+            "branch_session_id": self._branch_session_id,
+            "request_serial": self._request_serial,
             "artifact_cache": deepcopy(self._artifact_cache),
             "request_count": self.request_count,
             "cache_hit_count": self.cache_hit_count,
@@ -1103,7 +1113,6 @@ class OnlineFJSPGateway:
                 "unsupported online FJSP gateway state schema: "
                 f"{state.get('schema_version')!r}"
             )
-        request_id_prefix = self._request_id_prefix
         self.service_url = str(state["service_url"]).rstrip("/")
         self.config = deepcopy(state.get("config", {}))
         self.timeout = float(state.get("timeout", self.timeout))
@@ -1120,7 +1129,9 @@ class OnlineFJSPGateway:
                 self.cancel_ack_timeout_ms,
             )
         )
-        self._request_id_prefix = request_id_prefix
+        self._request_id_prefix = state.get("request_id_prefix")
+        self._branch_session_id = state.get("branch_session_id")
+        self._request_serial = int(state.get("request_serial", 0))
         self._artifact_cache = deepcopy(state.get("artifact_cache", {}))
         self.request_count = int(state.get("request_count", 0))
         self.cache_hit_count = int(state.get("cache_hit_count", 0))

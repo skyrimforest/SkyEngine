@@ -1,0 +1,751 @@
+{
+  "contexts": [
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-000-normal",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "d8c8182d1886e4e81c885a1f8030c5a8989a8e4f6b1d60266015f01b6b064796",
+      "snapshot_hash": "c744e73e93168b9af2c69b66f64ad9895ba4f83b0628ae880eeb53fe59113eb4",
+      "snapshot_path": "snapshots/context-000-normal.pkl",
+      "state_category": "normal",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-000-normal__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-000-normal__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-000-normal__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-000-normal__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-000-normal__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-001-normal",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "4ef2f5d784749dc504ef86fcb5bf00ee4e513c1e7218eecbae4debd88adfeb7b",
+      "snapshot_hash": "35ede6b0ac20fe477eed182c290ef03b4702b24906e70f120c212b091f8a10a9",
+      "snapshot_path": "snapshots/context-001-normal.pkl",
+      "state_category": "normal",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-001-normal__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-001-normal__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-001-normal__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-001-normal__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-001-normal__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-002-normal",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "a1206087ea5a58ad519eb18f57e26f9ed2e810e0b76b96a11139b798433ff1a8",
+      "snapshot_hash": "f8893ec8201877f693e9f59eff3cad722ee15ce93524e5607662a89e17c2dcfb",
+      "snapshot_path": "snapshots/context-002-normal.pkl",
+      "state_category": "normal",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-002-normal__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-002-normal__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-002-normal__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-002-normal__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-002-normal__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-003-normal",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "e7fb6d973bfab03a2db9700941e9035c2621c9ae39f4c94e13c3cd5e1349ed1d",
+      "snapshot_hash": "322250f2d98c3963a8037ba64514b206396e8f585bd39a5c46862dd1497a63e6",
+      "snapshot_path": "snapshots/context-003-normal.pkl",
+      "state_category": "normal",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-003-normal__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-003-normal__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-003-normal__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-003-normal__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-003-normal__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-004-high_machine_utilization",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "40faf182eec313017a9afc3ac0f360c9506daae0c2439d4c6166af28b8012f0c",
+      "snapshot_hash": "7b9886ed605f6be4e4d3618f981c2bb00b6eb1fc47e7b516caf3ea125ab36371",
+      "snapshot_path": "snapshots/context-004-high_machine_utilization.pkl",
+      "state_category": "high_machine_utilization",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-004-high_machine_utilization__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-004-high_machine_utilization__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-004-high_machine_utilization__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-004-high_machine_utilization__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-004-high_machine_utilization__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-005-high_machine_utilization",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "125f96ecb54fde6cadd23d3676dbb2de491080199867f2ce0a1a99fd90a1a88a",
+      "snapshot_hash": "00b649df47766c7f71a13128c6d3f2c6f2a2c43925b3c8c79973ac4f97a96164",
+      "snapshot_path": "snapshots/context-005-high_machine_utilization.pkl",
+      "state_category": "high_machine_utilization",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-005-high_machine_utilization__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-005-high_machine_utilization__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-005-high_machine_utilization__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-005-high_machine_utilization__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-005-high_machine_utilization__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-006-high_machine_utilization",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "4acb9cc23747b2db9cdd706a0e21e79272665c1a78e2be1a2bda8172d6e2823b",
+      "snapshot_hash": "de0d8762d66caab3e34a0994ba4266f7bc6733e7767a0d0924c0f73b6ce931c6",
+      "snapshot_path": "snapshots/context-006-high_machine_utilization.pkl",
+      "state_category": "high_machine_utilization",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-006-high_machine_utilization__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-006-high_machine_utilization__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-006-high_machine_utilization__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-006-high_machine_utilization__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-006-high_machine_utilization__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-007-transport_congestion",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "500d764eb1a9db7eabf046e6847bf7651fe0405ddd434a58019f8a4ca3787038",
+      "snapshot_hash": "eaa5b93588290f600bc6687ea81ecce152eb9c58219bb3c18d1252db3a14373d",
+      "snapshot_path": "snapshots/context-007-transport_congestion.pkl",
+      "state_category": "transport_congestion",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-007-transport_congestion__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-007-transport_congestion__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-007-transport_congestion__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-007-transport_congestion__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-007-transport_congestion__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-008-transport_congestion",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "c0739d8a39e622ceb560240accfc81ef56e34b4be5b0fa3d7f3511cca7e4116a",
+      "snapshot_hash": "e78235f6b454de6b4ca5a6c51e5272b77999d1f3c95dd76bfa8bb62dbb987ac6",
+      "snapshot_path": "snapshots/context-008-transport_congestion.pkl",
+      "state_category": "transport_congestion",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-008-transport_congestion__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-008-transport_congestion__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-008-transport_congestion__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-008-transport_congestion__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-008-transport_congestion__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-009-transport_congestion",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "f4f2e128a4ff7717ba99c77eabbf873f3f27ca0cd27a1780b084abef808ff5d8",
+      "snapshot_hash": "d6e677476783284fb2f48bd1bfb630e237ea89b7f18243be2b2cbf087c0663df",
+      "snapshot_path": "snapshots/context-009-transport_congestion.pkl",
+      "state_category": "transport_congestion",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-009-transport_congestion__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-009-transport_congestion__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-009-transport_congestion__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-009-transport_congestion__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-009-transport_congestion__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-010-active_agv_failure",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "3937c431f51ee3e0d7644d0b9253f1b04154c311d1cf5ba4b0501aff1d2e4678",
+      "snapshot_hash": "c5aa74282df98b592519ad098d3c10c71689c9f9ea2310a6f34c89958c66688b",
+      "snapshot_path": "snapshots/context-010-active_agv_failure.pkl",
+      "state_category": "active_agv_failure",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-010-active_agv_failure__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-010-active_agv_failure__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-010-active_agv_failure__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-010-active_agv_failure__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-010-active_agv_failure__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-011-active_agv_failure",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "1be947fba7d9254b132809c0d599d9fc5d740814a89bbc0781de321e23857ed0",
+      "snapshot_hash": "4dc885b0d1b7a1986acfc4d0929c0792b0ed54860facfcd940f0c5f78f7660b0",
+      "snapshot_path": "snapshots/context-011-active_agv_failure.pkl",
+      "state_category": "active_agv_failure",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-011-active_agv_failure__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-011-active_agv_failure__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-011-active_agv_failure__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-011-active_agv_failure__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-011-active_agv_failure__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-012-active_agv_failure",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "2ffbbd18a4f197dc2eba8ad8e8a00eadf10610098ab4e3dd55e5c7d24a5e9c79",
+      "snapshot_hash": "6bc9adc60e0853324a7d0ad7a1ecb0be41a6cd13b13a6c25e42125fcd6aa6413",
+      "snapshot_path": "snapshots/context-012-active_agv_failure.pkl",
+      "state_category": "active_agv_failure",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-012-active_agv_failure__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-012-active_agv_failure__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-012-active_agv_failure__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-012-active_agv_failure__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-012-active_agv_failure__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-013-active_machine_failure",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "74c9b93823c93bbd60fcc02f98f762278c9ca0396e2cae06df5234bd2a7e2398",
+      "snapshot_hash": "cfba6c644e588f55e4e13a015bdb9f4625c9e4c5b1e6e25aa1ec2eb54567b023",
+      "snapshot_path": "snapshots/context-013-active_machine_failure.pkl",
+      "state_category": "active_machine_failure",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-013-active_machine_failure__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-013-active_machine_failure__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-013-active_machine_failure__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-013-active_machine_failure__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-013-active_machine_failure__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-014-active_machine_failure",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "92508c47887bb062bf0b73f45a9dae4c587dadd9d52d4c91828ae66f47a6f18f",
+      "snapshot_hash": "13b84cb53c31153fb0e6e45f5577db5266721931fe63935fc0c0ddb1ba872c82",
+      "snapshot_path": "snapshots/context-014-active_machine_failure.pkl",
+      "state_category": "active_machine_failure",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-014-active_machine_failure__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-014-active_machine_failure__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-014-active_machine_failure__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-014-active_machine_failure__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-014-active_machine_failure__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-015-active_machine_failure",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "12303ecbe81c727aaacedb598087073189390b6fb4a0b0fac870a7c98781dffd",
+      "snapshot_hash": "96005101763931f6eaadf0429b59004ee29cd5ad792b13bfe310f425e2d64c27",
+      "snapshot_path": "snapshots/context-015-active_machine_failure.pkl",
+      "state_category": "active_machine_failure",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-015-active_machine_failure__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-015-active_machine_failure__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-015-active_machine_failure__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-015-active_machine_failure__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-015-active_machine_failure__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-016-post_failure_recovery",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "275b4a8eba66abad78b2d5eb66dfd59c8646f5cb1ba612afc7400cc5e73cd5b0",
+      "snapshot_hash": "d93534dab6469a3bff36f2b7b3e48f4b9ef4375e5d5d27ad5de61276e2796e57",
+      "snapshot_path": "snapshots/context-016-post_failure_recovery.pkl",
+      "state_category": "post_failure_recovery",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-016-post_failure_recovery__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-016-post_failure_recovery__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-016-post_failure_recovery__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-016-post_failure_recovery__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-016-post_failure_recovery__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-017-post_failure_recovery",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "03a81f5f5743d4110b335b1106fb20a16f501a631bb94c56194d0aebfa6f7a01",
+      "snapshot_hash": "8055ca610d42b535ebc1d0c6e24d6c75c1eaf3331c24f78cfd7bddb9bff8b52b",
+      "snapshot_path": "snapshots/context-017-post_failure_recovery.pkl",
+      "state_category": "post_failure_recovery",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-017-post_failure_recovery__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-017-post_failure_recovery__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-017-post_failure_recovery__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-017-post_failure_recovery__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-017-post_failure_recovery__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-018-late_stage_workload",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "e950ad278f030e60fdce34b0b0682dfb71e2b5bda9c760e0a7264f1188613502",
+      "snapshot_hash": "0e4aee6ef4d546c17fd61b7ea4d7991e3f18ec5fe09a8efbcc8c927514f2197f",
+      "snapshot_path": "snapshots/context-018-late_stage_workload.pkl",
+      "state_category": "late_stage_workload",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-018-late_stage_workload__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-018-late_stage_workload__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-018-late_stage_workload__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-018-late_stage_workload__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-018-late_stage_workload__combined_late.json"
+        }
+      ]
+    },
+    {
+      "active_recipe": null,
+      "active_runtime_hash": null,
+      "context_id": "context-019-late_stage_workload",
+      "root_semantics": "offline_initialize",
+      "snapshot_artifact_hash": "7535f0798591850fec6e020a9bc3ff5fb628f78a780b60cd21b2ab9e8069d78e",
+      "snapshot_hash": "d39214085d6b1150002f8bcc1f90bf565a15dc678448f3dc1a2f0ccd976ef5c6",
+      "snapshot_path": "snapshots/context-019-late_stage_workload.pkl",
+      "state_category": "late_stage_workload",
+      "tapes": [
+        {
+          "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+          "tape_id": "no_failure",
+          "tape_path": "tapes/context-019-late_stage_workload__no_failure.json"
+        },
+        {
+          "tape_hash": "272993fa052ec6246d69673e097b3fdbc0a97a35a8b5490112e94c8d22b6282b",
+          "tape_id": "single_machine_early",
+          "tape_path": "tapes/context-019-late_stage_workload__single_machine_early.json"
+        },
+        {
+          "tape_hash": "455a62c0b19fb06c6eca3a6afe2e066e9ed60322aae714ae106b2d9182edab53",
+          "tape_id": "single_agv_early",
+          "tape_path": "tapes/context-019-late_stage_workload__single_agv_early.json"
+        },
+        {
+          "tape_hash": "02d4219c4634843871ebc0200640631a420a7f73a3bd26ab18a2252ba15fc87d",
+          "tape_id": "combined_early",
+          "tape_path": "tapes/context-019-late_stage_workload__combined_early.json"
+        },
+        {
+          "tape_hash": "ada3e04e7a21555e964fd2ddfdabe17b01ac673facceac593d5856d0b0fd371b",
+          "tape_id": "combined_late",
+          "tape_path": "tapes/context-019-late_stage_workload__combined_late.json"
+        }
+      ]
+    }
+  ],
+  "generation": {
+    "config_hash": "7eb7962ea3cd3573a29c1eb950fdaf11e2b5a9d48efb6adc249310015b1443fb",
+    "context_limit": 20,
+    "tape_limit": null
+  },
+  "manifest_hash": "42e666f38a600ccc90cf9f041b917c0decd517810d29b38c11d16a511ff91df2",
+  "schema_version": "skycausal.phase4-contexts.v1"
+}

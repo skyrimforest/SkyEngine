@@ -1,0 +1,1563 @@
+{
+  "all_roots_unchanged": true,
+  "corrected_nonfailure_case_study": {
+    "active_recipe_before": "recipe.greedy_hungarian_resastar",
+    "after_features": {
+      "availability": {
+        "production.completed_jobs_per_step": true,
+        "production.completed_operations_per_step": true,
+        "production.critical_machine_load": true,
+        "production.machine_blocked_ratio": true,
+        "production.machine_idle_ratio": true,
+        "production.machine_queue_cv": true,
+        "production.machine_queue_max": true,
+        "production.machine_queue_mean": true,
+        "production.machine_starvation_ratio": true,
+        "production.machine_utilization_mean": true,
+        "production.machine_utilization_std": true,
+        "production.remaining_operations": true,
+        "production.remaining_work": true,
+        "progress.job_progress_drop": true,
+        "progress.jobs_completed_per_step": true,
+        "progress.operation_progress_drop": true,
+        "progress.operations_completed_per_step": true,
+        "progress.previous_jobs_completed_per_step": true,
+        "progress.previous_operations_completed_per_step": true,
+        "progress.previous_transfers_completed_per_step": true,
+        "progress.transfers_completed_per_step": true,
+        "progress.transport_progress_drop": true,
+        "solver.decision_latency_mean": false,
+        "solver.decision_latency_p95": false,
+        "solver.fallback_count_window": true,
+        "solver.fallback_rate": true,
+        "solver.goal_reassignment_count": false,
+        "solver.no_path_count": true,
+        "solver.plan_revision_count": false,
+        "solver.planning_failure_count": true,
+        "solver.replan_count_window": true,
+        "solver.replan_rate": true,
+        "solver.reservation_rebuild_count": true,
+        "traffic.agv_local_density": true,
+        "traffic.bottleneck_occupancy": true,
+        "traffic.conflict_event_rate": true,
+        "traffic.edge_hhi": true,
+        "traffic.edge_load_p95": true,
+        "traffic.edge_peak_load": true,
+        "traffic.maximum_edge_share": true,
+        "traffic.normalized_path_entropy": true,
+        "traffic.number_of_hot_edges": true,
+        "traffic.path_entropy": true,
+        "traffic.repeated_wait_streak": true,
+        "traffic.reservation_conflict_count": true,
+        "traffic.wait_due_to_blocking_ratio": true,
+        "transport.active_transfer_count": true,
+        "transport.agv_idle_ratio": true,
+        "transport.agv_utilization": true,
+        "transport.agv_wait_ratio": true,
+        "transport.mean_transfer_latency": false,
+        "transport.mean_travel_distance": true,
+        "transport.p95_transfer_latency": false,
+        "transport.pending_transfer_count": true,
+        "transport.recent_transport_completion_rate": true,
+        "transport.transfer_backlog_growth": true
+      },
+      "production": {
+        "completed_jobs_per_step": 0.0,
+        "completed_operations_per_step": 0.2,
+        "critical_machine_load": 0.0,
+        "machine_blocked_ratio": 0.0,
+        "machine_idle_ratio": 0.8636363636363636,
+        "machine_queue_cv": 0.0,
+        "machine_queue_max": 0.0,
+        "machine_queue_mean": 0.0,
+        "machine_starvation_ratio": 0.8636363636363636,
+        "machine_utilization_mean": 0.15000000000000002,
+        "machine_utilization_std": 0.05,
+        "remaining_operations": 4.0,
+        "remaining_work": 16.0
+      },
+      "progress": {
+        "job_progress_drop": 0.0,
+        "jobs_completed_per_step": 0.0,
+        "operation_progress_drop": 0.0,
+        "operations_completed_per_step": 0.2,
+        "previous_jobs_completed_per_step": 0.0,
+        "previous_operations_completed_per_step": 0.0,
+        "previous_transfers_completed_per_step": 0.2,
+        "transfers_completed_per_step": 0.0,
+        "transport_progress_drop": 1.0
+      },
+      "schema_version": "skycausal.state-feature-vector.v1",
+      "solver": {
+        "decision_latency_mean": 0.0,
+        "decision_latency_p95": 0.0,
+        "fallback_count_window": 0.0,
+        "fallback_rate": 0.0,
+        "goal_reassignment_count": 0.0,
+        "no_path_count": 0.0,
+        "plan_revision_count": 0.0,
+        "planning_failure_count": 0.0,
+        "replan_count_window": 0.0,
+        "replan_rate": 0.0,
+        "reservation_rebuild_count": 0.0
+      },
+      "step": 37,
+      "traffic": {
+        "agv_local_density": 0.0,
+        "bottleneck_occupancy": 0.09090909090909091,
+        "conflict_event_rate": 0.0,
+        "edge_hhi": 0.05555555555555555,
+        "edge_load_p95": 1.0,
+        "edge_peak_load": 1.0,
+        "maximum_edge_share": 0.05555555555555555,
+        "normalized_path_entropy": 1.0000000000000002,
+        "number_of_hot_edges": 18.0,
+        "path_entropy": 2.890371757896165,
+        "repeated_wait_streak": 1.0,
+        "reservation_conflict_count": 0.0,
+        "wait_due_to_blocking_ratio": 0.1
+      },
+      "transport": {
+        "active_transfer_count": 2.0,
+        "agv_idle_ratio": 0.0,
+        "agv_utilization": 0.9,
+        "agv_wait_ratio": 0.1,
+        "mean_transfer_latency": 0.0,
+        "mean_travel_distance": 9.0,
+        "p95_transfer_latency": 0.0,
+        "pending_transfer_count": 11.0,
+        "recent_transport_completion_rate": 0.0,
+        "transfer_backlog_growth": 0.5
+      },
+      "window_size": 10
+    },
+    "after_heatmap": {
+      "directed": true,
+      "edge_count": {
+        "14,10->14,9": 1,
+        "14,11->14,10": 1,
+        "14,12->14,11": 1,
+        "14,13->14,12": 1,
+        "14,7->14,8": 1,
+        "14,8->14,7": 1,
+        "14,8->14,9": 1,
+        "14,9->14,10": 1,
+        "14,9->14,8": 1,
+        "7,10->7,11": 1,
+        "7,11->7,12": 1,
+        "7,12->7,11": 1,
+        "7,12->7,13": 1,
+        "7,13->7,12": 1,
+        "7,13->7,14": 1,
+        "7,14->7,13": 1,
+        "7,8->7,9": 1,
+        "7,9->7,10": 1
+      },
+      "end_step": 37,
+      "node_count": {
+        "14,10": 2,
+        "14,11": 1,
+        "14,12": 1,
+        "14,7": 1,
+        "14,8": 2,
+        "14,9": 2,
+        "7,10": 1,
+        "7,11": 2,
+        "7,12": 2,
+        "7,13": 2,
+        "7,14": 1,
+        "7,9": 1
+      },
+      "occupancy_count": {
+        "14,10": 2,
+        "14,11": 1,
+        "14,12": 1,
+        "14,13": 1,
+        "14,7": 2,
+        "14,8": 2,
+        "14,9": 2,
+        "7,10": 1,
+        "7,11": 2,
+        "7,12": 2,
+        "7,13": 2,
+        "7,14": 2,
+        "7,8": 1,
+        "7,9": 1
+      },
+      "schema_version": "skycausal.traffic-heatmap.v1",
+      "start_step": 27,
+      "total_moves": 18
+    },
+    "before_features": {
+      "availability": {
+        "production.completed_jobs_per_step": true,
+        "production.completed_operations_per_step": true,
+        "production.critical_machine_load": true,
+        "production.machine_blocked_ratio": true,
+        "production.machine_idle_ratio": true,
+        "production.machine_queue_cv": true,
+        "production.machine_queue_max": true,
+        "production.machine_queue_mean": true,
+        "production.machine_starvation_ratio": true,
+        "production.machine_utilization_mean": true,
+        "production.machine_utilization_std": true,
+        "production.remaining_operations": true,
+        "production.remaining_work": true,
+        "progress.job_progress_drop": true,
+        "progress.jobs_completed_per_step": true,
+        "progress.operation_progress_drop": true,
+        "progress.operations_completed_per_step": true,
+        "progress.previous_jobs_completed_per_step": true,
+        "progress.previous_operations_completed_per_step": true,
+        "progress.previous_transfers_completed_per_step": true,
+        "progress.transfers_completed_per_step": true,
+        "progress.transport_progress_drop": true,
+        "solver.decision_latency_mean": false,
+        "solver.decision_latency_p95": false,
+        "solver.fallback_count_window": true,
+        "solver.fallback_rate": true,
+        "solver.goal_reassignment_count": false,
+        "solver.no_path_count": true,
+        "solver.plan_revision_count": false,
+        "solver.planning_failure_count": true,
+        "solver.replan_count_window": true,
+        "solver.replan_rate": true,
+        "solver.reservation_rebuild_count": true,
+        "traffic.agv_local_density": true,
+        "traffic.bottleneck_occupancy": true,
+        "traffic.conflict_event_rate": true,
+        "traffic.edge_hhi": true,
+        "traffic.edge_load_p95": true,
+        "traffic.edge_peak_load": true,
+        "traffic.maximum_edge_share": true,
+        "traffic.normalized_path_entropy": true,
+        "traffic.number_of_hot_edges": true,
+        "traffic.path_entropy": true,
+        "traffic.repeated_wait_streak": true,
+        "traffic.reservation_conflict_count": true,
+        "traffic.wait_due_to_blocking_ratio": true,
+        "transport.active_transfer_count": true,
+        "transport.agv_idle_ratio": true,
+        "transport.agv_utilization": true,
+        "transport.agv_wait_ratio": true,
+        "transport.mean_transfer_latency": true,
+        "transport.mean_travel_distance": true,
+        "transport.p95_transfer_latency": true,
+        "transport.pending_transfer_count": true,
+        "transport.recent_transport_completion_rate": true,
+        "transport.transfer_backlog_growth": true
+      },
+      "production": {
+        "completed_jobs_per_step": 0.0,
+        "completed_operations_per_step": 0.0,
+        "critical_machine_load": 2.0,
+        "machine_blocked_ratio": 0.09090909090909091,
+        "machine_idle_ratio": 0.8181818181818182,
+        "machine_queue_cv": 3.162277660168379,
+        "machine_queue_max": 1.0,
+        "machine_queue_mean": 0.09090909090909091,
+        "machine_starvation_ratio": 0.7272727272727273,
+        "machine_utilization_mean": 0.2,
+        "machine_utilization_std": 0.0,
+        "remaining_operations": 6.0,
+        "remaining_work": 23.0
+      },
+      "progress": {
+        "job_progress_drop": 0.0,
+        "jobs_completed_per_step": 0.0,
+        "operation_progress_drop": 0.0,
+        "operations_completed_per_step": 0.0,
+        "previous_jobs_completed_per_step": 0.0,
+        "previous_operations_completed_per_step": 0.0,
+        "previous_transfers_completed_per_step": 0.0,
+        "transfers_completed_per_step": 0.2,
+        "transport_progress_drop": 0.0
+      },
+      "schema_version": "skycausal.state-feature-vector.v1",
+      "solver": {
+        "decision_latency_mean": 0.0,
+        "decision_latency_p95": 0.0,
+        "fallback_count_window": 10.0,
+        "fallback_rate": 1.0,
+        "goal_reassignment_count": 0.0,
+        "no_path_count": 0.0,
+        "plan_revision_count": 0.0,
+        "planning_failure_count": 0.0,
+        "replan_count_window": 4.0,
+        "replan_rate": 0.4,
+        "reservation_rebuild_count": 4.0
+      },
+      "step": 27,
+      "traffic": {
+        "agv_local_density": 0.0,
+        "bottleneck_occupancy": 0.13636363636363635,
+        "conflict_event_rate": 0.0,
+        "edge_hhi": 0.0625,
+        "edge_load_p95": 1.0,
+        "edge_peak_load": 1.0,
+        "maximum_edge_share": 0.0625,
+        "normalized_path_entropy": 1.0,
+        "number_of_hot_edges": 16.0,
+        "path_entropy": 2.772588722239781,
+        "repeated_wait_streak": 1.0,
+        "reservation_conflict_count": 0.0,
+        "wait_due_to_blocking_ratio": 0.1111111111111111
+      },
+      "transport": {
+        "active_transfer_count": 2.0,
+        "agv_idle_ratio": 0.1,
+        "agv_utilization": 0.8,
+        "agv_wait_ratio": 0.1,
+        "mean_transfer_latency": 23.0,
+        "mean_travel_distance": 8.0,
+        "p95_transfer_latency": 23.0,
+        "pending_transfer_count": 2.0,
+        "recent_transport_completion_rate": 0.2,
+        "transfer_backlog_growth": -0.1
+      },
+      "window_size": 10
+    },
+    "before_heatmap": {
+      "directed": true,
+      "edge_count": {
+        "14,10->14,11": 1,
+        "14,11->14,12": 1,
+        "14,12->14,13": 1,
+        "14,13->14,14": 1,
+        "14,14->14,13": 1,
+        "14,7->14,8": 1,
+        "14,8->14,9": 1,
+        "14,9->14,10": 1,
+        "7,10->7,9": 1,
+        "7,11->7,10": 1,
+        "7,12->7,11": 1,
+        "7,13->7,12": 1,
+        "7,14->7,13": 1,
+        "7,7->7,8": 1,
+        "7,8->7,7": 1,
+        "7,9->7,8": 1
+      },
+      "end_step": 27,
+      "node_count": {
+        "14,10": 1,
+        "14,11": 1,
+        "14,12": 1,
+        "14,13": 2,
+        "14,14": 1,
+        "14,8": 1,
+        "14,9": 1,
+        "7,10": 1,
+        "7,11": 1,
+        "7,12": 1,
+        "7,13": 1,
+        "7,7": 1,
+        "7,8": 2,
+        "7,9": 1
+      },
+      "occupancy_count": {
+        "14,10": 1,
+        "14,11": 1,
+        "14,12": 1,
+        "14,13": 2,
+        "14,14": 3,
+        "14,7": 1,
+        "14,8": 1,
+        "14,9": 1,
+        "7,10": 1,
+        "7,11": 1,
+        "7,12": 1,
+        "7,13": 1,
+        "7,14": 1,
+        "7,7": 3,
+        "7,8": 2,
+        "7,9": 1
+      },
+      "schema_version": "skycausal.traffic-heatmap.v1",
+      "start_step": 17,
+      "total_moves": 16
+    },
+    "chosen_action": "SWITCH:recipe.greedy_urgency_resastar:3585cbc116f9",
+    "context_id": "context-007-transport_congestion",
+    "failure_free": true,
+    "feature_change": {
+      "pending_transfer_count": 9.0,
+      "replan_rate": -0.4,
+      "transport_completion_rate": -0.2,
+      "transport_progress_drop": 1.0
+    },
+    "keep_terminal_outcome": 137.0,
+    "oracle_best_outcome": 130.0,
+    "oracle_gain": 7.0,
+    "post_switch_step": 37,
+    "schema_version": "skycausal.phase4e-nonfailure-case.v1",
+    "search_invocations": 6,
+    "selection_correction": {
+      "eligibility": "no-failure Tape and state category without an active failure at the frozen root",
+      "raw_selected_context": "context-016-post_failure_recovery",
+      "raw_selector_bug": "raw selector treated tape_id=no_failure as proof that the root had no active disruption",
+      "supersedes_raw_case_study": true
+    },
+    "source_artifacts": {
+      "policy_pair": "experiment/skycausal/results/phase4e_trigger_20260813/policy_pairs/context-007-transport_congestion__no_failure__state_triggered.json",
+      "policy_pair_sha256": "7eb41184c3f487eae32b297f5f9f18ec8f7c87eaf9e3afc99fff2758d1885c35",
+      "raw_report": "experiment/skycausal/results/phase4e_trigger_20260813/phase4e_trigger_report.json",
+      "raw_report_sha256": "02f07f519e5d0bad36f62d956a4b2c29d5dd4c8c1f77bd0fc24c716a90ba57fd"
+    },
+    "state_category": "transport_congestion",
+    "tape_id": "no_failure",
+    "terminal_makespan": 130.0,
+    "traffic_comparison": {
+      "after_top_edges": [
+        {
+          "count": 1,
+          "edge": "14,10->14,9"
+        },
+        {
+          "count": 1,
+          "edge": "14,11->14,10"
+        },
+        {
+          "count": 1,
+          "edge": "14,12->14,11"
+        },
+        {
+          "count": 1,
+          "edge": "14,13->14,12"
+        },
+        {
+          "count": 1,
+          "edge": "14,7->14,8"
+        },
+        {
+          "count": 1,
+          "edge": "14,8->14,7"
+        },
+        {
+          "count": 1,
+          "edge": "14,8->14,9"
+        },
+        {
+          "count": 1,
+          "edge": "14,9->14,10"
+        },
+        {
+          "count": 1,
+          "edge": "14,9->14,8"
+        },
+        {
+          "count": 1,
+          "edge": "7,10->7,11"
+        }
+      ],
+      "before_top_edges": [
+        {
+          "count": 1,
+          "edge": "14,10->14,11"
+        },
+        {
+          "count": 1,
+          "edge": "14,11->14,12"
+        },
+        {
+          "count": 1,
+          "edge": "14,12->14,13"
+        },
+        {
+          "count": 1,
+          "edge": "14,13->14,14"
+        },
+        {
+          "count": 1,
+          "edge": "14,14->14,13"
+        },
+        {
+          "count": 1,
+          "edge": "14,7->14,8"
+        },
+        {
+          "count": 1,
+          "edge": "14,8->14,9"
+        },
+        {
+          "count": 1,
+          "edge": "14,9->14,10"
+        },
+        {
+          "count": 1,
+          "edge": "7,10->7,9"
+        },
+        {
+          "count": 1,
+          "edge": "7,11->7,10"
+        }
+      ],
+      "directed_edges": true,
+      "edge_hhi_after": 0.05555555555555555,
+      "edge_hhi_before": 0.0625,
+      "edge_set_jaccard": 0.21428571428571427,
+      "maximum_edge_share_after": 0.05555555555555555,
+      "maximum_edge_share_before": 0.0625,
+      "solver_specific_route_preference_conclusion": "not identified: executed edge sets differ after the switch, but physical state and time also differ; a paired same-state route trace experiment is required"
+    },
+    "trigger_decision": {
+      "cooldown_bypassed": false,
+      "feature_snapshot": {
+        "availability": {
+          "production.completed_jobs_per_step": true,
+          "production.completed_operations_per_step": true,
+          "production.critical_machine_load": true,
+          "production.machine_blocked_ratio": true,
+          "production.machine_idle_ratio": true,
+          "production.machine_queue_cv": true,
+          "production.machine_queue_max": true,
+          "production.machine_queue_mean": true,
+          "production.machine_starvation_ratio": true,
+          "production.machine_utilization_mean": true,
+          "production.machine_utilization_std": true,
+          "production.remaining_operations": true,
+          "production.remaining_work": true,
+          "progress.job_progress_drop": true,
+          "progress.jobs_completed_per_step": true,
+          "progress.operation_progress_drop": true,
+          "progress.operations_completed_per_step": true,
+          "progress.previous_jobs_completed_per_step": true,
+          "progress.previous_operations_completed_per_step": true,
+          "progress.previous_transfers_completed_per_step": true,
+          "progress.transfers_completed_per_step": true,
+          "progress.transport_progress_drop": true,
+          "solver.decision_latency_mean": false,
+          "solver.decision_latency_p95": false,
+          "solver.fallback_count_window": true,
+          "solver.fallback_rate": true,
+          "solver.goal_reassignment_count": false,
+          "solver.no_path_count": true,
+          "solver.plan_revision_count": false,
+          "solver.planning_failure_count": true,
+          "solver.replan_count_window": true,
+          "solver.replan_rate": true,
+          "solver.reservation_rebuild_count": true,
+          "traffic.agv_local_density": true,
+          "traffic.bottleneck_occupancy": true,
+          "traffic.conflict_event_rate": true,
+          "traffic.edge_hhi": true,
+          "traffic.edge_load_p95": true,
+          "traffic.edge_peak_load": true,
+          "traffic.maximum_edge_share": true,
+          "traffic.normalized_path_entropy": true,
+          "traffic.number_of_hot_edges": true,
+          "traffic.path_entropy": true,
+          "traffic.repeated_wait_streak": true,
+          "traffic.reservation_conflict_count": true,
+          "traffic.wait_due_to_blocking_ratio": true,
+          "transport.active_transfer_count": true,
+          "transport.agv_idle_ratio": true,
+          "transport.agv_utilization": true,
+          "transport.agv_wait_ratio": true,
+          "transport.mean_transfer_latency": true,
+          "transport.mean_travel_distance": true,
+          "transport.p95_transfer_latency": true,
+          "transport.pending_transfer_count": true,
+          "transport.recent_transport_completion_rate": true,
+          "transport.transfer_backlog_growth": true
+        },
+        "production": {
+          "completed_jobs_per_step": 0.0,
+          "completed_operations_per_step": 0.0,
+          "critical_machine_load": 2.0,
+          "machine_blocked_ratio": 0.09090909090909091,
+          "machine_idle_ratio": 0.8181818181818182,
+          "machine_queue_cv": 3.162277660168379,
+          "machine_queue_max": 1.0,
+          "machine_queue_mean": 0.09090909090909091,
+          "machine_starvation_ratio": 0.7272727272727273,
+          "machine_utilization_mean": 0.2,
+          "machine_utilization_std": 0.0,
+          "remaining_operations": 6.0,
+          "remaining_work": 23.0
+        },
+        "progress": {
+          "job_progress_drop": 0.0,
+          "jobs_completed_per_step": 0.0,
+          "operation_progress_drop": 0.0,
+          "operations_completed_per_step": 0.0,
+          "previous_jobs_completed_per_step": 0.0,
+          "previous_operations_completed_per_step": 0.0,
+          "previous_transfers_completed_per_step": 0.0,
+          "transfers_completed_per_step": 0.2,
+          "transport_progress_drop": 0.0
+        },
+        "schema_version": "skycausal.state-feature-vector.v1",
+        "solver": {
+          "decision_latency_mean": 0.0,
+          "decision_latency_p95": 0.0,
+          "fallback_count_window": 10.0,
+          "fallback_rate": 1.0,
+          "goal_reassignment_count": 0.0,
+          "no_path_count": 0.0,
+          "plan_revision_count": 0.0,
+          "planning_failure_count": 0.0,
+          "replan_count_window": 4.0,
+          "replan_rate": 0.4,
+          "reservation_rebuild_count": 4.0
+        },
+        "step": 27,
+        "traffic": {
+          "agv_local_density": 0.0,
+          "bottleneck_occupancy": 0.13636363636363635,
+          "conflict_event_rate": 0.0,
+          "edge_hhi": 0.0625,
+          "edge_load_p95": 1.0,
+          "edge_peak_load": 1.0,
+          "maximum_edge_share": 0.0625,
+          "normalized_path_entropy": 1.0,
+          "number_of_hot_edges": 16.0,
+          "path_entropy": 2.772588722239781,
+          "repeated_wait_streak": 1.0,
+          "reservation_conflict_count": 0.0,
+          "wait_due_to_blocking_ratio": 0.1111111111111111
+        },
+        "transport": {
+          "active_transfer_count": 2.0,
+          "agv_idle_ratio": 0.1,
+          "agv_utilization": 0.8,
+          "agv_wait_ratio": 0.1,
+          "mean_transfer_latency": 23.0,
+          "mean_travel_distance": 8.0,
+          "p95_transfer_latency": 23.0,
+          "pending_transfer_count": 2.0,
+          "recent_transport_completion_rate": 0.2,
+          "transfer_backlog_growth": -0.1
+        },
+        "window_size": 10
+      },
+      "reasons": [
+        "production_imbalance_signal",
+        "solver_instability_signal",
+        "transport_delay_signal"
+      ],
+      "runtime_ms": 0.014708999515278265,
+      "schema_version": "skycausal.search-trigger-decision.v1",
+      "score": 0.513,
+      "signals": {
+        "congestion_signal": 0.4,
+        "production_imbalance_signal": 1.0,
+        "progress_drop_signal": 0.0,
+        "route_concentration_signal": 0.03571428571428572,
+        "solver_instability_signal": 1.0,
+        "transport_delay_signal": 1.0
+      },
+      "trigger": true,
+      "trigger_kind": "OPTIMIZATION"
+    },
+    "trigger_step": 27
+  },
+  "dataset_hash": "24a3bb806fedb6d9e0394aafc46fde111fc0b558d8ccac79a8ad8cf1f0526417",
+  "method_pareto_frontier": [
+    "never_search",
+    "state_triggered"
+  ],
+  "online_trigger_metrics": {
+    "avoided_search_ratio": 0.45238095238095233,
+    "labelled_count": 42,
+    "missed_oracle_gain": 0.0,
+    "positive_count": 4,
+    "record_count": 42,
+    "retained_oracle_gain_ratio": 1.0,
+    "search_precision": 0.17391304347826086,
+    "search_recall": 1.0,
+    "triggered_count": 23,
+    "true_positive_count": 4
+  },
+  "opportunity_gain_relationship": {
+    "record_count": 48,
+    "rows": [
+      {
+        "oracle_gain": 7.0,
+        "record_id": "a47a7670beaef9a38faf8d9583b083ef8ea0a5c2d62046bee912555c1c0b2e10",
+        "score": 0.513,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.03571428571428572,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "f58e1451f9a2291769790c1b3a23d13f8d267c1c600cfbb3aae58ed2551d116e",
+        "score": 0.7502222222222222,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.15873015873015872,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 9.0,
+        "record_id": "186c4de410059746cb2a900161a9d88d0d6da7324400a71d924baaa8016df7e4",
+        "score": 0.701,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.03571428571428572,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 0.8
+        }
+      },
+      {
+        "oracle_gain": 32.0,
+        "record_id": "4f441367ef0054d19326284c4c6c37b44ed365427b2fe9857a4406302101a967",
+        "score": 0.7887719298245615,
+        "signals": {
+          "congestion_signal": 0.48484848484848486,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.3007518796992481,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 8.0,
+        "record_id": "4c2d277124a7346708a33adc0efc9831dcae6d1a6c58e09c4a09234cf4e94f52",
+        "score": 0.4967058823529412,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.033613445378151266,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 0.9
+        }
+      },
+      {
+        "oracle_gain": 8.0,
+        "record_id": "3bd27c216afe0fd6d2d62a17b2213f2973a2664f7081c7274a12d76dfd22e6cd",
+        "score": 0.5127058823529412,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.033613445378151266,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 8.0,
+        "record_id": "92d4c9d16c2fc74f8b6dfc3a05adcd8904d89592e4c13dc97843af88f318a3dd",
+        "score": 0.496,
+        "signals": {
+          "congestion_signal": 0.0,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.0,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 0.1
+        }
+      },
+      {
+        "oracle_gain": 8.0,
+        "record_id": "d9fb2844251dfa63dc6ed0cb9fd850e7cefa883d75d1527db57b9a478e0830c2",
+        "score": 0.7724444444444444,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.31746031746031744,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "1392e97a1a5a3969ce5c91840f2575670011cb882e52ddbb0be0941a2405e683",
+        "score": 0.46844444444444444,
+        "signals": {
+          "congestion_signal": 0.2,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.031746031746031744,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "4802281bc7c2b980c61b7828b315e50946f1237cb9f785dc02f610a43771456a",
+        "score": 0.42000000000000004,
+        "signals": {
+          "congestion_signal": 0.0,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.0,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "6f5bdd7d19c97b1d382e24b3d93214754d953697c87c753bc3e1f74d260663ff",
+        "score": 0.7724444444444444,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.31746031746031744,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "4c2dcf1554f592e20a64a08913a6fe6e4cf113a3298de83ea14c1e98cd97ba9c",
+        "score": 0.42000000000000004,
+        "signals": {
+          "congestion_signal": 0.0,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.0,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "eff87bbd1bd7bb8cdd07682d017dd64389cfcf3fee4bb55ee55e9f480bfafb2a",
+        "score": 0.6628571428571429,
+        "signals": {
+          "congestion_signal": 1.0,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.163265306122449,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "e099fea6c4d6ccef88526e253b67ac028772d51cec44e634d87232e07fea6c1f",
+        "score": 0.5127058823529412,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.033613445378151266,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 26.0,
+        "record_id": "2cfb098ba0beca407c45b5747209e27a63dcc81943cdc4db46a0fb8184a75d83",
+        "score": 0.7453333333333333,
+        "signals": {
+          "congestion_signal": 0.6,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.0380952380952381,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 0.8
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "e740317e105e9a106010e4f0168bfbd65ddfe5401970b5405766e088563cfc17",
+        "score": 0.7261052631578948,
+        "signals": {
+          "congestion_signal": 0.2,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.3007518796992481,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "544eda36e649cb79ac3276b371d6b260130ef31c354b05e7851490510620e4af",
+        "score": 0.7502222222222221,
+        "signals": {
+          "congestion_signal": 0.6060606060606061,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.06349206349206349,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 0.8
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "9fe9446e7d1e75c5d78c6695d3faecb561338800ae01e41a08c5c104ec97ccd9",
+        "score": 0.4444444444444445,
+        "signals": {
+          "congestion_signal": 0.2,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.031746031746031744,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 0.85
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "f7e5e1d291f89eb9bf9ac9a9a0c868a8c818894fcb3d5f61bdafff28f37f54b5",
+        "score": 0.46844444444444444,
+        "signals": {
+          "congestion_signal": 0.2,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.031746031746031744,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "11bf8e4ff41ddaecda51c006dc8daba571656ee776754ff74d14e08b90423f22",
+        "score": 0.7502222222222222,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.15873015873015872,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "94b549d48b5e1befb7d05eb0024ec20af4691890a411d2bb0e49d8d38c27c79a",
+        "score": 0.276,
+        "signals": {
+          "congestion_signal": 0.0,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.0,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 0.1
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "a6998b638c7020106a92d6e949fa6df0bb9377be645be3894d8b6e0df86932d3",
+        "score": 0.4687058823529412,
+        "signals": {
+          "congestion_signal": 0.2,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.033613445378151266,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "15dc71f252cd1739d807f418586f98aee63c5befe047e68315e1d1b3ef715f62",
+        "score": 0.7502222222222222,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.15873015873015872,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "34d43b2878cfe6b6bd0b32f18596b546c15a976ef66a4fc4b0e60a507035e6e6",
+        "score": 0.176,
+        "signals": {
+          "congestion_signal": 0.0,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.0,
+          "solver_instability_signal": 0.0,
+          "transport_delay_signal": 0.1
+        }
+      },
+      {
+        "oracle_gain": 7.0,
+        "record_id": "d404b6e59f29f9824f61160e86675d85c8feda9187d821aa6571a4018bea9561",
+        "score": 0.513,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.03571428571428572,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "d1a4e01c15cbc339012db6fcda24acae89fd1794bf3b1dc9a0da0470f931d576",
+        "score": 0.8410000000000001,
+        "signals": {
+          "congestion_signal": 0.8,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.17857142857142858,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 9.0,
+        "record_id": "d2ed152bb513f5944b92899b0d1f018d0b356d2dbceccaf9b8d76360f78ed5d9",
+        "score": 0.701,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.03571428571428572,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 0.8
+        }
+      },
+      {
+        "oracle_gain": 32.0,
+        "record_id": "3fb532bf540ab64bbea9530e240a82a8045c8549123709a6b64c391a03e8350b",
+        "score": 0.7887719298245615,
+        "signals": {
+          "congestion_signal": 0.48484848484848486,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.3007518796992481,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 8.0,
+        "record_id": "c276509b8236a912e9ac2290ee9d2c44eca911e59fb45894a45a6c3097662e37",
+        "score": 0.7214117647058823,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.06722689075630253,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 0.9
+        }
+      },
+      {
+        "oracle_gain": 8.0,
+        "record_id": "bc948258e26081545b0562d059b56d2ad55bafdd8bcfbc0dbc292b15401e0030",
+        "score": 0.5127058823529412,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.033613445378151266,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 8.0,
+        "record_id": "ea2e6ff96c2a48a61d79e2b4979767ea47c56d18006ff832934eb76bc8749779",
+        "score": 0.388,
+        "signals": {
+          "congestion_signal": 0.0,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.0,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 0.8
+        }
+      },
+      {
+        "oracle_gain": 8.0,
+        "record_id": "b794e609cd9fc90ca197a618b5f2784f4cddc3a54af128cd37c4f4fb3461e978",
+        "score": 0.7724444444444444,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.31746031746031744,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "ab7709c352a476104a1f9b1011e5ba7f6be79fb99756301ffcb08675bb9bf341",
+        "score": 0.46844444444444444,
+        "signals": {
+          "congestion_signal": 0.2,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.031746031746031744,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "7a7d79d9fc973b46fa31956b7571fe23b0a5dbf7fbac3522163837f8fa66f9b5",
+        "score": 0.42000000000000004,
+        "signals": {
+          "congestion_signal": 0.0,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.0,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "04c4c4d6d49deaa62db8bf269359a53d16756670dfb8907e2044529202c8aa84",
+        "score": 0.7261052631578948,
+        "signals": {
+          "congestion_signal": 0.2,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.3007518796992481,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "0da7036be6daaa0efb9191e2f0edb43c96f98cb5472fafd5ebae800c5f6a2916",
+        "score": 0.4728888888888889,
+        "signals": {
+          "congestion_signal": 0.2,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.06349206349206349,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "d7c6d6cd69573b4029a46e4d69dc5a89135fab24dc6990258a49f6c05cf20786",
+        "score": 0.6707692307692308,
+        "signals": {
+          "congestion_signal": 1.0,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.2197802197802198,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "95bcd47867c6653801761033f5b4bad72289b9a80ee22a8ad615801a036c174f",
+        "score": 0.557,
+        "signals": {
+          "congestion_signal": 0.6,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.03571428571428572,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 10.0,
+        "record_id": "09ea6e94bad47e38a0238c4b0167e569a74c5c1aa276bda2a44766b5a131f440",
+        "score": 0.7007058823529412,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.033613445378151266,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 0.8
+        }
+      },
+      {
+        "oracle_gain": 26.0,
+        "record_id": "d2893a9998059e31574b2ae281e68e28ce6c7339418850f61f04ebe768057cbe",
+        "score": 0.38941176470588235,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.06722689075630253,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 0.2
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "157efa70f7cee589165d411d1413fd4567d9ffdd60b56dedaee6097fe020841e",
+        "score": 0.7502222222222221,
+        "signals": {
+          "congestion_signal": 0.6060606060606061,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.06349206349206349,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 0.8
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "b1c59c927d09de26821beac3541fdca44bc31f485b960c1cfde516f9a7ae9768",
+        "score": 0.7050526315789475,
+        "signals": {
+          "congestion_signal": 0.2,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.15037593984962405,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "53e6c46d06053732e8486e69a648023f5753bbceb99b97b5cef369dd148d7dcc",
+        "score": 0.4687058823529412,
+        "signals": {
+          "congestion_signal": 0.2,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.033613445378151266,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "46b2054653a3fdf7b4d57ce0f6ae4213cf66487bf539778a534d39934a3c4132",
+        "score": 0.7502222222222222,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.15873015873015872,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "c4f7c36ba543d9bf971d438e9c49c68ddc29bf17ad5d02ac87a45d3adf601760",
+        "score": 0.276,
+        "signals": {
+          "congestion_signal": 0.0,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.0,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 0.1
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "15ea1580f8e51ffc56e33d83bf860dbd6346cf0a23f627ab644144e2d2a93224",
+        "score": 0.4687058823529412,
+        "signals": {
+          "congestion_signal": 0.2,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.033613445378151266,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "530051315dfea602c65f0b67c08f1f3817be48b2768437af3279ef16be5af48b",
+        "score": 0.7502222222222222,
+        "signals": {
+          "congestion_signal": 0.4,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 1.0,
+          "route_concentration_signal": 0.15873015873015872,
+          "solver_instability_signal": 1.0,
+          "transport_delay_signal": 1.0
+        }
+      },
+      {
+        "oracle_gain": 0.0,
+        "record_id": "ed80e9f7e3cbd89a263c26d112a47e962c14749e8548e5fecd64e7d8ac8c76d5",
+        "score": 0.176,
+        "signals": {
+          "congestion_signal": 0.0,
+          "production_imbalance_signal": 1.0,
+          "progress_drop_signal": 0.0,
+          "route_concentration_signal": 0.0,
+          "solver_instability_signal": 0.0,
+          "transport_delay_signal": 0.1
+        }
+      }
+    ],
+    "spearman_score_vs_oracle_gain": 0.21073642144215157
+  },
+  "policy_aggregate": {
+    "always_search": {
+      "avoided_search_ratio_mean": 0.0,
+      "episode_count": 4,
+      "makespan_mean": 126.5,
+      "makespan_median": 130.0,
+      "makespan_std": 6.652067347825035,
+      "monitoring_runtime_ms_total": 157.84224297203764,
+      "regret_to_always_search_mean": 0.0,
+      "regret_to_always_search_median": 0.0,
+      "search_invocations_mean": 10.5,
+      "search_invocations_total": 42,
+      "search_runtime_ms_total": 357156.7404160051,
+      "terminal_success_count": 4
+    },
+    "never_search": {
+      "avoided_search_ratio_mean": 1.0,
+      "episode_count": 4,
+      "makespan_mean": 139.0,
+      "makespan_median": 139.0,
+      "makespan_std": 2.0,
+      "monitoring_runtime_ms_total": 170.5879790151812,
+      "regret_to_always_search_mean": 12.5,
+      "regret_to_always_search_median": 8.5,
+      "search_invocations_mean": 0.0,
+      "search_invocations_total": 0,
+      "search_runtime_ms_total": 0.0,
+      "terminal_success_count": 4
+    },
+    "periodic_search": {
+      "avoided_search_ratio_mean": 0.45202020202020204,
+      "episode_count": 4,
+      "makespan_mean": 126.5,
+      "makespan_median": 130.0,
+      "makespan_std": 6.652067347825035,
+      "monitoring_runtime_ms_total": 186.89299502511858,
+      "regret_to_always_search_mean": 0.0,
+      "regret_to_always_search_median": 0.0,
+      "search_invocations_mean": 5.75,
+      "search_invocations_total": 23,
+      "search_runtime_ms_total": 186098.57441900385,
+      "terminal_success_count": 4
+    },
+    "state_triggered": {
+      "avoided_search_ratio_mean": 0.45202020202020204,
+      "episode_count": 4,
+      "makespan_mean": 126.5,
+      "makespan_median": 130.0,
+      "makespan_std": 6.652067347825035,
+      "monitoring_runtime_ms_total": 156.45982801470382,
+      "regret_to_always_search_mean": 0.0,
+      "regret_to_always_search_median": 0.0,
+      "search_invocations_mean": 5.75,
+      "search_invocations_total": 23,
+      "search_runtime_ms_total": 182760.25712700357,
+      "terminal_success_count": 4
+    }
+  },
+  "raw_report_sha256": "02f07f519e5d0bad36f62d956a4b2c29d5dd4c8c1f77bd0fc24c716a90ba57fd",
+  "schema_version": "skycausal.phase4e-trigger-analysis.v1",
+  "threshold_calibration": {
+    "heldout_evaluation": {
+      "avoided_search_ratio": 0.5,
+      "cooldown_steps": 20,
+      "labelled_count": 48,
+      "missed_oracle_gain": 122.0,
+      "opportunity_threshold": 0.4,
+      "positive_count": 17,
+      "record_count": 48,
+      "release_threshold": 0.24,
+      "retained_oracle_gain_ratio": 0.45045045045045046,
+      "search_precision": 0.4166666666666667,
+      "search_recall": 0.5882352941176471,
+      "triggered_count": 24,
+      "true_positive_count": 10
+    },
+    "pareto_frontier": [
+      {
+        "avoided_search_ratio": 0.9696969696969697,
+        "cooldown_steps": 20,
+        "labelled_count": 33,
+        "missed_oracle_gain": 82.0,
+        "opportunity_threshold": 0.8,
+        "positive_count": 6,
+        "record_count": 33,
+        "release_threshold": 0.48,
+        "retained_oracle_gain_ratio": 0.0989010989010989,
+        "search_precision": 1.0,
+        "search_recall": 0.16666666666666666,
+        "triggered_count": 1,
+        "true_positive_count": 1
+      },
+      {
+        "avoided_search_ratio": 0.6060606060606061,
+        "cooldown_steps": 20,
+        "labelled_count": 33,
+        "missed_oracle_gain": 66.0,
+        "opportunity_threshold": 0.7,
+        "positive_count": 6,
+        "record_count": 33,
+        "release_threshold": 0.42,
+        "retained_oracle_gain_ratio": 0.27472527472527475,
+        "search_precision": 0.23076923076923078,
+        "search_recall": 0.5,
+        "triggered_count": 13,
+        "true_positive_count": 3
+      },
+      {
+        "avoided_search_ratio": 0.5454545454545454,
+        "cooldown_steps": 20,
+        "labelled_count": 33,
+        "missed_oracle_gain": 40.0,
+        "opportunity_threshold": 0.6,
+        "positive_count": 6,
+        "record_count": 33,
+        "release_threshold": 0.36,
+        "retained_oracle_gain_ratio": 0.5604395604395604,
+        "search_precision": 0.26666666666666666,
+        "search_recall": 0.6666666666666666,
+        "triggered_count": 15,
+        "true_positive_count": 4
+      },
+      {
+        "avoided_search_ratio": 0.48484848484848486,
+        "cooldown_steps": 20,
+        "labelled_count": 33,
+        "missed_oracle_gain": 25.0,
+        "opportunity_threshold": 0.4,
+        "positive_count": 6,
+        "record_count": 33,
+        "release_threshold": 0.24,
+        "retained_oracle_gain_ratio": 0.7252747252747253,
+        "search_precision": 0.17647058823529413,
+        "search_recall": 0.5,
+        "triggered_count": 17,
+        "true_positive_count": 3
+      },
+      {
+        "avoided_search_ratio": 0.48484848484848486,
+        "cooldown_steps": 20,
+        "labelled_count": 33,
+        "missed_oracle_gain": 25.0,
+        "opportunity_threshold": 0.5,
+        "positive_count": 6,
+        "record_count": 33,
+        "release_threshold": 0.3,
+        "retained_oracle_gain_ratio": 0.7252747252747253,
+        "search_precision": 0.17647058823529413,
+        "search_recall": 0.5,
+        "triggered_count": 17,
+        "true_positive_count": 3
+      }
+    ],
+    "selected": {
+      "avoided_search_ratio": 0.48484848484848486,
+      "cooldown_steps": 20,
+      "labelled_count": 33,
+      "missed_oracle_gain": 25.0,
+      "opportunity_threshold": 0.4,
+      "positive_count": 6,
+      "record_count": 33,
+      "release_threshold": 0.24,
+      "retained_oracle_gain_ratio": 0.7252747252747253,
+      "search_precision": 0.17647058823529413,
+      "search_recall": 0.5,
+      "triggered_count": 17,
+      "true_positive_count": 3
+    },
+    "selection_rule": "minimum search calls with calibration recall >= 0.8; fallback to minimum missed continuous oracle gain",
+    "sweep": [
+      {
+        "avoided_search_ratio": 0.4545454545454546,
+        "cooldown_steps": 20,
+        "labelled_count": 33,
+        "missed_oracle_gain": 25.0,
+        "opportunity_threshold": 0.3,
+        "positive_count": 6,
+        "record_count": 33,
+        "release_threshold": 0.18,
+        "retained_oracle_gain_ratio": 0.7252747252747253,
+        "search_precision": 0.16666666666666666,
+        "search_recall": 0.5,
+        "triggered_count": 18,
+        "true_positive_count": 3
+      },
+      {
+        "avoided_search_ratio": 0.48484848484848486,
+        "cooldown_steps": 20,
+        "labelled_count": 33,
+        "missed_oracle_gain": 25.0,
+        "opportunity_threshold": 0.4,
+        "positive_count": 6,
+        "record_count": 33,
+        "release_threshold": 0.24,
+        "retained_oracle_gain_ratio": 0.7252747252747253,
+        "search_precision": 0.17647058823529413,
+        "search_recall": 0.5,
+        "triggered_count": 17,
+        "true_positive_count": 3
+      },
+      {
+        "avoided_search_ratio": 0.48484848484848486,
+        "cooldown_steps": 20,
+        "labelled_count": 33,
+        "missed_oracle_gain": 25.0,
+        "opportunity_threshold": 0.5,
+        "positive_count": 6,
+        "record_count": 33,
+        "release_threshold": 0.3,
+        "retained_oracle_gain_ratio": 0.7252747252747253,
+        "search_precision": 0.17647058823529413,
+        "search_recall": 0.5,
+        "triggered_count": 17,
+        "true_positive_count": 3
+      },
+      {
+        "avoided_search_ratio": 0.5454545454545454,
+        "cooldown_steps": 20,
+        "labelled_count": 33,
+        "missed_oracle_gain": 40.0,
+        "opportunity_threshold": 0.6,
+        "positive_count": 6,
+        "record_count": 33,
+        "release_threshold": 0.36,
+        "retained_oracle_gain_ratio": 0.5604395604395604,
+        "search_precision": 0.26666666666666666,
+        "search_recall": 0.6666666666666666,
+        "triggered_count": 15,
+        "true_positive_count": 4
+      },
+      {
+        "avoided_search_ratio": 0.6060606060606061,
+        "cooldown_steps": 20,
+        "labelled_count": 33,
+        "missed_oracle_gain": 66.0,
+        "opportunity_threshold": 0.7,
+        "positive_count": 6,
+        "record_count": 33,
+        "release_threshold": 0.42,
+        "retained_oracle_gain_ratio": 0.27472527472527475,
+        "search_precision": 0.23076923076923078,
+        "search_recall": 0.5,
+        "triggered_count": 13,
+        "true_positive_count": 3
+      },
+      {
+        "avoided_search_ratio": 0.9696969696969697,
+        "cooldown_steps": 20,
+        "labelled_count": 33,
+        "missed_oracle_gain": 82.0,
+        "opportunity_threshold": 0.8,
+        "positive_count": 6,
+        "record_count": 33,
+        "release_threshold": 0.48,
+        "retained_oracle_gain_ratio": 0.0989010989010989,
+        "search_precision": 1.0,
+        "search_recall": 0.16666666666666666,
+        "triggered_count": 1,
+        "true_positive_count": 1
+      }
+    ]
+  }
+}

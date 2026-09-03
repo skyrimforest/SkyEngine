@@ -753,6 +753,7 @@ model
 !experiment/skycausal/protocols/fjsp_two_stage_freeze_spec_v0.json
 !experiment/skycausal/protocols/fjsp_two_stage_freeze_result_v0.json
 !experiment/skycausal/protocols/fjsp_probe_calibration_v0.json
+!experiment/skycausal/protocols/phase3_multi_factory_v0.json
 
 # Versioned open solver manifests must remain reviewable.
 !experiment/skycausal/manifests/
@@ -813,6 +814,25 @@ experiment/skycausal/results/gate1_static_j20_lg_20260802/*_queries.jsonl
 # R0 exact twin-replay evidence and clean run manifests.
 !experiment/skycausal/results/r0_counterfactual_20260802/
 !experiment/skycausal/results/r0_counterfactual_20260802/*.json
+!experiment/skycausal/results/phase3_counterfactual_20260813/
+!experiment/skycausal/results/phase3_counterfactual_20260813/*.json
+!experiment/skycausal/results/phase4_calibration_20260813/
+!experiment/skycausal/results/phase4_calibration_20260813/*.json
+experiment/skycausal/results/phase4_calibration_20260813/calibration_checkpoint.json
+!experiment/skycausal/results/phase4_calibration_20260813/snapshots/
+!experiment/skycausal/results/phase4_calibration_20260813/snapshots/*.pkl
+!experiment/skycausal/results/phase4_calibration_20260813/tapes/
+!experiment/skycausal/results/phase4_calibration_20260813/tapes/*.json
+!experiment/skycausal/results/phase4_exact_depth2_20260813/
+!experiment/skycausal/results/phase4_exact_depth2_20260813/*.json
+!experiment/skycausal/results/phase4_exact_depth2_20260813/contexts/
+!experiment/skycausal/results/phase4_exact_depth2_20260813/contexts/*.json
+!experiment/skycausal/results/phase4e_trigger_20260813/
+!experiment/skycausal/results/phase4e_trigger_20260813/*.json
+!experiment/skycausal/results/phase4e_trigger_20260813/dataset_pairs/
+!experiment/skycausal/results/phase4e_trigger_20260813/dataset_pairs/*.json
+!experiment/skycausal/results/phase4e_trigger_20260813/policy_pairs/
+!experiment/skycausal/results/phase4e_trigger_20260813/policy_pairs/*.json
 
 # R1 disruption-cascade screening and compact figures.
 !experiment/skycausal/results/r1_cascade_20260802/

@@ -1,4 +1,6 @@
 **
+!.dockerignore
+!online.dockerfile
 !.env.example
 !pyproject.toml
 !uv.lock
@@ -16,6 +18,10 @@ dataset/**
 !experiment/
 !experiment/**
 experiment/skycausal/results/
+!experiment/skycausal/results/
+experiment/skycausal/results/**
+!experiment/skycausal/results/phase5d_factorial_causal_pilot_20260814/
+!experiment/skycausal/results/phase5d_factorial_causal_pilot_20260814/raw_outcomes.json
 
 !sky_executor/
 !sky_executor/**

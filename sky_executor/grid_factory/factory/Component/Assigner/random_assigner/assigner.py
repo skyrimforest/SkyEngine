@@ -17,6 +17,12 @@ from sky_executor.grid_factory.factory.Utils.structure import (
 
 @AssignerFactory.register_solver("random")
 class RandomAssigner(Assigner):
+    STATE_SCHEMA_VERSION = "skycausal.random-assigner-state.v1"
+
+    def __init__(self, seed: int = 42):
+        self.seed = int(seed)
+        self._rng = random.Random(self.seed)
+
     def plan(self, obs: Dict[str, Any]):
         """
         随机任务分配器
@@ -68,8 +74,25 @@ class RandomAssigner(Assigner):
                 assignments[agv_id] = None
                 continue
             # 随机选取一个任务
-            task = random.choice(available_tasks)
+            task = self._rng.choice(available_tasks)
             available_tasks.remove(task)
             assignments[agv_id] = task
         actions = {"assignments": assignments, "pending_transfers": available_tasks}
         return actions
+
+    def get_state(self) -> dict:
+        return {
+            "schema_version": self.STATE_SCHEMA_VERSION,
+            "seed": self.seed,
+            "rng_state": self._rng.getstate(),
+        }
+
+    def set_state(self, state: dict) -> None:
+        if state.get("schema_version") != self.STATE_SCHEMA_VERSION:
+            raise ValueError(
+                "unsupported random assigner state schema: "
+                f"{state.get('schema_version')!r}"
+            )
+        self.seed = int(state["seed"])
+        self._rng = random.Random()
+        self._rng.setstate(state["rng_state"])

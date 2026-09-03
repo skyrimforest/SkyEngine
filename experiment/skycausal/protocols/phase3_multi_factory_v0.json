@@ -1,0 +1,108 @@
+{
+  "id": "phase3-multi-factory",
+  "name": "Phase 3 Multi-AGV Counterfactual Factory",
+  "version": "1.0.0",
+  "topology": {
+    "gridWidth": 12,
+    "gridHeight": 12,
+    "zones": [],
+    "machines": {
+      "machine-0": {
+        "id": "machine-0",
+        "name": "Machine 0",
+        "location": [2, 2],
+        "size": [1, 1],
+        "status": "IDLE"
+      },
+      "machine-1": {
+        "id": "machine-1",
+        "name": "Machine 1",
+        "location": [9, 9],
+        "size": [1, 1],
+        "status": "IDLE"
+      }
+    },
+    "waypoints": {}
+  },
+  "agvs": [
+    {
+      "id": 0,
+      "name": "AGV 0",
+      "initialLocation": [2, 9],
+      "velocity": 1.0,
+      "capacity": 1,
+      "status": "IDLE"
+    },
+    {
+      "id": 1,
+      "name": "AGV 1",
+      "initialLocation": [9, 2],
+      "velocity": 1.0,
+      "capacity": 1,
+      "status": "IDLE"
+    }
+  ],
+  "jobs": {
+    "job_list": [
+      {
+        "job_id": 0,
+        "name": "Counterfactual Job 0",
+        "operations": [
+          {
+            "name": "Operation 0",
+            "machine_options_with_time": [[0, 4], [1, 6]]
+          },
+          {
+            "name": "Operation 1",
+            "machine_options_with_time": [[1, 4], [0, 7]]
+          }
+        ],
+        "arrival_time": 0,
+        "due_time": 80,
+        "priority": 1
+      },
+      {
+        "job_id": 1,
+        "name": "Counterfactual Job 1",
+        "operations": [
+          {
+            "name": "Operation 0",
+            "machine_options_with_time": [[1, 3], [0, 6]]
+          },
+          {
+            "name": "Operation 1",
+            "machine_options_with_time": [[0, 4], [1, 6]]
+          }
+        ],
+        "arrival_time": 0,
+        "due_time": 80,
+        "priority": 1
+      },
+      {
+        "job_id": 2,
+        "name": "Counterfactual Job 2",
+        "operations": [
+          {
+            "name": "Operation 0",
+            "machine_options_with_time": [[0, 5], [1, 5]]
+          },
+          {
+            "name": "Operation 1",
+            "machine_options_with_time": [[1, 3], [0, 5]]
+          }
+        ],
+        "arrival_time": 0,
+        "due_time": 80,
+        "priority": 1
+      }
+    ]
+  },
+  "exception_config": {
+    "enabled": true,
+    "schedule": []
+  },
+  "simulation_control": {
+    "max_steps": 160,
+    "step_interval_seconds": 0.01
+  }
+}

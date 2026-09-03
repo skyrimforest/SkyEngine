@@ -15,12 +15,51 @@ from sky_executor.grid_factory.factory.Utils.structure import (
 )
 
 
+def _apply_job_metadata(
+    job: Job,
+    meta: dict,
+) -> None:
+    """把 config 声明的 job 级元数据传播到 Job 与其全部 Operation。
+
+    只覆盖 config 明确提供的键；缺失键保持构造默认值，
+    保证随机策略等无 config 源路径的行为不变。
+    """
+    if "release" in meta and meta["release"] is not None:
+        job.release = float(meta["release"])
+    if "due" in meta and meta["due"] is not None:
+        job.due = float(meta["due"])
+    if "priority" in meta and meta["priority"] is not None:
+        job.priority = int(meta["priority"])
+    if "name" in meta and meta["name"] is not None:
+        job.name = str(meta["name"])
+    for op in job.ops:
+        if "release" in meta and meta["release"] is not None:
+            op.release = float(meta["release"])
+        if "due" in meta and meta["due"] is not None:
+            op.due = float(meta["due"])
+        if "priority" in meta and meta["priority"] is not None:
+            op.priority = int(meta["priority"])
+
+
 def generate_jobs(job_config: JobConfig) -> List[Job]:
     """
     根据 JobConfig 随机生成一批 Job。
     """
     random.seed(job_config.seed)
     jobs: List[Job] = []
+
+    metadata = job_config.custom_job_metadata
+    if metadata is not None and job_config.custom_jobs is not None:
+        if len(metadata) != len(job_config.custom_jobs):
+            raise ValueError(
+                "JobConfig.custom_job_metadata length "
+                f"({len(metadata)}) must match custom_jobs length "
+                f"({len(job_config.custom_jobs)})."
+            )
+    if metadata is not None and job_config.custom_jobs is None:
+        raise ValueError(
+            "JobConfig.custom_job_metadata requires custom_jobs to be set."
+        )
 
     if job_config.strategy == "random":
         for j in range(job_config.num_jobs):
@@ -82,4 +121,7 @@ def generate_jobs(job_config: JobConfig) -> List[Job]:
                 )
                 ops.append(op)
             jobs.append(Job(job_id=j, ops=ops))
+    if metadata is not None:
+        for job, meta in zip(jobs, metadata):
+            _apply_job_metadata(job, meta)
     return jobs

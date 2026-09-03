@@ -10,7 +10,16 @@ from pathlib import Path
 from typing import Any
 
 from experiment.skycausal.portfolio_sampling import SolverOption
+from experiment.skycausal.runtime_solver_catalog import (
+    RuntimeSolverEntry,
+    manifest_capability,
+    runtime_solver_entries,
+)
 from experiment.skycausal.solver_manifest import SolverManifest
+from sky_executor.grid_factory.factory.Component.solver_protocol import (
+    LegacySolverAdapter,
+    SolverCapability,
+)
 
 
 SOLVER_CATALOG_SCHEMA_VERSION = "skycausal.solver-catalog.v1"
@@ -27,9 +36,14 @@ def _canonical_hash(value: Any) -> str:
 
 
 class SolverCatalog:
-    """Immutable lookup over independently registered solver manifests."""
+    """Immutable lookup over manifests and existing runtime factories."""
 
-    def __init__(self, manifests: Iterable[SolverManifest]):
+    def __init__(
+        self,
+        manifests: Iterable[SolverManifest] = (),
+        *,
+        runtime_entries: Iterable[RuntimeSolverEntry] = (),
+    ):
         by_id: dict[str, SolverManifest] = {}
         for manifest in manifests:
             if not isinstance(manifest, SolverManifest):
@@ -42,11 +56,24 @@ class SolverCatalog:
                     f"{manifest.solver_id}"
                 )
             by_id[manifest.solver_id] = manifest
-        if not by_id:
+        runtime_by_id: dict[str, RuntimeSolverEntry] = {}
+        for entry in runtime_entries:
+            if not isinstance(entry, RuntimeSolverEntry):
+                raise TypeError(
+                    "runtime catalog accepts RuntimeSolverEntry values only"
+                )
+            if entry.solver_id in by_id or entry.solver_id in runtime_by_id:
+                raise ValueError(
+                    "duplicate solver_id in catalog: "
+                    f"{entry.solver_id}"
+                )
+            runtime_by_id[entry.solver_id] = entry
+        if not by_id and not runtime_by_id:
             raise ValueError(
-                "solver catalog requires at least one manifest"
+                "solver catalog requires at least one solver"
             )
         self._by_id = dict(sorted(by_id.items()))
+        self._runtime_by_id = dict(sorted(runtime_by_id.items()))
 
     @classmethod
     def load_directory(
@@ -72,21 +99,103 @@ class SolverCatalog:
             )
         return cls(manifests)
 
+    @classmethod
+    def from_runtime_factories(cls) -> "SolverCatalog":
+        """Use the existing JobSolver, Assigner and RouteSolver registries."""
+
+        return cls(runtime_entries=runtime_solver_entries())
+
+    @classmethod
+    def load_complete(
+        cls,
+        directory: str | Path,
+        *,
+        domain: str | None = None,
+    ) -> "SolverCatalog":
+        manifest_catalog = cls.load_directory(directory, domain=domain)
+        return cls(
+            manifest_catalog.manifests,
+            runtime_entries=runtime_solver_entries(),
+        )
+
     @property
     def solver_ids(self) -> tuple[str, ...]:
-        return tuple(self._by_id)
+        return tuple(sorted((*self._by_id, *self._runtime_by_id)))
 
     @property
     def manifests(self) -> tuple[SolverManifest, ...]:
         return tuple(self._by_id.values())
 
-    def get(self, solver_id: str) -> SolverManifest:
-        try:
-            return self._by_id[str(solver_id)]
-        except KeyError as exc:
-            raise KeyError(
-                f"unknown solver_id: {solver_id!r}"
-            ) from exc
+    @property
+    def runtime_entries(self) -> tuple[RuntimeSolverEntry, ...]:
+        return tuple(self._runtime_by_id.values())
+
+    def get(self, solver_id: str) -> SolverManifest | RuntimeSolverEntry:
+        normalized = str(solver_id)
+        if normalized in self._by_id:
+            return self._by_id[normalized]
+        if normalized in self._runtime_by_id:
+            return self._runtime_by_id[normalized]
+        raise KeyError(f"unknown solver_id: {solver_id!r}")
+
+    def list_all(
+        self,
+    ) -> tuple[SolverManifest | RuntimeSolverEntry, ...]:
+        return tuple(self.get(solver_id) for solver_id in self.solver_ids)
+
+    def list_by_domain(
+        self,
+        domain: str,
+    ) -> tuple[SolverManifest | RuntimeSolverEntry, ...]:
+        normalized = str(getattr(domain, "value", domain)).lower()
+        return tuple(
+            entry
+            for entry in self.list_all()
+            if str(entry.domain).lower() == normalized
+        )
+
+    def capability(self, solver_id: str) -> SolverCapability:
+        entry = self.get(solver_id)
+        if isinstance(entry, RuntimeSolverEntry):
+            return entry.capability()
+        return manifest_capability(entry)
+
+    def available(
+        self,
+        *,
+        domain: str | None = None,
+        require: Mapping[str, Any] | None = None,
+        include_runtime_unavailable: bool = False,
+    ) -> tuple[SolverManifest | RuntimeSolverEntry, ...]:
+        candidates = (
+            self.list_all()
+            if domain is None
+            else self.list_by_domain(domain)
+        )
+        requirements = dict(require or {})
+        return tuple(
+            entry
+            for entry in candidates
+            if self.capability(entry.solver_id).supports(requirements)
+            and (
+                include_runtime_unavailable
+                or not isinstance(entry, RuntimeSolverEntry)
+                or entry.runtime_available
+            )
+        )
+
+    def create_solver(
+        self,
+        solver_id: str,
+        **kwargs: Any,
+    ) -> LegacySolverAdapter:
+        entry = self.get(solver_id)
+        if not isinstance(entry, RuntimeSolverEntry):
+            raise ValueError(
+                f"{solver_id!r} is an external manifest, not a local "
+                "runtime factory entry"
+            )
+        return entry.create(**kwargs)
 
     def matching(
         self,
@@ -123,7 +232,12 @@ class SolverCatalog:
         required_capabilities: Sequence[str] = (),
         metadata: Mapping[str, Any] | None = None,
     ) -> SolverOption:
-        return self.get(solver_id).create_option(
+        manifest = self.get(solver_id)
+        if not isinstance(manifest, SolverManifest):
+            raise ValueError(
+                f"{solver_id!r} is not an external solver manifest"
+            )
+        return manifest.create_option(
             budget_ms=budget_ms,
             config_overrides=config_overrides,
             prior_score=prior_score,
@@ -136,6 +250,10 @@ class SolverCatalog:
         option: SolverOption,
     ) -> SolverManifest:
         manifest = self.get(option.solver_id)
+        if not isinstance(manifest, SolverManifest):
+            raise ValueError(
+                f"{option.solver_id!r} is not an external solver manifest"
+            )
         manifest.validate_option(option)
         return manifest
 
@@ -152,6 +270,19 @@ class SolverCatalog:
                     "admission_tier": manifest.admission_tier,
                 }
                 for manifest in self.manifests
+            ]
+            + [
+                {
+                    "solver_id": entry.solver_id,
+                    "domain": entry.domain,
+                    "factory_name": entry.factory_name,
+                    "implementation": (
+                        f"{entry.solver_class.__module__}."
+                        f"{entry.solver_class.__qualname__}"
+                    ),
+                    "capability": entry.capability().to_dict(),
+                }
+                for entry in self.runtime_entries
             ],
         }
 

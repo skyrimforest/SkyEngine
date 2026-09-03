@@ -39,7 +39,7 @@ class NeuralNetworkAssigner(Assigner):
 
     def __init__(self):
         self._extractor = FeatureExtractor()
-        self._model = self._load_model()
+        self._model = None
 
     @staticmethod
     def _load_model():
@@ -53,6 +53,11 @@ class NeuralNetworkAssigner(Assigner):
             model.load_state_dict(state_dict)
         model.eval()
         return model
+
+    def _ensure_model(self):
+        if self._model is None:
+            self._model = self._load_model()
+        return self._model
 
     def plan(self, obs: Dict[str, Any]):
         agents: List[AGV] = obs.get("agents", [])
@@ -72,8 +77,9 @@ class NeuralNetworkAssigner(Assigner):
         nn_input = self._extractor._translate_feature_to_nn_input(raw_result)
 
         import torch
+        model = self._ensure_model()
         with torch.no_grad():
-            nn_output = self._model.score_matrix(
+            nn_output = model.score_matrix(
                 nn_input["agv_feat"],
                 nn_input["task_feat"],
                 nn_input["pair_feat"],

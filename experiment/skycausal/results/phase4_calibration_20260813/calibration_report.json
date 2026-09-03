@@ -1,0 +1,494 @@
+{
+  "dataset_hash": "3ab84440eaaaf92b2c42b1f9515ddcddbfe4edddaa21a8aa5df33622aac72d54",
+  "horizons": [
+    {
+      "coverage_adjusted_spearman": 0.11999805335232507,
+      "eligible_group_count": 99,
+      "horizon": 5,
+      "mean_predicted_winner_count": 6.858585858585859,
+      "mean_regret": 12.464646464646465,
+      "mean_rollout_runtime_ms": 52.629415901990605,
+      "median_regret": 5.0,
+      "predicted_winner_tie_rate": 0.7575757575757576,
+      "recall_at_2": 0.43434343434343436,
+      "spearman_coverage": 0.15151515151515152,
+      "spearman_defined_group_count": 15,
+      "spearman_mean": 0.7919871521253454,
+      "terminal_winner_tie_rate": 0.5050505050505051,
+      "winner_agreement": 0.43434343434343436
+    },
+    {
+      "coverage_adjusted_spearman": 0.06477473055312218,
+      "eligible_group_count": 99,
+      "horizon": 10,
+      "mean_predicted_winner_count": 6.696969696969697,
+      "mean_regret": 12.464646464646465,
+      "mean_rollout_runtime_ms": 76.10103418815625,
+      "median_regret": 5.0,
+      "predicted_winner_tie_rate": 0.7575757575757576,
+      "recall_at_2": 0.43434343434343436,
+      "spearman_coverage": 0.31313131313131315,
+      "spearman_defined_group_count": 31,
+      "spearman_mean": 0.20686123628255146,
+      "terminal_winner_tie_rate": 0.5050505050505051,
+      "winner_agreement": 0.43434343434343436
+    },
+    {
+      "coverage_adjusted_spearman": 0.11742332534879472,
+      "eligible_group_count": 99,
+      "horizon": 20,
+      "mean_predicted_winner_count": 6.383838383838384,
+      "mean_regret": 10.676767676767676,
+      "mean_rollout_runtime_ms": 98.2333186084964,
+      "median_regret": 4.0,
+      "predicted_winner_tie_rate": 0.7575757575757576,
+      "recall_at_2": 0.48484848484848486,
+      "spearman_coverage": 0.37373737373737376,
+      "spearman_defined_group_count": 37,
+      "spearman_mean": 0.314186735392721,
+      "terminal_winner_tie_rate": 0.5050505050505051,
+      "winner_agreement": 0.48484848484848486
+    },
+    {
+      "coverage_adjusted_spearman": 0.24903688532170687,
+      "eligible_group_count": 99,
+      "horizon": 50,
+      "mean_predicted_winner_count": 2.2222222222222223,
+      "mean_regret": 9.414141414141413,
+      "mean_rollout_runtime_ms": 193.64082708746506,
+      "median_regret": 0.0,
+      "predicted_winner_tie_rate": 0.48484848484848486,
+      "recall_at_2": 0.6262626262626263,
+      "spearman_coverage": 0.8484848484848485,
+      "spearman_defined_group_count": 84,
+      "spearman_mean": 0.29350775770058307,
+      "terminal_winner_tie_rate": 0.5050505050505051,
+      "winner_agreement": 0.5454545454545454
+    }
+  ],
+  "recommended_horizon": 50,
+  "selection_rule": "maximize coverage-adjusted within-context Spearman with undefined correlations scored as zero, then Spearman coverage and defined-group mean, winner agreement and Recall@2, then minimize mean regret, runtime and H",
+  "terminal_label_hash": "09c73abd6c01c68899d177346c8d68c31b5277c799e183a5bc324ca709fd6921",
+  "terminal_specialization": {
+    "by_state_category": {
+      "active_agv_failure": {
+        "context_tape_count": 15,
+        "recipes": {
+          "recipe.greedy_adaptive_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 120.4,
+            "median_terminal_makespan": 136.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_coupling_hungarian_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 120.4,
+            "median_terminal_makespan": 136.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_hungarian_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 121.86666666666666,
+            "median_terminal_makespan": 141.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_least_congestion_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 120.86666666666666,
+            "median_terminal_makespan": 141.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_nearest_liveness": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 137.0,
+            "median_terminal_makespan": 146.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_nearest_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 120.86666666666666,
+            "median_terminal_makespan": 141.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_sjt_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 109.13333333333334,
+            "median_terminal_makespan": 110.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_urgency_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 112.26666666666667,
+            "median_terminal_makespan": 118.0,
+            "terminal_success_count": 15
+          },
+          "recipe.online_nearest_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 125.0,
+            "median_terminal_makespan": 127.0,
+            "terminal_success_count": 15
+          }
+        },
+        "terminal_winner_counts": {
+          "recipe.greedy_adaptive_resastar": 2,
+          "recipe.greedy_nearest_resastar": 5,
+          "recipe.greedy_sjt_resastar": 5,
+          "recipe.online_nearest_resastar": 3
+        },
+        "terminal_winner_tie_rate": 0.4666666666666667
+      },
+      "active_machine_failure": {
+        "context_tape_count": 15,
+        "recipes": {
+          "recipe.online_nearest_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 69.57142857142857,
+            "median_terminal_makespan": 77.0,
+            "terminal_success_count": 14
+          }
+        },
+        "terminal_winner_counts": {
+          "recipe.online_nearest_resastar": 14
+        },
+        "terminal_winner_tie_rate": 0.0
+      },
+      "high_machine_utilization": {
+        "context_tape_count": 15,
+        "recipes": {
+          "recipe.greedy_adaptive_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 115.13333333333334,
+            "median_terminal_makespan": 106.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_coupling_hungarian_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 115.13333333333334,
+            "median_terminal_makespan": 106.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_hungarian_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 137.0,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_least_congestion_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 137.0,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_nearest_liveness": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 142.26666666666668,
+            "median_terminal_makespan": 142.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_nearest_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 137.0,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_sjt_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 135.73333333333332,
+            "median_terminal_makespan": 140.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_urgency_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 122.66666666666667,
+            "median_terminal_makespan": 118.0,
+            "terminal_success_count": 15
+          },
+          "recipe.online_nearest_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 136.2,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 10
+          }
+        },
+        "terminal_winner_counts": {
+          "recipe.greedy_adaptive_resastar": 11,
+          "recipe.greedy_nearest_resastar": 2,
+          "recipe.greedy_sjt_resastar": 1,
+          "recipe.greedy_urgency_resastar": 1
+        },
+        "terminal_winner_tie_rate": 0.8666666666666667
+      },
+      "late_stage_workload": {
+        "context_tape_count": 10,
+        "recipes": {
+          "recipe.greedy_adaptive_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 90.7,
+            "median_terminal_makespan": 91.0,
+            "terminal_success_count": 10
+          },
+          "recipe.greedy_coupling_hungarian_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 90.7,
+            "median_terminal_makespan": 91.0,
+            "terminal_success_count": 10
+          },
+          "recipe.greedy_hungarian_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 108.4,
+            "median_terminal_makespan": 96.0,
+            "terminal_success_count": 10
+          },
+          "recipe.greedy_least_congestion_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 108.4,
+            "median_terminal_makespan": 96.0,
+            "terminal_success_count": 10
+          },
+          "recipe.greedy_nearest_liveness": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 119.8,
+            "median_terminal_makespan": 120.0,
+            "terminal_success_count": 10
+          },
+          "recipe.greedy_nearest_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 108.4,
+            "median_terminal_makespan": 96.0,
+            "terminal_success_count": 10
+          },
+          "recipe.greedy_sjt_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 116.1,
+            "median_terminal_makespan": 122.5,
+            "terminal_success_count": 10
+          },
+          "recipe.greedy_urgency_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 109.6,
+            "median_terminal_makespan": 113.5,
+            "terminal_success_count": 10
+          },
+          "recipe.online_nearest_resastar": {
+            "evaluation_count": 5,
+            "mean_terminal_makespan": 76.8,
+            "median_terminal_makespan": 79.0,
+            "terminal_success_count": 5
+          }
+        },
+        "terminal_winner_counts": {
+          "recipe.greedy_adaptive_resastar": 5,
+          "recipe.online_nearest_resastar": 5
+        },
+        "terminal_winner_tie_rate": 0.5
+      },
+      "normal": {
+        "context_tape_count": 20,
+        "recipes": {
+          "recipe.greedy_adaptive_resastar": {
+            "evaluation_count": 20,
+            "mean_terminal_makespan": 114.5,
+            "median_terminal_makespan": 122.5,
+            "terminal_success_count": 20
+          },
+          "recipe.greedy_coupling_hungarian_resastar": {
+            "evaluation_count": 20,
+            "mean_terminal_makespan": 114.5,
+            "median_terminal_makespan": 122.5,
+            "terminal_success_count": 20
+          },
+          "recipe.greedy_hungarian_resastar": {
+            "evaluation_count": 20,
+            "mean_terminal_makespan": 117.1,
+            "median_terminal_makespan": 127.5,
+            "terminal_success_count": 20
+          },
+          "recipe.greedy_least_congestion_resastar": {
+            "evaluation_count": 20,
+            "mean_terminal_makespan": 120.6,
+            "median_terminal_makespan": 127.5,
+            "terminal_success_count": 20
+          },
+          "recipe.greedy_nearest_liveness": {
+            "evaluation_count": 20,
+            "mean_terminal_makespan": 118.3,
+            "median_terminal_makespan": 129.0,
+            "terminal_success_count": 20
+          },
+          "recipe.greedy_nearest_resastar": {
+            "evaluation_count": 20,
+            "mean_terminal_makespan": 120.6,
+            "median_terminal_makespan": 127.5,
+            "terminal_success_count": 20
+          },
+          "recipe.greedy_sjt_resastar": {
+            "evaluation_count": 20,
+            "mean_terminal_makespan": 114.8,
+            "median_terminal_makespan": 114.0,
+            "terminal_success_count": 20
+          },
+          "recipe.greedy_urgency_resastar": {
+            "evaluation_count": 20,
+            "mean_terminal_makespan": 120.6,
+            "median_terminal_makespan": 127.5,
+            "terminal_success_count": 20
+          },
+          "recipe.online_nearest_resastar": {
+            "evaluation_count": 20,
+            "mean_terminal_makespan": 110.6,
+            "median_terminal_makespan": 114.0,
+            "terminal_success_count": 20
+          }
+        },
+        "terminal_winner_counts": {
+          "recipe.greedy_adaptive_resastar": 5,
+          "recipe.greedy_nearest_resastar": 4,
+          "recipe.greedy_sjt_resastar": 3,
+          "recipe.online_nearest_resastar": 8
+        },
+        "terminal_winner_tie_rate": 0.45
+      },
+      "post_failure_recovery": {
+        "context_tape_count": 10,
+        "recipes": {
+          "recipe.greedy_adaptive_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 135.5,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 10
+          },
+          "recipe.greedy_coupling_hungarian_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 135.5,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 10
+          },
+          "recipe.greedy_hungarian_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 137.9,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 10
+          },
+          "recipe.greedy_least_congestion_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 137.9,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 10
+          },
+          "recipe.greedy_nearest_liveness": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 142.2,
+            "median_terminal_makespan": 142.0,
+            "terminal_success_count": 10
+          },
+          "recipe.greedy_nearest_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 137.9,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 10
+          },
+          "recipe.greedy_sjt_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 134.4,
+            "median_terminal_makespan": 140.0,
+            "terminal_success_count": 10
+          },
+          "recipe.greedy_urgency_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 137.9,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 10
+          },
+          "recipe.online_nearest_resastar": {
+            "evaluation_count": 10,
+            "mean_terminal_makespan": 135.1,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 10
+          }
+        },
+        "terminal_winner_counts": {
+          "recipe.greedy_adaptive_resastar": 4,
+          "recipe.greedy_nearest_resastar": 3,
+          "recipe.greedy_sjt_resastar": 2,
+          "recipe.online_nearest_resastar": 1
+        },
+        "terminal_winner_tie_rate": 0.7
+      },
+      "transport_congestion": {
+        "context_tape_count": 15,
+        "recipes": {
+          "recipe.greedy_adaptive_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 136.2,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_coupling_hungarian_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 136.2,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_hungarian_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 137.86666666666667,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_least_congestion_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 137.86666666666667,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_nearest_liveness": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 141.86666666666667,
+            "median_terminal_makespan": 142.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_nearest_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 137.86666666666667,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_sjt_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 133.6,
+            "median_terminal_makespan": 140.0,
+            "terminal_success_count": 15
+          },
+          "recipe.greedy_urgency_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 137.86666666666667,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 15
+          },
+          "recipe.online_nearest_resastar": {
+            "evaluation_count": 15,
+            "mean_terminal_makespan": 135.66666666666666,
+            "median_terminal_makespan": 137.0,
+            "terminal_success_count": 15
+          }
+        },
+        "terminal_winner_counts": {
+          "recipe.greedy_adaptive_resastar": 4,
+          "recipe.greedy_nearest_resastar": 5,
+          "recipe.greedy_sjt_resastar": 4,
+          "recipe.online_nearest_resastar": 2
+        },
+        "terminal_winner_tie_rate": 0.6
+      }
+    },
+    "distinct_winner_recipe_ids": [
+      "recipe.greedy_adaptive_resastar",
+      "recipe.greedy_nearest_resastar",
+      "recipe.greedy_sjt_resastar",
+      "recipe.greedy_urgency_resastar",
+      "recipe.online_nearest_resastar"
+    ],
+    "winner_is_state_dependent": true
+  },
+  "winner_tie_break": "frozen recipe_ids priority, then recipe_id"
+}

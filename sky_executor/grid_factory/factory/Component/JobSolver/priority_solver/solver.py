@@ -15,6 +15,7 @@ from sky_executor.grid_factory.factory.Component.JobSolver.utils.op_priority_gre
 from sky_executor.grid_factory.factory.Component.JobSolver.plan_revision import (
     PlanRevisionLedger,
     build_residual_problem,
+    next_transport_task_id,
 )
 from sky_executor.grid_factory.factory.Utils.structure import (
     JobSolverResult,
@@ -68,6 +69,10 @@ class GreedyJobSolver(JobSolver):
 
     def set_context(self, task_context: dict) -> None:
         self._task_context = task_context
+        self.task_idx = next_transport_task_id(
+            task_context,
+            minimum=self.task_idx,
+        )
 
     def create_routing_task(self, task_dict: dict) -> RoutingTask:
         """

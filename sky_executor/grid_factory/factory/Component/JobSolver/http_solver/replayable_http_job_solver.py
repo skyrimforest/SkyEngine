@@ -18,10 +18,15 @@ from sky_executor.grid_factory.factory.Component.JobSolver.plan_revision import 
     PlanRevision,
     PlanRevisionLedger,
     build_residual_problem,
+    next_transport_task_id,
     operation_key,
 )
 from sky_executor.grid_factory.factory.Component.JobSolver.template_solver.job_solver import (
     JobSolver,
+)
+from sky_executor.grid_factory.factory.Component.solver_protocol import (
+    ExpectedSolverFailure,
+    SolverStatus,
 )
 from sky_executor.grid_factory.factory.Utils.structure import RoutingTask
 
@@ -42,6 +47,7 @@ class ReplayableHTTPJobSolver(JobSolver):
         config: dict | None = None,
         timeout: float = float(os.getenv("HTTP_TIMEOUT", 600)),
         gateway: OnlineFJSPGateway | None = None,
+        request_id_prefix: str | None = None,
         **_kwargs,
     ):
         super().__init__()
@@ -65,6 +71,7 @@ class ReplayableHTTPJobSolver(JobSolver):
                 service_url=self.service_url,
                 config=self.solver_config,
                 timeout=self.timeout,
+                request_id_prefix=request_id_prefix,
             )
         self.plan_revision_ledger = PlanRevisionLedger()
         self.initialized = False
@@ -72,9 +79,15 @@ class ReplayableHTTPJobSolver(JobSolver):
         self.time_stamp = 0
         self.task_idx = 0
         self._task_context = None
+        self.repair_failure_count = 0
+        self.repair_failure_events = []
 
     def set_context(self, task_context: dict) -> None:
         self._task_context = task_context
+        self.task_idx = next_transport_task_id(
+            task_context,
+            minimum=self.task_idx,
+        )
 
     def _routing_task(self, payload: dict) -> RoutingTask:
         source = payload.get("source")
@@ -216,9 +229,17 @@ class ReplayableHTTPJobSolver(JobSolver):
                         "plan revision has unresolved commitments"
                     ),
                 }
-                raise RuntimeError(
+                raise ExpectedSolverFailure(
+                    SolverStatus.INFEASIBLE,
                     "plan revision has unresolved commitments and cannot "
-                    "be activated"
+                    "be activated",
+                    diagnostics={
+                        "failure_type": "unsafe_unresolved_commitments",
+                        "unresolved_commitments": deepcopy(
+                            artifact.get("unresolved_commitments", [])
+                        ),
+                        "revision_id": revision.revision_id,
+                    },
                 )
             if self.initialized:
                 PlanRevisionActivator(self).activate(
@@ -345,6 +366,75 @@ class ReplayableHTTPJobSolver(JobSolver):
         )
         return revision
 
+    def handle_events(
+        self,
+        events,
+        *,
+        job_observation: dict,
+        execution_env,
+        route_solver,
+    ) -> list[dict]:
+        """Apply explicit residual repair for machine-breakdown events."""
+        results = []
+        for event in events:
+            if event.get("type") != "machine_breakdown":
+                continue
+            payload = event.get("payload", event)
+            machine_id = int(payload["machine_id"])
+            trigger = {
+                **deepcopy(dict(event)),
+                "machine_id": machine_id,
+            }
+            try:
+                revision = self.request_partial_schedule_repair(
+                    job_observation,
+                    execution_env,
+                    route_solver,
+                    machine_id,
+                    trigger=trigger,
+                )
+            except RuntimeError as exc:
+                current = self.plan_revision_ledger.current
+                if (
+                    current is None
+                    or current.status != "activation_failed"
+                    or not current.output_artifact.get(
+                        "unresolved_commitments"
+                    )
+                ):
+                    raise
+                failed = self.plan_revision_ledger.revisions.pop()
+                self.repair_failure_count += 1
+                failure = {
+                    "event_type": "machine_breakdown",
+                    "machine_id": machine_id,
+                    "repair_applied": False,
+                    "failure_type": "unsafe_unresolved_commitments",
+                    "unresolved_commitments": deepcopy(
+                        failed.output_artifact.get(
+                            "unresolved_commitments",
+                            [],
+                        )
+                    ),
+                    "message": str(exc),
+                }
+                self.repair_failure_events.append(deepcopy(failure))
+                results.append(failure)
+                continue
+            results.append(
+                {
+                    "event_type": "machine_breakdown",
+                    "machine_id": machine_id,
+                    "repair_applied": revision is not None,
+                    "revision_id": (
+                        revision.revision_id
+                        if revision is not None
+                        else None
+                    ),
+                }
+            )
+        return results
+
     def plan(self, obs: dict) -> dict:
         if self._task_context is not None:
             self.time_stamp = int(
@@ -403,6 +493,10 @@ class ReplayableHTTPJobSolver(JobSolver):
                 active.revision_id if active is not None else None
             ),
             "pending_transfer_count": len(self.transfer_requests),
+            "repair_failure_count": self.repair_failure_count,
+            "repair_failure_events": deepcopy(
+                self.repair_failure_events
+            ),
         }
 
     def get_state(self) -> dict:
@@ -416,6 +510,10 @@ class ReplayableHTTPJobSolver(JobSolver):
             "transfer_requests": deepcopy(self.transfer_requests),
             "time_stamp": self.time_stamp,
             "task_idx": self.task_idx,
+            "repair_failure_count": self.repair_failure_count,
+            "repair_failure_events": deepcopy(
+                self.repair_failure_events
+            ),
             "plan_revision_ledger": (
                 self.plan_revision_ledger.get_state()
             ),
@@ -438,6 +536,12 @@ class ReplayableHTTPJobSolver(JobSolver):
         )
         self.time_stamp = int(state.get("time_stamp", 0))
         self.task_idx = int(state.get("task_idx", 0))
+        self.repair_failure_count = int(
+            state.get("repair_failure_count", 0)
+        )
+        self.repair_failure_events = deepcopy(
+            state.get("repair_failure_events", [])
+        )
         self.plan_revision_ledger.set_state(
             state.get("plan_revision_ledger", {})
         )

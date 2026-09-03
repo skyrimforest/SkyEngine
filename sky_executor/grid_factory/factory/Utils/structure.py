@@ -124,6 +124,10 @@ class JobConfig(BaseModel):
     # 格式: List[Job] -> Job = List[(machine_options, proc_time)]
     # 例如: [[([0, 1], 5), ([2], 3)], [[0], 4)] 表示两个 Job
     custom_jobs: Optional[List[List[list]]] = None
+    # 与 custom_jobs 平行的 job 级元数据（config.jobs.job_list 权威源的
+    # 运行时载体）。每项可含 release/due/priority/name；缺失键保持
+    # Job/Operation 默认值。提供时长度必须与 custom_jobs 一致。
+    custom_job_metadata: Optional[List[dict]] = None
 
 
 @dataclass

@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from sim_server import create_env_from_config
+from sky_executor.grid_factory.factory.env_builder import (
+    create_env_from_config,
+)
 from sky_executor.grid_factory.factory.Component.Coordinator.coordinator import (
     Coordinator,
 )
@@ -198,6 +200,10 @@ def test_snapshot_replay_is_identical_for_twenty_steps():
     assert env.snapshot_hash(branch_point) == branch_hash
     assert branch_point["runtime_state"] == runtime_state
     assert tape.digest == ExogenousTape.from_dict(tape.to_dict()).digest
+    json_round_trip = json.loads(
+        json.dumps(tape.to_dict(), sort_keys=True)
+    )
+    assert tape.digest == ExogenousTape.from_dict(json_round_trip).digest
 
     event_types = {
         event["type"]

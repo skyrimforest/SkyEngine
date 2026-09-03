@@ -12,12 +12,14 @@
       "experiment/skycausal/orchestration_probe_evaluator.py": "da25da1dc32b514eee5b991df3f3edc382b4b13d98db85762e7a2cb0ce608ec7",
       "experiment/skycausal/portfolio_sampling.py": "2c8d475101e4994717b08fc228cdd9ce321e216aab84f81be1883c0a312faaa2",
       "experiment/skycausal/run_fjsp_probe_calibration.py": "c835625c620b6fbd4d39c672b4ffa5c353032031914d2cc0cb1052a029e4569d",
-      "experiment/skycausal/solver_catalog.py": "33a4fc684966001ffdfce6636a011f83549cf7006951959635aa75d5f1773e81",
+      "experiment/skycausal/runtime_solver_catalog.py": "caec012c09e8482af9ac1b5f90707be4d3278dafce293692bfdb9d3d847b24c8",
+      "experiment/skycausal/solver_catalog.py": "96a8e6b61134b08a7173ac395f5bd0de1e625532d6440fa13dfab082109209bb",
       "experiment/skycausal/solver_manifest.py": "37afc1133549912ab06655e19ca982304f7881ff1f918d4fc75f14543b31d02a",
       "experiment/skycausal/solver_orchestration_contract.py": "a3dd03c7221339c25cf97ba7d08c25cd9409deb1b93b36b7a2cece6a58ee1860",
       "experiment/skycausal/solver_trajectory.py": "9c49f86e81f1ba264bd458305b6e0457cf62c39172061666532b8a050ba5ac11",
       "experiment/skycausal/two_stage_instrumentation.py": "1b668ed9832ae81c1217f0bbea4f983d73da556218b3c0a9406be2a0a62de7bd",
-      "sky_executor/grid_factory/factory/Component/JobSolver/http_solver/online_fjsp_gateway.py": "f03020fb7fdebdd455e8b9f54936f96ab17369ceae1fa6ab9a3cafe883bddb8b"
+      "sky_executor/grid_factory/factory/Component/JobSolver/http_solver/online_fjsp_gateway.py": "f0422c0c3d6949995aac96d31b1bdd47bd2f48eb4d2a8c1c3117c7972f1ca39e",
+      "sky_executor/grid_factory/factory/Component/solver_protocol.py": "1aa95b8d5df1beeefc2f23049c252295ddb7ccfe94553ed285c1cf0bbb788cd3"
     }
   },
   "claim_scope": {

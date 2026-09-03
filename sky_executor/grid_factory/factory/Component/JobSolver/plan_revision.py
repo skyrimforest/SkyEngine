@@ -134,6 +134,42 @@ def _transport_records(task_context: dict | None) -> list[dict]:
     )
 
 
+def next_transport_task_id(
+    task_context: dict | None,
+    *,
+    minimum: int = 0,
+) -> int:
+    """Return an unused task ID above all observable live and historical IDs."""
+    if not task_context:
+        return int(minimum)
+
+    task_ids = []
+    seen = set()
+
+    def collect(task) -> None:
+        if task is None or id(task) in seen:
+            return
+        seen.add(id(task))
+        task_id = getattr(task, "task_id", None)
+        if task_id is not None and int(task_id) >= 0:
+            task_ids.append(int(task_id))
+
+    for agent in task_context.get("agents", []) or []:
+        collect(getattr(agent, "current_task", None))
+        for task in getattr(agent, "finished_tasks", []) or []:
+            collect(task)
+    for key in (
+        "active_transfers",
+        "transfers_to_assign",
+        "buffered_tasks",
+        "pending_transfers",
+    ):
+        for task in task_context.get(key, []) or []:
+            collect(task)
+
+    return max([int(minimum) - 1, *task_ids]) + 1
+
+
 def _remaining_processing(operation, machine, elapsed: float) -> float:
     configured_remaining = getattr(operation, "remaining_proc_time", None)
     if configured_remaining is not None:

@@ -26,6 +26,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 ENV PATH="/app/.venv/bin:${PATH}"
 
 # ---------- 1) 先复制统一依赖声明文件，利用 Docker 缓存层 ----------
+COPY .dockerignore ./
+COPY online.dockerfile ./
 COPY pyproject.toml ./
 COPY uv.lock ./
 
@@ -37,11 +39,16 @@ RUN uv sync --frozen --no-dev --no-install-project
 # ---------- 3) 复制在线运行源码，镜像可脱离 bind mount 启动 ----------
 COPY .env.example .env
 COPY sim_server.py ./
+COPY run.py ./
 COPY sky_executor ./sky_executor
+COPY experiment/skycausal ./experiment/skycausal
+COPY trainer ./trainer
 COPY config ./config
 COPY sky_logs ./sky_logs
 COPY dataset/minimal ./dataset/minimal
 COPY test/online_server_test ./test/online_server_test
+COPY test/env_test ./test/env_test
+COPY test/skycausal ./test/skycausal
 
 # ---------- 4) 默认命令 ----------
 CMD ["uv", "run", "--frozen", "--no-dev", "python", "-u", "sim_server.py"]

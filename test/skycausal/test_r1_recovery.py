@@ -260,6 +260,41 @@ class R1RecoveryTest(unittest.TestCase):
         self.assertEqual(guard.plan(obs=None), restored.plan(obs=None))
         self.assertEqual(guard.get_diagnostics(), restored.get_diagnostics())
 
+    def test_liveness_guard_forces_down_agv_to_wait(self):
+        guard = LivenessGuardRouteSolver(
+            random_seed=7,
+            random_rate=0.0,
+        )
+        guard.set_context(
+            {
+                "agents": [
+                    SimpleNamespace(
+                        id=0,
+                        pos=(2, 0),
+                        current_task=None,
+                        status="DOWN",
+                    ),
+                    SimpleNamespace(
+                        id=1,
+                        pos=(2, 1),
+                        current_task=None,
+                        status="OK",
+                    ),
+                ],
+                "obstacle_grid": np.zeros((5, 5), dtype=np.int8),
+                "env_timeline": 10,
+            }
+        )
+        with patch.object(
+            guard.primary,
+            "plan",
+            return_value=[4, 3],
+        ):
+            actions = guard.plan(obs=[object(), object()])
+
+        self.assertEqual(actions, [0, 3])
+        self.assertEqual(guard.forced_down_wait_count, 1)
+
     def test_reference_due_dates_are_frozen_on_jobs_and_operations(self):
         jobs = [
             Job(0, [Operation(0, 0)]),

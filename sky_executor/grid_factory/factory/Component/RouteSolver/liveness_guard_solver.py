@@ -59,6 +59,7 @@ class LivenessGuardRouteSolver(RouteSolver):
         self._fallback_reason = None
         self.fallback_activation_count = 0
         self.fallback_step_count = 0
+        self.forced_down_wait_count = 0
         self.progress_events = []
 
     def set_context(self, task_observation):
@@ -141,6 +142,23 @@ class LivenessGuardRouteSolver(RouteSolver):
             )
         return observations
 
+    def _force_down_agents_to_wait(self, actions):
+        normalized = list(actions)
+        context = self._task_context
+        if not isinstance(context, dict):
+            return normalized
+        agents = context.get("agents", [])
+        for index, agent in enumerate(agents):
+            agent_id = int(getattr(agent, "id", index))
+            if (
+                0 <= agent_id < len(normalized)
+                and getattr(agent, "status", "OK") != "OK"
+                and normalized[agent_id] != 0
+            ):
+                normalized[agent_id] = 0
+                self.forced_down_wait_count += 1
+        return normalized
+
     def plan(self, obs) -> list:
         max_stall, stalled_agent = self._update_progress()
         if (
@@ -181,13 +199,16 @@ class LivenessGuardRouteSolver(RouteSolver):
                     }
                 )
                 self._fallback_reason = None
-            return actions
-        return self.primary.plan(obs)
+            return self._force_down_agents_to_wait(actions)
+        return self._force_down_agents_to_wait(
+            self.primary.plan(obs)
+        )
 
     def get_diagnostics(self) -> dict:
         return {
             "fallback_activation_count": self.fallback_activation_count,
             "fallback_step_count": self.fallback_step_count,
+            "forced_down_wait_count": self.forced_down_wait_count,
             "fallback_active": self._fallback_remaining > 0,
             "fallback_reason": deepcopy(self._fallback_reason),
             "reservation_planning_failure_count": (

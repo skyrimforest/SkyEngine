@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from collections import deque
+import hashlib
 from heapq import heappop, heappush
 from itertools import permutations
 
@@ -40,6 +41,11 @@ class ReservationAStarRouteSolver(RollingMAPFHTTPRouteSolver):
             max_init_retries=0,
             **kwargs,
         )
+        # This in-process solver never opens a remote session. Do not let the
+        # inherited random UUID make otherwise identical runtime snapshots
+        # differ across counterfactual branches.
+        self._remote_session_id = f"local-reservation-{int(seed)}"
+        self._remote_session_initialized = False
         self.max_time = int(max_time)
         self.max_priority_orders = 24
         self._paths = None
@@ -56,7 +62,11 @@ class ReservationAStarRouteSolver(RollingMAPFHTTPRouteSolver):
 
     @staticmethod
     def _obstacles_signature(obstacles):
-        return hash((obstacles.shape, obstacles.tobytes()))
+        digest = hashlib.sha256()
+        digest.update(str(tuple(obstacles.shape)).encode("ascii"))
+        digest.update(str(obstacles.dtype).encode("ascii"))
+        digest.update(obstacles.tobytes())
+        return digest.hexdigest()
 
     def _task_aware_goals(self, starts, observation_goals):
         goals, active_mask = super()._task_aware_goals(

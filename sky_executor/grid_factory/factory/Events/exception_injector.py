@@ -167,7 +167,9 @@ class ExceptionInjector:
             self.enabled = bool(self.config.get("enabled", False))
         else:
             self.enabled = auto_enabled
-        self.random_seed = self.config.get("random_seed", None)
+        # 缺省/空种子必须确定：rng_state 进入快照语义哈希，
+        # random.Random(None) 的 OS 熵会破坏跨运行可复现性。
+        self.random_seed = self.config.get("random_seed") or 0
         self.rng = random.Random(self.random_seed)
         self._schedule = self._load_schedule()
         self._schedule_idx = 0

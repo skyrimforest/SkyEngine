@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import pickle
 from copy import deepcopy
 from dataclasses import dataclass, field
@@ -128,9 +129,13 @@ class ExogenousTape:
 
     @property
     def digest(self) -> str:
-        return hashlib.sha256(
-            pickle.dumps(self.to_dict(), protocol=4)
-        ).hexdigest()
+        payload = json.dumps(
+            self.to_dict(),
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=True,
+        ).encode("ascii")
+        return hashlib.sha256(payload).hexdigest()
 
 
 def normalize_exogenous_tape(

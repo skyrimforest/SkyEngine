@@ -1,0 +1,1193 @@
+{
+  "best_fixed_recipe_id": "recipe.online_nearest_resastar",
+  "decision_interval_steps": 50,
+  "depth1_baseline": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8 -> KEEP",
+  "diagnostics": {
+    "admission_check_count": 18,
+    "candidate_recipe_hashes": [
+      "24bf3caa04a88479b9a6a9fdd0c519f739a6720ef034891ebde6232a977321b2",
+      "3585cbc116f96df56b344fddc1ce6e0784251357e750030cda80b94422cdbef3",
+      "4a760d3f89e236ed0076dea1a84d40c8c1277e8c3384ec60b72ce6f13d83050f",
+      "54b07dc0a9c1e1a890ba774ed4719ce7106b7b83d64cb85857bf26999259d288",
+      "9f36e2fdebdd745aa20de23744c645691b95746c518d0659ef19b24414a8a670",
+      "aac9dc0c65de5284780feb61a58ee26470f10a9f03cabd58d421dc6a7e3dec09",
+      "bc0bfd76e3b757b5ebdf27650adcbf66e9761d314b302f8506c85f919756bb1b",
+      "e9615f99add9013804d81ed8c1c6f1fee5e391e92549c93a34d0a64e4390d7fd",
+      "fc13e6e35fe5bc66267db40eea7b697e1bc11240975fa77c18053b996c05af8f"
+    ],
+    "depth1_selected_recipe_id": "recipe.online_nearest_resastar",
+    "fallback_transition_count": 3,
+    "first_action_count": 1,
+    "path_count": 9,
+    "rejected_action_count": 8,
+    "root_env_hash_before": "77e5268d4ce29ce6b0cb4c3dc15b8678090b8e57b2514b6ae879d03f72f37791",
+    "search_depth": 2,
+    "search_runtime_ms": 4720.448208041489,
+    "simulated_step_count": 364,
+    "solver_runtime_ms": 664.3925099633634,
+    "switch_penalty": 0.0,
+    "switch_runtime_ms": 56.77125137299299,
+    "terminal_continuation": "KEEP",
+    "transition_call_count": 10
+  },
+  "fixed_baselines": {
+    "recipe.online_nearest_resastar": 81.0
+  },
+  "paths": [
+    {
+      "failure_reason": null,
+      "fallback_used": false,
+      "first": {
+        "action": {
+          "action_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8",
+          "action_type": "INITIALIZE",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.nearest",
+            "fjsp_config": {
+              "algorithm": "cp_sat",
+              "config": {
+                "num_workers": 1,
+                "seed": 42,
+                "time_limit": 1.0
+              },
+              "service_url": "http://localhost:18120",
+              "timeout": 2.0
+            },
+            "fjsp_solver_id": "fjsp.online_fjsp",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.online_nearest_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "f12f7b4557716126cd8718143efd0cf1d8aacd6755661780dceb7f50b9301cd6",
+        "executed_steps": 50,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "critical_remaining_job_work": 4.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 0,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.14,
+          "operations_completed": 3,
+          "operations_total": 6,
+          "pending_transfers": 0,
+          "remaining_transport_distance": 22.0,
+          "tasked_stationary_count": 0,
+          "timeline": 50,
+          "unfinished_jobs": 3,
+          "unfinished_operations": 3
+        },
+        "status": "SUCCESS",
+        "trajectory_hash": "e9a4d14b23d1e172510eac9b45f7d3aed70bff2df5be757d2d4f66b8ea8741c6"
+      },
+      "path_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8 -> KEEP",
+      "score": 81.0,
+      "second": {
+        "action": {
+          "action_id": "KEEP",
+          "action_type": "KEEP",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": null
+        },
+        "child_state_hash": "8a98cf69164712ff225dfa48eb00ae8ec1098deb571e749cd09a569afa4e1a17",
+        "executed_steps": 33,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 0,
+          "buffered_transfers": 0,
+          "completed_makespan": 81.0,
+          "critical_remaining_job_work": 0.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 3,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.13855421686746988,
+          "operations_completed": 6,
+          "operations_total": 6,
+          "pending_transfers": 0,
+          "remaining_transport_distance": 0.0,
+          "tasked_stationary_count": 0,
+          "timeline": 83,
+          "unfinished_jobs": 0,
+          "unfinished_operations": 0
+        },
+        "status": "TERMINAL",
+        "trajectory_hash": "c16a84ec02f64846a58c8775c1f6be39cbe4cd1f42feff16b81563d9a1c9ef86"
+      },
+      "switch_count": 0,
+      "terminal": null,
+      "terminal_status": "TERMINAL"
+    },
+    {
+      "failure_reason": null,
+      "fallback_used": true,
+      "first": {
+        "action": {
+          "action_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8",
+          "action_type": "INITIALIZE",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.nearest",
+            "fjsp_config": {
+              "algorithm": "cp_sat",
+              "config": {
+                "num_workers": 1,
+                "seed": 42,
+                "time_limit": 1.0
+              },
+              "service_url": "http://localhost:18120",
+              "timeout": 2.0
+            },
+            "fjsp_solver_id": "fjsp.online_fjsp",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.online_nearest_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "f12f7b4557716126cd8718143efd0cf1d8aacd6755661780dceb7f50b9301cd6",
+        "executed_steps": 50,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "critical_remaining_job_work": 4.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 0,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.14,
+          "operations_completed": 3,
+          "operations_total": 6,
+          "pending_transfers": 0,
+          "remaining_transport_distance": 22.0,
+          "tasked_stationary_count": 0,
+          "timeline": 50,
+          "unfinished_jobs": 3,
+          "unfinished_operations": 3
+        },
+        "status": "SUCCESS",
+        "trajectory_hash": "e9a4d14b23d1e172510eac9b45f7d3aed70bff2df5be757d2d4f66b8ea8741c6"
+      },
+      "path_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8 -> SWITCH:recipe.greedy_adaptive_resastar:9f36e2fdebdd",
+      "score": 83.0,
+      "second": {
+        "action": {
+          "action_id": "SWITCH:recipe.greedy_adaptive_resastar:9f36e2fdebdd",
+          "action_type": "SWITCH",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.adaptive_coupling",
+            "fjsp_config": {
+              "priority_rule": "SPT"
+            },
+            "fjsp_solver_id": "fjsp.greedy",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.greedy_adaptive_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "c12761e52a7a862499da7e5a3bb2b9fa7f894a0d40b768eaa4c44cac8fe40964",
+        "executed_steps": 35,
+        "failure_reason": null,
+        "fallback_used": true,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "completed_makespan": 83.0,
+          "critical_remaining_job_work": 0.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 3,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.1588235294117647,
+          "operations_completed": 6,
+          "operations_total": 6,
+          "pending_transfers": 3,
+          "remaining_transport_distance": 48.0,
+          "tasked_stationary_count": 0,
+          "timeline": 85,
+          "unfinished_jobs": 0,
+          "unfinished_operations": 0
+        },
+        "status": "TERMINAL",
+        "trajectory_hash": "fb20ba33e6e8f5e6b83be9bf32d97395650d0cdd9a58ffd28d66868628a44a3a"
+      },
+      "switch_count": 1,
+      "terminal": null,
+      "terminal_status": "TERMINAL"
+    },
+    {
+      "failure_reason": null,
+      "fallback_used": true,
+      "first": {
+        "action": {
+          "action_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8",
+          "action_type": "INITIALIZE",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.nearest",
+            "fjsp_config": {
+              "algorithm": "cp_sat",
+              "config": {
+                "num_workers": 1,
+                "seed": 42,
+                "time_limit": 1.0
+              },
+              "service_url": "http://localhost:18120",
+              "timeout": 2.0
+            },
+            "fjsp_solver_id": "fjsp.online_fjsp",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.online_nearest_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "f12f7b4557716126cd8718143efd0cf1d8aacd6755661780dceb7f50b9301cd6",
+        "executed_steps": 50,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "critical_remaining_job_work": 4.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 0,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.14,
+          "operations_completed": 3,
+          "operations_total": 6,
+          "pending_transfers": 0,
+          "remaining_transport_distance": 22.0,
+          "tasked_stationary_count": 0,
+          "timeline": 50,
+          "unfinished_jobs": 3,
+          "unfinished_operations": 3
+        },
+        "status": "SUCCESS",
+        "trajectory_hash": "e9a4d14b23d1e172510eac9b45f7d3aed70bff2df5be757d2d4f66b8ea8741c6"
+      },
+      "path_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8 -> SWITCH:recipe.greedy_coupling_hungarian_resastar:aac9dc0c65de",
+      "score": 83.0,
+      "second": {
+        "action": {
+          "action_id": "SWITCH:recipe.greedy_coupling_hungarian_resastar:aac9dc0c65de",
+          "action_type": "SWITCH",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.coupling_hungarian",
+            "fjsp_config": {
+              "priority_rule": "SPT"
+            },
+            "fjsp_solver_id": "fjsp.greedy",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.greedy_coupling_hungarian_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "c11866417cbdadf18dce4c348ea36dc18c2137d13b01aeed7d98fbc62be44fee",
+        "executed_steps": 35,
+        "failure_reason": null,
+        "fallback_used": true,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "completed_makespan": 83.0,
+          "critical_remaining_job_work": 0.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 3,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.1588235294117647,
+          "operations_completed": 6,
+          "operations_total": 6,
+          "pending_transfers": 3,
+          "remaining_transport_distance": 48.0,
+          "tasked_stationary_count": 0,
+          "timeline": 85,
+          "unfinished_jobs": 0,
+          "unfinished_operations": 0
+        },
+        "status": "TERMINAL",
+        "trajectory_hash": "52e8fa785ddd74f14e8ae0bcda1964f4bb62885c4ba1f7e46135b5ef43a48bff"
+      },
+      "switch_count": 1,
+      "terminal": null,
+      "terminal_status": "TERMINAL"
+    },
+    {
+      "failure_reason": null,
+      "fallback_used": true,
+      "first": {
+        "action": {
+          "action_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8",
+          "action_type": "INITIALIZE",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.nearest",
+            "fjsp_config": {
+              "algorithm": "cp_sat",
+              "config": {
+                "num_workers": 1,
+                "seed": 42,
+                "time_limit": 1.0
+              },
+              "service_url": "http://localhost:18120",
+              "timeout": 2.0
+            },
+            "fjsp_solver_id": "fjsp.online_fjsp",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.online_nearest_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "f12f7b4557716126cd8718143efd0cf1d8aacd6755661780dceb7f50b9301cd6",
+        "executed_steps": 50,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "critical_remaining_job_work": 4.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 0,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.14,
+          "operations_completed": 3,
+          "operations_total": 6,
+          "pending_transfers": 0,
+          "remaining_transport_distance": 22.0,
+          "tasked_stationary_count": 0,
+          "timeline": 50,
+          "unfinished_jobs": 3,
+          "unfinished_operations": 3
+        },
+        "status": "SUCCESS",
+        "trajectory_hash": "e9a4d14b23d1e172510eac9b45f7d3aed70bff2df5be757d2d4f66b8ea8741c6"
+      },
+      "path_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8 -> SWITCH:recipe.greedy_hungarian_resastar:bc0bfd76e3b7",
+      "score": 83.0,
+      "second": {
+        "action": {
+          "action_id": "SWITCH:recipe.greedy_hungarian_resastar:bc0bfd76e3b7",
+          "action_type": "SWITCH",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.hungarian",
+            "fjsp_config": {
+              "priority_rule": "SPT"
+            },
+            "fjsp_solver_id": "fjsp.greedy",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.greedy_hungarian_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "5ca576ae3e8c890c39ce3861526b6a8061e856181f32e13380a466e458b7da18",
+        "executed_steps": 35,
+        "failure_reason": null,
+        "fallback_used": true,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "completed_makespan": 83.0,
+          "critical_remaining_job_work": 0.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 3,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.1588235294117647,
+          "operations_completed": 6,
+          "operations_total": 6,
+          "pending_transfers": 3,
+          "remaining_transport_distance": 48.0,
+          "tasked_stationary_count": 0,
+          "timeline": 85,
+          "unfinished_jobs": 0,
+          "unfinished_operations": 0
+        },
+        "status": "TERMINAL",
+        "trajectory_hash": "f00d68e667dbfbfe356e8d710797da8b85ff93b376baa0d03178b34deb5b7e81"
+      },
+      "switch_count": 1,
+      "terminal": null,
+      "terminal_status": "TERMINAL"
+    },
+    {
+      "failure_reason": null,
+      "fallback_used": false,
+      "first": {
+        "action": {
+          "action_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8",
+          "action_type": "INITIALIZE",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.nearest",
+            "fjsp_config": {
+              "algorithm": "cp_sat",
+              "config": {
+                "num_workers": 1,
+                "seed": 42,
+                "time_limit": 1.0
+              },
+              "service_url": "http://localhost:18120",
+              "timeout": 2.0
+            },
+            "fjsp_solver_id": "fjsp.online_fjsp",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.online_nearest_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "f12f7b4557716126cd8718143efd0cf1d8aacd6755661780dceb7f50b9301cd6",
+        "executed_steps": 50,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "critical_remaining_job_work": 4.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 0,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.14,
+          "operations_completed": 3,
+          "operations_total": 6,
+          "pending_transfers": 0,
+          "remaining_transport_distance": 22.0,
+          "tasked_stationary_count": 0,
+          "timeline": 50,
+          "unfinished_jobs": 3,
+          "unfinished_operations": 3
+        },
+        "status": "SUCCESS",
+        "trajectory_hash": "e9a4d14b23d1e172510eac9b45f7d3aed70bff2df5be757d2d4f66b8ea8741c6"
+      },
+      "path_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8 -> SWITCH:recipe.greedy_least_congestion_resastar:4a760d3f89e2",
+      "score": 83.0,
+      "second": {
+        "action": {
+          "action_id": "SWITCH:recipe.greedy_least_congestion_resastar:4a760d3f89e2",
+          "action_type": "SWITCH",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.least_congestion",
+            "fjsp_config": {
+              "priority_rule": "SPT"
+            },
+            "fjsp_solver_id": "fjsp.greedy",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.greedy_least_congestion_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "7ceca6e42468e92f0263f79aa8e67f75552d06d8ec152f8ab6b360132f4ca100",
+        "executed_steps": 35,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "completed_makespan": 83.0,
+          "critical_remaining_job_work": 0.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 3,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.1588235294117647,
+          "operations_completed": 6,
+          "operations_total": 6,
+          "pending_transfers": 3,
+          "remaining_transport_distance": 48.0,
+          "tasked_stationary_count": 0,
+          "timeline": 85,
+          "unfinished_jobs": 0,
+          "unfinished_operations": 0
+        },
+        "status": "TERMINAL",
+        "trajectory_hash": "1ba5d3b35fc3c5244ac1bfdaf0752520f5c563d8073401f7beb32988bd8fbf31"
+      },
+      "switch_count": 1,
+      "terminal": null,
+      "terminal_status": "TERMINAL"
+    },
+    {
+      "failure_reason": null,
+      "fallback_used": false,
+      "first": {
+        "action": {
+          "action_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8",
+          "action_type": "INITIALIZE",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.nearest",
+            "fjsp_config": {
+              "algorithm": "cp_sat",
+              "config": {
+                "num_workers": 1,
+                "seed": 42,
+                "time_limit": 1.0
+              },
+              "service_url": "http://localhost:18120",
+              "timeout": 2.0
+            },
+            "fjsp_solver_id": "fjsp.online_fjsp",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.online_nearest_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "f12f7b4557716126cd8718143efd0cf1d8aacd6755661780dceb7f50b9301cd6",
+        "executed_steps": 50,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "critical_remaining_job_work": 4.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 0,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.14,
+          "operations_completed": 3,
+          "operations_total": 6,
+          "pending_transfers": 0,
+          "remaining_transport_distance": 22.0,
+          "tasked_stationary_count": 0,
+          "timeline": 50,
+          "unfinished_jobs": 3,
+          "unfinished_operations": 3
+        },
+        "status": "SUCCESS",
+        "trajectory_hash": "e9a4d14b23d1e172510eac9b45f7d3aed70bff2df5be757d2d4f66b8ea8741c6"
+      },
+      "path_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8 -> SWITCH:recipe.greedy_nearest_liveness:54b07dc0a9c1",
+      "score": 84.0,
+      "second": {
+        "action": {
+          "action_id": "SWITCH:recipe.greedy_nearest_liveness:54b07dc0a9c1",
+          "action_type": "SWITCH",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.nearest",
+            "fjsp_config": {
+              "priority_rule": "SPT"
+            },
+            "fjsp_solver_id": "fjsp.greedy",
+            "mapf_config": {
+              "random_rate": 0.0,
+              "random_seed": 42,
+              "recovery_window": 32,
+              "stall_threshold": 12
+            },
+            "mapf_solver_id": "mapf.liveness_guard",
+            "recipe_id": "recipe.greedy_nearest_liveness",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "c1686c6e45dbae38576b9cde25f163d78ed36437bab94266fb1ec5ce3e6bcf14",
+        "executed_steps": 36,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "completed_makespan": 84.0,
+          "critical_remaining_job_work": 0.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 3,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.1569767441860465,
+          "operations_completed": 6,
+          "operations_total": 6,
+          "pending_transfers": 3,
+          "remaining_transport_distance": 53.0,
+          "tasked_stationary_count": 1,
+          "timeline": 86,
+          "unfinished_jobs": 0,
+          "unfinished_operations": 0
+        },
+        "status": "TERMINAL",
+        "trajectory_hash": "33c2fcf5b004db6987a17da7767516b8c1c988aabf6b3896fabe1c149a0a8fe2"
+      },
+      "switch_count": 1,
+      "terminal": null,
+      "terminal_status": "TERMINAL"
+    },
+    {
+      "failure_reason": null,
+      "fallback_used": false,
+      "first": {
+        "action": {
+          "action_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8",
+          "action_type": "INITIALIZE",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.nearest",
+            "fjsp_config": {
+              "algorithm": "cp_sat",
+              "config": {
+                "num_workers": 1,
+                "seed": 42,
+                "time_limit": 1.0
+              },
+              "service_url": "http://localhost:18120",
+              "timeout": 2.0
+            },
+            "fjsp_solver_id": "fjsp.online_fjsp",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.online_nearest_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "f12f7b4557716126cd8718143efd0cf1d8aacd6755661780dceb7f50b9301cd6",
+        "executed_steps": 50,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "critical_remaining_job_work": 4.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 0,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.14,
+          "operations_completed": 3,
+          "operations_total": 6,
+          "pending_transfers": 0,
+          "remaining_transport_distance": 22.0,
+          "tasked_stationary_count": 0,
+          "timeline": 50,
+          "unfinished_jobs": 3,
+          "unfinished_operations": 3
+        },
+        "status": "SUCCESS",
+        "trajectory_hash": "e9a4d14b23d1e172510eac9b45f7d3aed70bff2df5be757d2d4f66b8ea8741c6"
+      },
+      "path_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8 -> SWITCH:recipe.greedy_nearest_resastar:e9615f99add9",
+      "score": 83.0,
+      "second": {
+        "action": {
+          "action_id": "SWITCH:recipe.greedy_nearest_resastar:e9615f99add9",
+          "action_type": "SWITCH",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.nearest",
+            "fjsp_config": {
+              "priority_rule": "SPT"
+            },
+            "fjsp_solver_id": "fjsp.greedy",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.greedy_nearest_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "7ac79ca6e9f4c8640037a3acfab4f760390c898f1fbc13f2d967cb137c4b73ba",
+        "executed_steps": 35,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "completed_makespan": 83.0,
+          "critical_remaining_job_work": 0.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 3,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.1588235294117647,
+          "operations_completed": 6,
+          "operations_total": 6,
+          "pending_transfers": 3,
+          "remaining_transport_distance": 48.0,
+          "tasked_stationary_count": 0,
+          "timeline": 85,
+          "unfinished_jobs": 0,
+          "unfinished_operations": 0
+        },
+        "status": "TERMINAL",
+        "trajectory_hash": "d108febae0b26cb8ca6d5ca3c2b229f2fa31ec95e56ac95bba6f04b48a1eaec3"
+      },
+      "switch_count": 1,
+      "terminal": null,
+      "terminal_status": "TERMINAL"
+    },
+    {
+      "failure_reason": null,
+      "fallback_used": false,
+      "first": {
+        "action": {
+          "action_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8",
+          "action_type": "INITIALIZE",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.nearest",
+            "fjsp_config": {
+              "algorithm": "cp_sat",
+              "config": {
+                "num_workers": 1,
+                "seed": 42,
+                "time_limit": 1.0
+              },
+              "service_url": "http://localhost:18120",
+              "timeout": 2.0
+            },
+            "fjsp_solver_id": "fjsp.online_fjsp",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.online_nearest_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "f12f7b4557716126cd8718143efd0cf1d8aacd6755661780dceb7f50b9301cd6",
+        "executed_steps": 50,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "critical_remaining_job_work": 4.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 0,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.14,
+          "operations_completed": 3,
+          "operations_total": 6,
+          "pending_transfers": 0,
+          "remaining_transport_distance": 22.0,
+          "tasked_stationary_count": 0,
+          "timeline": 50,
+          "unfinished_jobs": 3,
+          "unfinished_operations": 3
+        },
+        "status": "SUCCESS",
+        "trajectory_hash": "e9a4d14b23d1e172510eac9b45f7d3aed70bff2df5be757d2d4f66b8ea8741c6"
+      },
+      "path_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8 -> SWITCH:recipe.greedy_sjt_resastar:fc13e6e35fe5",
+      "score": 83.0,
+      "second": {
+        "action": {
+          "action_id": "SWITCH:recipe.greedy_sjt_resastar:fc13e6e35fe5",
+          "action_type": "SWITCH",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.sjt",
+            "fjsp_config": {
+              "priority_rule": "SPT"
+            },
+            "fjsp_solver_id": "fjsp.greedy",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.greedy_sjt_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "b774c44be3d982d8d3665c7dae806ea139f5f71ab574967702fbe432d0ba4d6e",
+        "executed_steps": 35,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "completed_makespan": 83.0,
+          "critical_remaining_job_work": 0.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 3,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.15294117647058825,
+          "operations_completed": 6,
+          "operations_total": 6,
+          "pending_transfers": 3,
+          "remaining_transport_distance": 48.0,
+          "tasked_stationary_count": 0,
+          "timeline": 85,
+          "unfinished_jobs": 0,
+          "unfinished_operations": 0
+        },
+        "status": "TERMINAL",
+        "trajectory_hash": "c6c6d300db8112a7e7d749d1ed6ae99bfb3a62fac7d8bbc52c4aadb007215a51"
+      },
+      "switch_count": 1,
+      "terminal": null,
+      "terminal_status": "TERMINAL"
+    },
+    {
+      "failure_reason": null,
+      "fallback_used": false,
+      "first": {
+        "action": {
+          "action_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8",
+          "action_type": "INITIALIZE",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.nearest",
+            "fjsp_config": {
+              "algorithm": "cp_sat",
+              "config": {
+                "num_workers": 1,
+                "seed": 42,
+                "time_limit": 1.0
+              },
+              "service_url": "http://localhost:18120",
+              "timeout": 2.0
+            },
+            "fjsp_solver_id": "fjsp.online_fjsp",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.online_nearest_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "f12f7b4557716126cd8718143efd0cf1d8aacd6755661780dceb7f50b9301cd6",
+        "executed_steps": 50,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "critical_remaining_job_work": 4.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 0,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.14,
+          "operations_completed": 3,
+          "operations_total": 6,
+          "pending_transfers": 0,
+          "remaining_transport_distance": 22.0,
+          "tasked_stationary_count": 0,
+          "timeline": 50,
+          "unfinished_jobs": 3,
+          "unfinished_operations": 3
+        },
+        "status": "SUCCESS",
+        "trajectory_hash": "e9a4d14b23d1e172510eac9b45f7d3aed70bff2df5be757d2d4f66b8ea8741c6"
+      },
+      "path_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8 -> SWITCH:recipe.greedy_urgency_resastar:3585cbc116f9",
+      "score": 83.0,
+      "second": {
+        "action": {
+          "action_id": "SWITCH:recipe.greedy_urgency_resastar:3585cbc116f9",
+          "action_type": "SWITCH",
+          "schema_version": "skycausal.orchestration-action.v1",
+          "target_recipe": {
+            "assigner_config": {},
+            "assigner_solver_id": "assigner.urgency",
+            "fjsp_config": {
+              "priority_rule": "SPT"
+            },
+            "fjsp_solver_id": "fjsp.greedy",
+            "mapf_config": {
+              "max_time": 128,
+              "seed": 42
+            },
+            "mapf_solver_id": "mapf.reservation_astar",
+            "recipe_id": "recipe.greedy_urgency_resastar",
+            "schema_version": "skycausal.solver-recipe.v1"
+          }
+        },
+        "child_state_hash": "8b664a425790be134136243a6262021776a03b2b00001c19e0eeecbc1395d7c1",
+        "executed_steps": 35,
+        "failure_reason": null,
+        "fallback_used": false,
+        "metrics": {
+          "active_transfers": 2,
+          "buffered_transfers": 0,
+          "completed_makespan": 83.0,
+          "critical_remaining_job_work": 0.0,
+          "event_metrics": {
+            "agv_down_steps_total": 0,
+            "agv_failure_count": 0,
+            "agv_recovery_count": 0,
+            "event_count_total": 2,
+            "machine_down_steps_total": 8,
+            "machine_failure_count": 1,
+            "machine_recovery_count": 1,
+            "obstacle_blocked_steps_total": 0,
+            "obstacle_clear_count": 0,
+            "temporary_obstacle_count": 0
+          },
+          "jobs_completed": 3,
+          "jobs_total": 3,
+          "machine_busy_ratio": 0.1588235294117647,
+          "operations_completed": 6,
+          "operations_total": 6,
+          "pending_transfers": 3,
+          "remaining_transport_distance": 48.0,
+          "tasked_stationary_count": 0,
+          "timeline": 85,
+          "unfinished_jobs": 0,
+          "unfinished_operations": 0
+        },
+        "status": "TERMINAL",
+        "trajectory_hash": "2fc5d9ecd4884afd80b47506876b9095db2aaf475a71d994a0de871b40f51397"
+      },
+      "switch_count": 1,
+      "terminal": null,
+      "terminal_status": "TERMINAL"
+    }
+  ],
+  "root_env_hash_after": "77e5268d4ce29ce6b0cb4c3dc15b8678090b8e57b2514b6ae879d03f72f37791",
+  "root_state_hash": "7eba8bd047c3ac88b1b08026382d56cfe0f67eb290f02de86397a6e8396fbfae",
+  "root_unchanged": true,
+  "schema_version": "skycausal.exact-depth2-search.v1",
+  "tape_hash": "6ab41a5c9e895e6ade54cd34e0f8ae6b659db8d570d3036167308892425904d6",
+  "winner_path_id": "INITIALIZE:recipe.online_nearest_resastar:24bf3caa04a8 -> KEEP"
+}

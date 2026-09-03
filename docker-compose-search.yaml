@@ -1,0 +1,67 @@
+# ============================================================================
+# Budgeted Racing Search（M-C1 V1）— 一键运行入口
+#
+# 用法（在 SkyEngine 目录下）：
+#   docker compose -f docker-compose-search.yaml run --rm search
+#
+# 自定义参数（环境变量）：
+#   RACING_CONFIG   工厂配置 json（默认 tiny_online）
+#   RACING_ROUNDS   轮次调度 "H:tapes:keep,..."（horizon 严格递增）
+#   RACING_BRANCHES 最终维护的最优分支场面数（默认 3，防爆炸上限）
+#   RACING_SEED     根状态种子
+#   RACING_WALL_MS  墙钟预算（毫秒）
+#   RACING_RUN      输出子目录名（默认 demo）
+#
+# 输出落在本机 ./racing_results/<run>/：
+#   racing_result.json   机器可读全量结果（轮次/淘汰/排名/分支）
+#   racing_report.md     人类可读报告（含 ASCII 搜索树）
+#
+# V1 竞赛只用进程内求解器（零外部依赖）。外部 MAPF/FJSP 服务经
+# "external" profile 提供，供未来外部候选接入：
+#   docker compose -f docker-compose-search.yaml --profile external run --rm search
+# ============================================================================
+
+services:
+  search:
+    image: ${SKYENGINE_IMAGE:-skyengine:latest}
+    working_dir: /app
+    volumes:
+      # 镜像内未打包 sim_server.py，与主 compose 挂载 run.py 同一惯例
+      - ./sim_server.py:/app/sim_server.py:ro
+      - ./experiment:/app/experiment:ro
+      - ./sky_executor:/app/sky_executor:ro
+      - ./sky_logs/__init__.py:/app/sky_logs/__init__.py:ro
+      - ./sky_logs/logger.py:/app/sky_logs/logger.py:ro
+      - ./config:/app/config:ro
+      - ./dataset:/dataset:ro
+      - ./racing_results:/app/racing_results
+    environment:
+      PYTHONUNBUFFERED: "1"
+      SKY_LOG_LEVEL: ${SKY_LOG_LEVEL:-INFO}
+    command:
+      - sh
+      - -c
+      - >-
+        uv run --frozen --no-dev python -m experiment.skycausal.run_racing_search
+        --config $${RACING_CONFIG:-/dataset/minimal/factory/tiny_online.json}
+        --output /app/racing_results/$${RACING_RUN:-demo}
+        --rounds "$${RACING_ROUNDS:-20:2:4,60:2:3,120:2:2,200:2:1}"
+        --branches $${RACING_BRANCHES:-3}
+        --seed $${RACING_SEED:-7}
+        --wall-clock-ms $${RACING_WALL_MS:-120000}
+
+  # 未来外部候选（profile 隔离，V1 不启动）
+  mapf:
+    profiles: ["external"]
+    image: ${MAPF_IMAGE:-skyengine-mapf-pibt:latest}
+    expose: ["8001"]
+    networks: [racing-net]
+  fjsp:
+    profiles: ["external"]
+    image: ${FJSP_IMAGE:-skyengine-fjsp-pso:latest}
+    expose: ["8002"]
+    networks: [racing-net]
+
+networks:
+  racing-net:
+    driver: bridge

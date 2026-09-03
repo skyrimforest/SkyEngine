@@ -32,6 +32,7 @@ from sky_executor.grid_factory.factory.Utils.structure import (
     Job,
     Machine,
     Operation,
+    RoutingTask,
 )
 
 
@@ -456,7 +457,7 @@ class OnlineFJSPTest(unittest.TestCase):
         )
 
     @staticmethod
-    def _dynamic_repair_fixture():
+    def _dynamic_repair_fixture(historical_task_id=None):
         env = make_env(
             [],
             machine_positions=[(2, 2), (2, 4)],
@@ -476,6 +477,19 @@ class OnlineFJSPTest(unittest.TestCase):
         solver = ReplayableHTTPJobSolver(
             gateway=OnlineFJSPGateway("http://fjsp", session=session)
         )
+        if historical_task_id is not None:
+            penv.agv_finished_tasks[0].append(
+                RoutingTask(
+                    task_id=int(historical_task_id),
+                    job_id=0,
+                    op_id=0,
+                    source=(-1, 0),
+                    destination=tuple(penv.machines[0].location),
+                    candidate_machines=[0],
+                    ready_time=0,
+                    finish_time=1,
+                )
+            )
         solver.set_context(env.observe()["task_observation"])
         solver.plan(env.observe()["job_observation"])
 
@@ -820,6 +834,63 @@ class OnlineFJSPTest(unittest.TestCase):
             len(revision.activation["machine_assignment_changes"]),
             1,
         )
+
+    def test_midstate_cold_init_and_repair_use_fresh_global_task_ids(self):
+        env, solver, _session, _pending, old_task = (
+            self._dynamic_repair_fixture(historical_task_id=20)
+        )
+        penv = env.pogema_env
+        self.assertGreater(old_task.task_id, 20)
+        observation = env.observe()
+        solver.set_context(observation["task_observation"])
+
+        revision = solver.request_partial_schedule_repair(
+            observation["job_observation"],
+            execution_env=penv,
+            route_solver=None,
+            failed_machine_id=0,
+            trigger={"type": "machine_breakdown"},
+        )
+
+        replacement_ids = revision.activation["replacement_task_ids"]
+        all_ids = [
+            int(task.task_id)
+            for tasks in penv.agv_finished_tasks
+            for task in tasks
+        ]
+        all_ids.extend(
+            int(task.task_id) for task in solver.transfer_requests
+        )
+        self.assertTrue(all(task_id > 20 for task_id in replacement_ids))
+        self.assertEqual(len(all_ids), len(set(all_ids)))
+
+    def test_greedy_midstate_cold_init_reserves_observed_task_ids(self):
+        context = _context(timeline=50)
+        context["agents"] = [
+            type(
+                "Agent",
+                (),
+                {
+                    "current_task": None,
+                    "finished_tasks": [
+                        RoutingTask(
+                            task_id=5,
+                            job_id=0,
+                            op_id=0,
+                            source=(-1, 0),
+                            destination=(0, 0),
+                            ready_time=0,
+                            finish_time=1,
+                        )
+                    ],
+                },
+            )()
+        ]
+        solver = GreedyJobSolver()
+
+        solver.set_context(context)
+
+        self.assertEqual(solver.task_idx, 6)
 
     def test_dynamic_activation_rejects_loaded_transport(self):
         env, solver, _session, _pending, old_task = (

@@ -29,6 +29,8 @@ class AStarRouteSolver(RouteSolver):
         self.obs_radius = GridConfig().obs_radius
         self._rnd = np.random.RandomState(random_seed)
         self._random_rate = random_rate
+        self.last_no_path_agents = []
+        self.no_path_count = 0
 
     def get_goal(self, obs):
         goal = np.nonzero(obs[2])
@@ -61,6 +63,7 @@ class AStarRouteSolver(RouteSolver):
             self.obs_radius = len(obs[0][0]) // 2
             self.agents = [AStar() for _ in range(len(obs))]  # create a planner for each of the agents
         actions = []
+        self.last_no_path_agents = []
         for k in range(len(obs)):
             start = (self.obs_radius, self.obs_radius)
             goal = self.get_goal(obs[k])
@@ -69,12 +72,21 @@ class AStarRouteSolver(RouteSolver):
                 continue
             self.agents[k].update_obstacles(obs[k][0], obs[k][1])
             self.agents[k].update_path(start, goal)
+            if goal not in self.agents[k].CLOSED:
+                self.last_no_path_agents.append(k)
+                self.no_path_count += 1
             next_node = self.agents[k].get_next_node()
             actions.append(self.actions[(next_node[0] - start[0], next_node[1] - start[1])])
         for idx, action in enumerate(actions):
             if self._rnd.random() < self._random_rate:
                 actions[idx] = self._rnd.randint(1, len(self.actions))
         return actions
+
+    def get_diagnostics(self) -> dict:
+        return {
+            "last_no_path_agents": list(self.last_no_path_agents),
+            "no_path_count": int(self.no_path_count),
+        }
 
 
 INF = 1000000007

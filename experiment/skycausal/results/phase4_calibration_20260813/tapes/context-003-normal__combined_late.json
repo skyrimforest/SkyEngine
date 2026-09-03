@@ -1,0 +1,92 @@
+{
+  "exception_events": [
+    {
+      "duration_steps": 6,
+      "machine_id": 0,
+      "step_offset": 30,
+      "type": "machine_breakdown"
+    },
+    {
+      "agv_id": 1,
+      "duration_steps": 5,
+      "step_offset": 42,
+      "type": "agv_breakdown"
+    }
+  ],
+  "processing_times": [
+    {
+      "job_id": 0,
+      "machine_id": 0,
+      "op_id": 0,
+      "value": 4.0
+    },
+    {
+      "job_id": 0,
+      "machine_id": 1,
+      "op_id": 0,
+      "value": 6.0
+    },
+    {
+      "job_id": 0,
+      "machine_id": 1,
+      "op_id": 1,
+      "value": 4.0
+    },
+    {
+      "job_id": 0,
+      "machine_id": 0,
+      "op_id": 1,
+      "value": 7.0
+    },
+    {
+      "job_id": 1,
+      "machine_id": 1,
+      "op_id": 0,
+      "value": 3.0
+    },
+    {
+      "job_id": 1,
+      "machine_id": 0,
+      "op_id": 0,
+      "value": 6.0
+    },
+    {
+      "job_id": 1,
+      "machine_id": 0,
+      "op_id": 1,
+      "value": 4.0
+    },
+    {
+      "job_id": 1,
+      "machine_id": 1,
+      "op_id": 1,
+      "value": 6.0
+    },
+    {
+      "job_id": 2,
+      "machine_id": 0,
+      "op_id": 0,
+      "value": 5.0
+    },
+    {
+      "job_id": 2,
+      "machine_id": 1,
+      "op_id": 0,
+      "value": 5.0
+    },
+    {
+      "job_id": 2,
+      "machine_id": 1,
+      "op_id": 1,
+      "value": 3.0
+    },
+    {
+      "job_id": 2,
+      "machine_id": 0,
+      "op_id": 1,
+      "value": 5.0
+    }
+  ],
+  "schema_version": "skycausal.exogenous-tape.v1",
+  "strict_processing_times": true
+}
