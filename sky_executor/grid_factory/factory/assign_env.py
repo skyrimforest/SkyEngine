@@ -514,6 +514,15 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                         }:
                             # 在途单竞态: 让在途单完成投递(最新计划让位于物理)
                             continue
+                        if (
+                            os.environ.get("AGV_SAMECELL_WAIT_PREV", "1") != "0"
+                            and not self._check_physical_precondition(task)
+                        ):
+                            # 前一道工序还没完工: 物料尚未存在于本机器, 不能就地入队。
+                            # 改走缓冲池逐步等待, 前一道 FINISHED 后由 task_step 直接入队
+                            # (仍不占 AGV)。设 AGV_SAMECELL_WAIT_PREV=0 恢复原行为。
+                            resolved.append(task)
+                            continue
                         # 在池(buffered/待分配)持有者被新计划取代: 就地入队更优,
                         # 移除旧持有者并直接入机器队列
                         if self._displace_pooled(key):
@@ -616,6 +625,17 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
 
         for task in self.buffered_tasks:
             if self._check_physical_precondition(task):
+                if (
+                    os.environ.get("AGV_SAMECELL_SKIP", "1") != "0"
+                    and os.environ.get("AGV_SAMECELL_WAIT_PREV", "1") != "0"
+                    and task.source is not None
+                    and task.destination is not None
+                    and tuple(task.source) == tuple(task.destination)
+                    and self._direct_enqueue(task)
+                ):
+                    # 前一道已完工且前后工序同机器(同格请求在 job_step 被扣下后
+                    # 在这里等到就绪): 物料就地, 直接入机器队列, 不占 AGV
+                    continue
                 ready_to_assign.append(task)
             else:
                 still_buffered.append(task)
