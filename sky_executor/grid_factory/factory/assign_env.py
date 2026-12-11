@@ -662,6 +662,10 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
                 occ[a] = d
                 self.grid.finishes_xy[a] = t.destination
                 holds.discard(a)
+        # 解环(AGV_HOLD_CYCLE): 被扣住的AGV首尾相接时(甲的目的地是乙扣住的位置, 乙的目的地是
+        # 丙扣住的位置, ...), 上面的放行条件永远不成立。让环里编号最小的一台靠边让路。
+        if holds and os.environ.get("AGV_HOLD_CYCLE", "1") != "0":
+            self._break_hold_cycles(holds, occ)
         reserved_cells = occ
 
         # 泊车纪律: 闲置AGV不得滞留机器格 —— 投递完成后原地泊车会把该
@@ -1023,6 +1027,59 @@ class PogemaLifeLongWithAssign(PogemaLifeLong):
             return False
 
         return False
+
+    def _break_hold_cycles(self, holds: set, occ: Dict[int, tuple]) -> None:
+        """被扣住的AGV首尾相接成环时解环, 就地修改 holds 和 occ(忙碌AGV -> 有效终点)。
+
+        环里编号最小的一台靠边让路: 它的有效终点改到旁边的一格空格, 车仍被扣住、目的地不变,
+        忙碌AGV的有效终点互不相同仍然成立; 它原来站的格子不再是任何AGV的有效终点, 等那一格的车下一步就能放行。
+        四边都让不开时退回到直接放行这一台。
+        """
+        owner = {}
+        for a, cell in occ.items():
+            owner.setdefault(cell, a)
+        seen = set()
+        for start in sorted(holds):
+            if start in seen:
+                continue
+            chain, cur = [], start
+            while cur is not None and cur not in seen:
+                seen.add(cur)
+                chain.append(cur)
+                t = self.agv_current_task[cur]
+                cur = owner.get(tuple(t.destination)) if cur in holds and t is not None else None
+            if cur is None or cur not in chain:
+                continue
+            a = min(chain[chain.index(cur):])
+            side = self._hold_side_cell(a, occ)
+            if side is None:
+                side = self.agv_current_task[a].destination
+                holds.discard(a)
+            occ[a] = tuple(side)
+            self.grid.finishes_xy[a] = side
+
+    def _hold_side_cell(self, a: int, occ: dict) -> Optional[tuple[int, int]]:
+        """被扣住的AGV a 让路去的格子: 与它当前的有效终点相邻, 不是墙、不是机器格、没有别的AGV,
+        也不是任何忙碌AGV的有效终点或待分配任务的目标。找不到返回 None。"""
+        base = tuple(self.grid.finishes_xy[a])
+        taken = {tuple(p) for p in self.grid.positions_xy}
+        taken |= set(occ.values())
+        taken |= {tuple(m.location) for m in self.machines}
+        taken |= {tuple(t.current_goal) for t in self.transfers_to_assign if t.current_goal is not None}
+        obstacles = self.grid.obstacles
+        for d in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            cand = (base[0] + d[0], base[1] + d[1])
+            if cand in taken:
+                continue
+            try:
+                if not (0 <= cand[0] < len(obstacles) and 0 <= cand[1] < len(obstacles[0])):
+                    continue
+                if obstacles[cand[0]][cand[1]]:
+                    continue
+            except Exception:
+                continue
+            return cand
+        return None
 
     def _deliver(self, agent_idx: int, transfer):
         """AGV 卸货: 将物料放入目标机器的 input_queue"""
